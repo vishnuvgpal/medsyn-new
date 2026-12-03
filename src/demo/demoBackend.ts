@@ -94,6 +94,23 @@ const HANDLERS: Record<string, Handler> = {
     setDemoSession('new')
     return TOKENS
   },
+  // Google: a known Google account signs straight in. Scenarios swap in the
+  // "set a password" and "link to existing account" outcomes.
+  'POST /auth/google': (): unknown => {
+    setDemoSession('active')
+    return { outcome: 'authenticated', ...TOKENS }
+  },
+  'POST /auth/google-passwords': (): unknown => {
+    setDemoSession('new')
+    return { outcome: 'authenticated', ...TOKENS }
+  },
+  'POST /auth/google-links': ({ body }): unknown => {
+    if (body.password === 'wrong') {
+      throw new DemoRefusal(401, 'invalid_credentials', 'That password is not right. Try again, or reset it.')
+    }
+    setDemoSession('active')
+    return { outcome: 'authenticated', ...TOKENS }
+  },
   'POST /auth/logout': (): unknown => {
     setDemoSession('out')
     return {}
@@ -158,6 +175,11 @@ async function answer(method: string, url: URL, init: RequestInit | undefined): 
   await pause(350)
   if (override && override !== 'ok') {
     return refusal(override.status, override.code, override.message)
+  }
+
+  const payload: unknown = activeScenario()?.payloads?.[key]
+  if (payload !== undefined) {
+    return ok(payload)
   }
 
   const handler: Handler | undefined =

@@ -32,6 +32,8 @@ export interface DemoScenario {
   /** Overrides keyed by "METHOD /path", for example "POST /auth/email-password/login". */
   answers?: Record<string, DemoAnswer>
   steps?: DemoStep[]
+  /** A different successful answer for a call, keyed the same way as `answers`. */
+  payloads?: Record<string, unknown>
   /** Free text shown on the states page (for example: waiting on the limits work). */
   note?: string
 }

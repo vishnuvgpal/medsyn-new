@@ -2,6 +2,7 @@ import type { Router } from 'vue-router'
 
 import { runDemoSteps } from '@/demo/demoAutopilot'
 import { installDemoBackend } from '@/demo/demoBackend'
+import { installDemoGoogle } from '@/demo/demoGoogle'
 import { activeScenario, adoptScenarioFromAddress } from '@/demo/demoState'
 import type { DemoScenario } from '@/demo/demoTypes'
 
@@ -9,6 +10,7 @@ import type { DemoScenario } from '@/demo/demoTypes'
 export function installDemo(router: Router): void {
   adoptScenarioFromAddress()
   installDemoBackend()
+  installDemoGoogle()
 
   router.addRoute({
     path: '/states',

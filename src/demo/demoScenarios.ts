@@ -9,6 +9,12 @@ const VERIFY: string = 'POST /auth/forgot-password-verifications'
 const RESET: string = 'POST /auth/password-resets'
 const REDEEM: string = 'POST /access/redeem'
 const PROFILE: string = 'PUT /profile'
+const GOOGLE: string = 'POST /auth/google'
+const GOOGLE_PASSWORD: string = 'POST /auth/google-passwords'
+const GOOGLE_EMAIL: string = 'priya.sharma@gmail.com'
+const NEEDS_PASSWORD = { [GOOGLE]: { outcome: 'password_required', email: GOOGLE_EMAIL } }
+const NEEDS_LINK = { [GOOGLE]: { outcome: 'link_confirmation_required', email: EMAIL } }
+const GOOGLE_CLICK: DemoStep = { click: '.demo-google-button' }
 
 function signIn(email: string, password: string): DemoStep[] {
   return [
@@ -56,6 +62,13 @@ const SIGN_IN_AND_ONBOARDING: DemoScenario[] = [
   { id: 'a1-offline', screenId: 'A1', screen: 'Sign in', label: 'Offline', path: '/login', session: 'out', answers: { [LOGIN]: 'offline' }, steps: signIn(EMAIL, 'clinic-rounds') },
   { id: 'a1-google-only', screenId: 'A1', screen: 'Sign in', label: 'Account uses Google sign-in', path: '/login', session: 'out', answers: { [LOGIN]: { status: 400, code: 'google_account', message: 'This account uses Google sign-in. Please sign in with Google.' } }, steps: signIn(EMAIL, 'clinic-rounds') },
 
+  { id: 'a1-google', screenId: 'A1', screen: 'Sign in', label: 'Google sign-in in progress', path: '/login', session: 'out', answers: { [GOOGLE]: 'slow' }, steps: [GOOGLE_CLICK], note: "Google draws its own button, so the spinner sits on our Sign in button while Google finishes." },
+
+  // A10 Link Google to an existing account
+  { id: 'a10-confirm', screenId: 'A10', screen: 'Link Google to an existing account', label: 'Confirm', path: '/login', session: 'out', payloads: NEEDS_LINK, steps: [GOOGLE_CLICK] },
+  { id: 'a10-password', screenId: 'A10', screen: 'Link Google to an existing account', label: 'Enter current password', path: '/login', session: 'out', payloads: NEEDS_LINK, steps: [GOOGLE_CLICK, { click: '.google-dialog .is-primary' }] },
+  { id: 'a10-error', screenId: 'A10', screen: 'Link Google to an existing account', label: 'Wrong password', path: '/login', session: 'out', payloads: NEEDS_LINK, steps: [GOOGLE_CLICK, { click: '.google-dialog .is-primary' }, { fill: '#google-current-password', value: 'wrong' }, { submit: '.google-dialog form' }] },
+
   // A2 Forgot password
   { id: 'a2-default', screenId: 'A2', screen: 'Forgot password', label: 'Enter email', path: '/forgot-password', session: 'out' },
   { id: 'a2-email-error', screenId: 'A2', screen: 'Forgot password', label: 'Email format error', path: '/forgot-password', session: 'out', steps: [{ fill: '#doctor-forgot-email', value: 'priya.sharma@apollo' }, { submit: '.doctors-forgot-form' }] },
@@ -77,6 +90,14 @@ const SIGN_IN_AND_ONBOARDING: DemoScenario[] = [
   { id: 'a3-errors', screenId: 'A3', screen: 'Create account', label: 'Field errors', path: '/register', session: 'out', steps: createAccount('priya.sharma@', 'abc12') },
   { id: 'a3-creating', screenId: 'A3', screen: 'Create account', label: 'Creating', path: '/register', session: 'out', answers: { [REGISTER]: 'slow' }, steps: createAccount(EMAIL, 'clinic-rounds-24') },
   { id: 'a3-exists', screenId: 'A3', screen: 'Create account', label: 'Account already exists', path: '/register', session: 'out', steps: createAccount('taken@hospital.com', 'clinic-rounds-24') },
+
+  { id: 'a3-google', screenId: 'A3', screen: 'Create account', label: 'Google sign-up in progress', path: '/register', session: 'out', answers: { [GOOGLE]: 'slow' }, steps: [GOOGLE_CLICK], note: "Google draws its own button, so the spinner sits on our Create account button while Google finishes." },
+
+  // A8 Set MedSyn password (after Google)
+  { id: 'a8-empty', screenId: 'A8', screen: 'Set MedSyn password (after Google)', label: 'Empty', path: '/register', session: 'out', payloads: NEEDS_PASSWORD, steps: [GOOGLE_CLICK] },
+  { id: 'a8-short', screenId: 'A8', screen: 'Set MedSyn password (after Google)', label: 'Too short', path: '/register', session: 'out', payloads: NEEDS_PASSWORD, steps: [GOOGLE_CLICK, { fill: '#google-new-password', value: 'abc123' }, { submit: '.google-dialog form' }] },
+  { id: 'a8-mismatch', screenId: 'A8', screen: 'Set MedSyn password (after Google)', label: 'Do not match', path: '/register', session: 'out', payloads: NEEDS_PASSWORD, steps: [GOOGLE_CLICK, { fill: '#google-new-password', value: 'clinic-rounds-24' }, { fill: '#google-confirm-password', value: 'clinic-round-24' }, { submit: '.google-dialog form' }] },
+  { id: 'a8-saving', screenId: 'A8', screen: 'Set MedSyn password (after Google)', label: 'Saving', path: '/register', session: 'out', payloads: NEEDS_PASSWORD, answers: { [GOOGLE_PASSWORD]: 'slow' }, steps: [GOOGLE_CLICK, { fill: '#google-new-password', value: 'clinic-rounds-24' }, { fill: '#google-confirm-password', value: 'clinic-rounds-24' }, { submit: '.google-dialog form' }] },
 
   // A6 Profile setup
   { id: 'a6-default', screenId: 'A6', screen: 'Profile setup', label: 'Default', path: '/profile', session: 'new' },
