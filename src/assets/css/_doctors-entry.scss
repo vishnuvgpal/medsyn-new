@@ -128,4 +128,76 @@
       text-decoration: underline;
     }
   }
+
+  // Full-panel messages: link sent, link expired, password changed.
+  .doctors-entry-centered {
+    text-align: center;
+
+    .doctors-entry-title {
+      margin: 0;
+    }
+
+    .doctors-entry-copy {
+      max-width: 360px;
+      margin: 8px auto 0;
+    }
+
+    .doctors-entry-submit,
+    .doctors-entry-secondary {
+      width: 100%;
+      margin-top: 32px;
+    }
+  }
+
+  .doctors-entry-featured-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 20px;
+    border-radius: var(--radius-full);
+    background-color: var(--bg-tertiary);
+    color: var(--text-tertiary);
+
+    &.is-info { background-color: var(--bg-accent-subtle); color: var(--text-accent); }
+    &.is-warning { background-color: var(--bg-warning-primary); color: var(--fg-warning-primary); }
+    &.is-success { background-color: var(--bg-success-primary); color: var(--fg-success-primary); }
+    &.is-error { background-color: var(--bg-error-primary); color: var(--fg-error-primary); }
+    &.is-loading { background-color: var(--bg-secondary); }
+  }
+
+  .doctors-entry-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 32px;
+    color: var(--text-tertiary);
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 0.15s ease;
+    @include m.text-sm;
+
+    &:hover {
+      color: var(--text-primary);
+    }
+  }
+
+  .doctors-entry-note {
+    margin: 20px 0 0;
+    color: var(--text-tertiary);
+    @include m.text-sm;
+
+    & + .doctors-entry-note {
+      margin-top: 12px;
+    }
+
+    a,
+    button {
+      padding: 0;
+      border: 0;
+      background: none;
+      @include m.link;
+    }
+  }
 }

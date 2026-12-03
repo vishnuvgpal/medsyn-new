@@ -28,69 +28,51 @@ const props = defineProps<{
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/css/doctors-mixins' as m;
+
 .doctors-stepper {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 2rem;
+  gap: 8px;
+  margin-bottom: 32px;
 }
 
 .doctors-stepper-item {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
+  gap: 8px;
+  color: var(--text-tertiary);
   font-weight: 600;
+  @include m.text-sm;
 
-  &.is-done {
-    color: var(--medask-teal-600);
-  }
-
-  &.is-active {
-    color: var(--medask-navy-800);
-  }
-
-  &.is-pending {
-    color: var(--medask-ink-400);
-  }
+  &.is-done { color: var(--text-accent); }
+  &.is-active { color: var(--text-primary); }
 }
 
 .doctors-stepper-dot {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 999px;
-  border: 1.5px solid var(--medask-ink-200);
-  font-size: 0.75rem;
-
-  .is-done & {
-    border-color: var(--medask-teal-500);
-    background-color: var(--medask-teal-500);
-    color: #fff;
-  }
-
-  .is-active & {
-    border-color: var(--medask-navy-800);
-    background-color: var(--medask-navy-800);
-    color: #fff;
-  }
-
-  .is-pending & {
-    background-color: #fff;
-    color: var(--medask-ink-400);
-  }
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--border-secondary);
+  border-radius: var(--radius-full);
+  background-color: var(--bg-primary);
+  color: var(--text-tertiary);
+  @include m.text-xs;
 }
 
-.doctors-stepper-label {
-  white-space: nowrap;
+.doctors-stepper-item.is-done .doctors-stepper-dot,
+.doctors-stepper-item.is-active .doctors-stepper-dot {
+  border-color: var(--button-primary-bg);
+  background-color: var(--button-primary-bg);
+  color: var(--button-primary-fg);
 }
 
 .doctors-stepper-line {
   flex: 1;
-  min-width: 1.25rem;
+  min-width: 20px;
   height: 1.5px;
-  background-color: var(--medask-ink-200);
+  background-color: var(--bg-quaternary);
 }
 </style>

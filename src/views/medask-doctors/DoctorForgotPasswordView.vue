@@ -2,13 +2,20 @@
 import { ref } from 'vue'
 
 import DoctorsSplitHeroLayout from '@/components/medask-doctors/layout/DoctorsSplitHeroLayout.vue'
+import DoctorsAlert from '@/components/medask-doctors/shared/DoctorsAlert.vue'
+import DoctorsFieldError from '@/components/medask-doctors/shared/DoctorsFieldError.vue'
 import DoctorsIcon from '@/components/medask-doctors/shared/DoctorsIcon.vue'
+import DoctorsSpinner from '@/components/medask-doctors/shared/DoctorsSpinner.vue'
+import { DOCTORS_EMAIL_FORMAT_MESSAGE, isOfflineError, isValidDoctorEmail } from '@/lib/doctorsFormValidation'
 import { useMedaskDoctorsAuthStore } from '@/stores/medaskDoctorsAuth'
 
 const authStore = useMedaskDoctorsAuthStore()
 const email = ref<string>('')
 const submitted = ref<boolean>(false)
 const errorMessage = ref<string>('')
+const emailError = ref<string>('')
+// True when the request never reached the server.
+const couldNotSend = ref<boolean>(false)
 
 /**
  * Request a reset link and switch to the "Check your email" state only on success.
@@ -17,7 +24,12 @@ const errorMessage = ref<string>('')
  */
 async function handleSubmit(): Promise<void> {
   errorMessage.value = ''
+  couldNotSend.value = false
   if (!email.value.trim()) {
+    return
+  }
+  if (!isValidDoctorEmail(email.value)) {
+    emailError.value = DOCTORS_EMAIL_FORMAT_MESSAGE
     return
   }
 
@@ -25,143 +37,117 @@ async function handleSubmit(): Promise<void> {
     await authStore.requestPasswordReset({ email: email.value.trim() })
     submitted.value = true
   } catch (error: unknown) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to send a reset link right now.'
+    if (isOfflineError(error)) {
+      couldNotSend.value = true
+    } else {
+      errorMessage.value = error instanceof Error ? error.message : 'Unable to send a reset link right now.'
+    }
   }
+}
+
+function handleEmailInput(): void {
+  emailError.value = ''
+}
+
+function useDifferentEmail(): void {
+  submitted.value = false
 }
 </script>
 
 <template>
   <DoctorsSplitHeroLayout
-    brand-top="Account recovery"
-    brand-eyebrow="Reset your password"
-    brand-headline="Lost access? We&apos;ll get you back in."
-    brand-sub="Reset links are time-limited and audited like every other account action."
+    brand-eyebrow="Account help"
+    brand-headline="Reset your password in a minute."
+    brand-sub="We email you a link to set a new MedSyn password. Your chats and settings stay as they are."
   >
-    <RouterLink class="doctors-forgot-back" to="/">
+    <RouterLink class="doctors-forgot-back doctors-entry-back" to="/">
       <DoctorsIcon name="chevron-left" :size="14" />
       <span>Back to sign in</span>
     </RouterLink>
 
     <template v-if="!submitted">
-      <h2 class="doctors-forgot-title">Forgot your password?</h2>
-      <p class="doctors-forgot-copy">Enter the email tied to your account and we&apos;ll send a reset link.</p>
-      <form class="doctors-forgot-form" @submit.prevent="handleSubmit">
-        <label class="doctors-forgot-label" for="doctor-forgot-email">Email address</label>
-        <input
-          id="doctor-forgot-email"
-          v-model="email"
-          class="doctors-forgot-input"
-          type="email"
-          placeholder="you@hospital.com"
-          autocomplete="email"
-        />
-        <div v-if="errorMessage" class="doctors-forgot-error" role="alert">{{ errorMessage }}</div>
-        <button type="submit" class="doctors-forgot-submit" :disabled="authStore.isLoading">
-          Send reset link
+      <h2 class="doctors-forgot-title doctors-entry-title">Forgot your password?</h2>
+      <p class="doctors-forgot-copy doctors-entry-copy">
+        Enter the email you use for MedSyn. We will send you a link to set a new password.
+      </p>
+
+      <DoctorsAlert
+        v-if="couldNotSend"
+        class="doctors-entry-alert"
+        tone="error"
+        title="We could not send the email"
+      >
+        Check your connection and try again. If it keeps failing, contact support@medsyn.com.
+      </DoctorsAlert>
+      <DoctorsAlert v-else-if="errorMessage" class="doctors-forgot-error doctors-entry-alert" tone="error">
+        {{ errorMessage }}
+      </DoctorsAlert>
+
+      <form class="doctors-forgot-form doctors-entry-form" novalidate @submit.prevent="handleSubmit">
+        <div class="doctors-entry-field">
+          <label class="doctors-forgot-label doctors-entry-label" for="doctor-forgot-email">Email</label>
+          <input
+            id="doctor-forgot-email"
+            v-model="email"
+            class="doctors-forgot-input doctors-entry-input"
+            type="email"
+            placeholder="you@hospital.com"
+            autocomplete="email"
+            :aria-invalid="emailError !== ''"
+            :disabled="authStore.isLoading"
+            @input="handleEmailInput"
+          />
+          <DoctorsFieldError v-if="emailError">{{ emailError }}</DoctorsFieldError>
+        </div>
+        <button
+          type="submit"
+          class="doctors-forgot-submit doctors-entry-submit"
+          :class="{ 'is-busy': authStore.isLoading }"
+          :disabled="authStore.isLoading"
+        >
+          <template v-if="authStore.isLoading">
+            <DoctorsSpinner :size="16" />
+            <span>Sending link…</span>
+          </template>
+          <template v-else>
+            <span>Send reset link</span>
+            <DoctorsIcon name="arrow-right" :size="16" />
+          </template>
         </button>
       </form>
     </template>
 
-    <template v-else>
-      <div class="doctors-forgot-success-icon">✓</div>
-      <h2 class="doctors-forgot-title">Check your email</h2>
-      <p class="doctors-forgot-copy is-success">
-        If an account exists for <strong>{{ email }}</strong>, a password reset link is on its way. The link expires in 7 minutes.
+    <div v-else class="doctors-entry-centered">
+      <div class="doctors-forgot-success-icon doctors-entry-featured-icon is-info">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="16" rx="2" />
+          <path d="m22 7-10 6L2 7" />
+        </svg>
+      </div>
+      <h2 class="doctors-forgot-title doctors-entry-title">Check your email</h2>
+      <p class="doctors-forgot-copy doctors-entry-copy is-success">
+        If <strong>{{ email }}</strong> has a MedSyn account, a reset link is on its way. The link works for 7 minutes.
       </p>
-      <RouterLink class="doctors-forgot-return" to="/">
-        ← Back to sign in
-      </RouterLink>
-    </template>
+      <button type="button" class="doctors-entry-secondary" @click="useDifferentEmail">Use a different email</button>
+      <p class="doctors-entry-note">
+        Nothing after a few minutes? Check your spam folder, or
+        <button type="button" :disabled="authStore.isLoading" @click="handleSubmit">send it again</button>.
+      </p>
+      <p class="doctors-entry-note">
+        Signed up with Google? You can always
+        <RouterLink class="doctors-forgot-return" to="/">continue with Google</RouterLink> instead.
+      </p>
+    </div>
   </DoctorsSplitHeroLayout>
 </template>
 
 <style scoped lang="scss">
-.doctors-forgot-back,
-.doctors-forgot-return {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 2rem;
-  color: var(--medask-ink-500);
-  font-size: 0.875rem;
-  font-weight: 500;
-  text-decoration: none;
-}
+@use '@/assets/css/doctors-entry' as entry;
 
-.doctors-forgot-title {
-  margin: 0 0 0.5rem;
-  font-size: 1.625rem;
-  line-height: 1.22;
-  letter-spacing: -0.02em;
-  font-weight: 700;
-  color: var(--medask-ink-900);
-}
+@include entry.styles;
 
-.doctors-forgot-copy {
-  margin: 0 0 1.5rem;
-  font-size: 0.90625rem;
-  line-height: 1.5;
-  color: var(--medask-ink-500);
-
-  &.is-success {
-    margin-bottom: 1.75rem;
-  }
-}
-
-.doctors-forgot-form {
-  display: flex;
-  flex-direction: column;
-}
-
-.doctors-forgot-label {
-  margin-bottom: 0.5rem;
-  font-size: 0.8125rem;
+.doctors-forgot-copy strong {
+  color: var(--text-primary);
   font-weight: 600;
-  color: var(--medask-ink-700);
-}
-
-.doctors-forgot-input {
-  width: 100%;
-  height: 3rem;
-  margin-bottom: 1.25rem;
-  padding: 0 1rem;
-  border: 1px solid var(--medask-ink-200);
-  border-radius: 0.75rem;
-  font-size: 0.9375rem;
-}
-
-.doctors-forgot-error {
-  margin-bottom: 1rem;
-  padding: 0.75rem;
-  border: 1px solid #f3c4c4;
-  border-radius: 0.75rem;
-  background-color: #fff1f1;
-  font-size: 0.875rem;
-  color: #c13f3f;
-}
-
-.doctors-forgot-submit {
-  width: 100%;
-  height: 3.375rem;
-  border: 0;
-  border-radius: 0.75rem;
-  background-color: var(--medask-blue-action);
-  color: #fff;
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.doctors-forgot-success-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  margin-bottom: 1.25rem;
-  border-radius: 999px;
-  background-color: var(--medask-teal-50);
-  color: var(--medask-teal-600);
-  font-size: 1.25rem;
-  font-weight: 700;
 }
 </style>

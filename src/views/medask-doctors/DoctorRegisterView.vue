@@ -6,7 +6,17 @@ import DoctorsSplitHeroLayout from '@/components/medask-doctors/layout/DoctorsSp
 import DoctorsGoogleSignInButton from '@/components/medask-doctors/shared/DoctorsGoogleSignInButton.vue'
 import DoctorsGooglePasswordDialog from '@/components/medask-doctors/shared/DoctorsGooglePasswordDialog.vue'
 import DoctorsGoogleLinkDialog from '@/components/medask-doctors/shared/DoctorsGoogleLinkDialog.vue'
+import DoctorsAlert from '@/components/medask-doctors/shared/DoctorsAlert.vue'
+import DoctorsFieldError from '@/components/medask-doctors/shared/DoctorsFieldError.vue'
 import DoctorsIcon from '@/components/medask-doctors/shared/DoctorsIcon.vue'
+import DoctorsSpinner from '@/components/medask-doctors/shared/DoctorsSpinner.vue'
+import { MedaskDoctorsApiError } from '@/api/medaskDoctorsApiClient'
+import {
+  DOCTORS_EMAIL_FORMAT_MESSAGE,
+  DOCTORS_PASSWORD_MIN_LENGTH,
+  isOfflineError,
+  isValidDoctorEmail,
+} from '@/lib/doctorsFormValidation'
 import { PRIVACY_POLICY_PATH, TERMS_AND_CONDITIONS_PATH } from '@/lib/medaskDoctorsLegal'
 import { useMedaskDoctorsAuthStore } from '@/stores/medaskDoctorsAuth'
 
@@ -16,6 +26,10 @@ const email = ref<string>('')
 const password = ref<string>('')
 const showPassword = ref<boolean>(false)
 const errorMessage = ref<string>('')
+const emailError = ref<string>('')
+const passwordError = ref<string>('')
+// 'exists' is the server's email_already_registered answer; 'offline' is no connection.
+const formNotice = ref<'exists' | 'offline' | null>(null)
 
 async function navigateAfterSignIn(): Promise<void> {
   await router.push(authStore.nextRouteAfterSignIn())
@@ -23,8 +37,11 @@ async function navigateAfterSignIn(): Promise<void> {
 
 async function handleSubmit(): Promise<void> {
   errorMessage.value = ''
-  if (!email.value.trim() || !password.value.trim()) {
-    errorMessage.value = 'Please enter your email and password.'
+  formNotice.value = null
+  emailError.value = isValidDoctorEmail(email.value) ? '' : DOCTORS_EMAIL_FORMAT_MESSAGE
+  passwordError.value =
+    password.value.length < DOCTORS_PASSWORD_MIN_LENGTH ? 'Use at least 8 characters.' : ''
+  if (emailError.value || passwordError.value) {
     return
   }
 
@@ -35,8 +52,25 @@ async function handleSubmit(): Promise<void> {
     })
     await navigateAfterSignIn()
   } catch (error: unknown) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to create account right now.'
+    if (error instanceof MedaskDoctorsApiError && error.code === 'email_already_registered') {
+      formNotice.value = 'exists'
+    } else if (isOfflineError(error)) {
+      formNotice.value = 'offline'
+    } else {
+      errorMessage.value = error instanceof Error ? error.message : 'Unable to create account right now.'
+    }
   }
+}
+
+function handleEmailInput(): void {
+  emailError.value = ''
+  if (formNotice.value === 'exists') {
+    formNotice.value = null
+  }
+}
+
+function handlePasswordInput(): void {
+  passwordError.value = ''
 }
 
 async function handleGoogleCredential(credential: string): Promise<void> {
@@ -57,50 +91,94 @@ onBeforeUnmount((): void => { authStore.cancelGoogleSignIn() })
 
 <template>
   <DoctorsSplitHeroLayout
-    brand-top="MedSyn · Beta v2.0"
-    brand-eyebrow="Clinical Intelligence, on demand"
-    brand-headline="AI that knows medicine — built for doctors."
-    brand-sub="Answers anchored in trusted clinical guidelines, curated medical literature, and real evidence. Not general internet fluff."
+    brand-eyebrow="Clinical intelligence, on demand"
+    brand-headline="Answers built for doctors, cited to the guidelines you trust."
+    brand-sub="Answers anchored in trusted clinical guidelines, curated medical literature and real evidence. Not general internet content."
   >
     <div class="doctors-entry-pill">For verified healthcare professionals</div>
     <h2 class="doctors-entry-title">Create your account</h2>
     <p class="doctors-entry-copy">
       Already have an account?
-      <RouterLink class="doctors-entry-inline-link" to="/login">Sign in here.</RouterLink>
+      <RouterLink class="doctors-entry-inline-link" to="/login">Sign in</RouterLink>
     </p>
+
+    <DoctorsAlert
+      v-if="formNotice === 'exists'"
+      class="doctors-entry-alert"
+      tone="info"
+      title="An account with this email already exists"
+    >
+      <RouterLink to="/login">Sign in</RouterLink> instead, or
+      <RouterLink to="/forgot-password">reset your password</RouterLink>.
+    </DoctorsAlert>
+    <DoctorsAlert
+      v-else-if="formNotice === 'offline'"
+      class="doctors-entry-alert"
+      tone="warning"
+      title="You are offline"
+    >
+      Check your internet connection, then try again.
+    </DoctorsAlert>
+    <DoctorsAlert v-else-if="errorMessage" class="doctors-entry-alert" tone="error">
+      <span class="doctors-entry-error">{{ errorMessage }}</span>
+    </DoctorsAlert>
 
     <DoctorsGoogleSignInButton @credential="handleGoogleCredential" @error="handleGoogleError" />
 
-    <form class="doctors-entry-form" @submit.prevent="handleSubmit">
-      <label class="doctors-entry-label" for="doctor-register-email">Email address</label>
-      <input
-        id="doctor-register-email"
-        v-model="email"
-        class="doctors-entry-input"
-        type="email"
-        placeholder="you@hospital.com"
-        autocomplete="email"
-      />
-
-      <label class="doctors-entry-label" for="doctor-register-password">Password</label>
-      <div class="doctors-entry-password-row">
+    <form class="doctors-entry-form" novalidate @submit.prevent="handleSubmit">
+      <div class="doctors-entry-field">
+        <label class="doctors-entry-label" for="doctor-register-email">Email address</label>
         <input
-          id="doctor-register-password"
-          v-model="password"
+          id="doctor-register-email"
+          v-model="email"
           class="doctors-entry-input"
-          :type="showPassword ? 'text' : 'password'"
-          placeholder="Create a password (min 8 characters)"
-          autocomplete="new-password"
+          type="email"
+          placeholder="you@hospital.com"
+          autocomplete="email"
+          :aria-invalid="emailError !== ''"
+          :disabled="authStore.isLoading"
+          @input="handleEmailInput"
         />
-        <button type="button" class="doctors-entry-show-password" @click="showPassword = !showPassword">
-          {{ showPassword ? 'Hide' : 'Show' }}
-        </button>
+        <DoctorsFieldError v-if="emailError">{{ emailError }}</DoctorsFieldError>
       </div>
 
-      <div v-if="errorMessage" class="doctors-entry-error">{{ errorMessage }}</div>
+      <div class="doctors-entry-field">
+        <label class="doctors-entry-label" for="doctor-register-password">Password</label>
+        <div class="doctors-entry-password-row">
+          <input
+            id="doctor-register-password"
+            v-model="password"
+            class="doctors-entry-input"
+            :type="showPassword ? 'text' : 'password'"
+            placeholder="Create a password"
+            autocomplete="new-password"
+            :aria-invalid="passwordError !== ''"
+            :disabled="authStore.isLoading"
+            @input="handlePasswordInput"
+          />
+          <button
+            type="button"
+            class="doctors-entry-show-password"
+            :disabled="authStore.isLoading"
+            @click="showPassword = !showPassword"
+          >
+            {{ showPassword ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+        <DoctorsFieldError v-if="passwordError">{{ passwordError }}</DoctorsFieldError>
+        <p v-else class="doctors-entry-help">At least 8 characters.</p>
+      </div>
 
-      <button type="submit" class="doctors-entry-submit" :disabled="authStore.isLoading">
-        <span v-if="authStore.isLoading">Creating account…</span>
+      <button
+        type="submit"
+        class="doctors-entry-submit"
+        :class="{ 'is-busy': authStore.isLoading }"
+        :disabled="authStore.isLoading"
+      >
+        <template v-if="authStore.isLoading">
+          <DoctorsSpinner :size="16" />
+          <span>Creating your account…</span>
+        </template>
         <template v-else>
           <span>Create account</span>
           <DoctorsIcon name="arrow-right" :size="16" />
@@ -109,8 +187,7 @@ onBeforeUnmount((): void => { authStore.cancelGoogleSignIn() })
     </form>
 
     <p class="doctors-entry-legal">
-      By creating an account you agree to our <RouterLink :to="TERMS_AND_CONDITIONS_PATH" target="_blank" rel="noopener">Terms of Use</RouterLink> and
-      <RouterLink :to="PRIVACY_POLICY_PATH" target="_blank" rel="noopener">Privacy Policy</RouterLink>. MedAsk is for licensed healthcare professionals only.
+      By creating an account you agree to our <RouterLink :to="TERMS_AND_CONDITIONS_PATH" target="_blank" rel="noopener">Terms of Use</RouterLink> and <RouterLink :to="PRIVACY_POLICY_PATH" target="_blank" rel="noopener">Privacy Policy</RouterLink>. MedSyn is for licensed healthcare professionals only.
     </p>
     <DoctorsGooglePasswordDialog v-if="authStore.googleStep?.kind === 'password'" :on-complete="navigateAfterSignIn" :on-failure="handleGoogleError" />
     <DoctorsGoogleLinkDialog v-if="authStore.googleStep?.kind === 'link_confirm' || authStore.googleStep?.kind === 'link_password'" :on-complete="navigateAfterSignIn" :on-failure="handleGoogleError" />
@@ -118,115 +195,19 @@ onBeforeUnmount((): void => { authStore.cancelGoogleSignIn() })
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/css/doctors-entry' as entry;
+@use '@/assets/css/doctors-mixins' as m;
+
+@include entry.styles;
+
 .doctors-entry-pill {
   display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.375rem 0.75rem;
-  border-radius: 999px;
-  background-color: var(--medask-teal-50);
-  color: var(--medask-teal-600);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.doctors-entry-title {
-  margin: 0.875rem 0 0.5rem;
-  font-size: 1.625rem;
-  line-height: 1.22;
-  letter-spacing: -0.02em;
-  font-weight: 700;
-  color: var(--medask-ink-900);
-}
-
-.doctors-entry-copy {
-  margin: 0 0 1.5rem;
-  font-size: 0.90625rem;
-  line-height: 1.5;
-  color: var(--medask-ink-500);
-}
-
-.doctors-entry-inline-link {
-  color: var(--medask-blue-action);
-  text-decoration: none;
-  font-weight: 600;
-}
-
-
-
-.doctors-entry-form {
-  display: flex;
-  flex-direction: column;
-}
-
-.doctors-entry-label {
-  margin-bottom: 0.5rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--medask-ink-700);
-}
-
-.doctors-entry-input {
-  width: 100%;
-  height: 3rem;
-  margin-bottom: 1rem;
-  padding: 0 1rem;
-  border: 1px solid var(--medask-ink-200);
-  border-radius: 0.75rem;
-  font-size: 0.9375rem;
-  color: var(--medask-ink-900);
-}
-
-.doctors-entry-password-row {
-  position: relative;
-}
-
-.doctors-entry-show-password {
-  position: absolute;
-  top: 0.875rem;
-  right: 0.875rem;
-  border: 0;
-  background-color: transparent;
-  color: var(--medask-ink-400);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.doctors-entry-error {
-  margin-bottom: 1rem;
-  padding: 0.75rem;
-  border: 1px solid #f3c4c4;
-  border-radius: 0.75rem;
-  background-color: #fff1f1;
-  font-size: 0.875rem;
-  color: #c13f3f;
-}
-
-.doctors-entry-submit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  height: 3.375rem;
-  border: 0;
-  border-radius: 0.75rem;
-  background-color: var(--medask-blue-action);
-  color: #fff;
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.doctors-entry-legal {
-  margin: 1.125rem 0 0;
-  text-align: center;
-  font-size: 0.71875rem;
-  line-height: 1.55;
-  color: var(--medask-ink-400);
-
-  a {
-    color: var(--medask-ink-500);
-    text-decoration: underline;
-  }
+  margin-bottom: 20px;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-accent-subtle);
+  color: var(--text-accent);
+  font-weight: 500;
+  @include m.text-sm;
 }
 </style>

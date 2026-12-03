@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import medsynLogoUrl from '@/assets/medask-doctors/medsyn-logo-light.svg'
+import DoctorsLogo from '@/components/medask-doctors/shared/DoctorsLogo.vue'
 
 const props = defineProps<{
   stepInfo?: string
@@ -9,7 +9,7 @@ const props = defineProps<{
 <template>
   <div class="doctors-centered-layout">
     <header class="doctors-centered-header">
-      <img class="doctors-centered-logo" :src="medsynLogoUrl" alt="MedSyn" />
+      <DoctorsLogo class="doctors-centered-logo" :height="32" />
       <div class="doctors-centered-header-copy">
         <span v-if="props.stepInfo">{{ props.stepInfo }}</span>
         <slot name="header-action" />
@@ -22,47 +22,52 @@ const props = defineProps<{
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/css/doctors-mixins' as m;
+
 .doctors-centered-layout {
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
-  background-color: var(--medask-ink-50);
+  background-color: var(--bg-secondary);
 }
 
 .doctors-centered-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 3rem;
-  border-bottom: 1px solid var(--medask-ink-200);
-  background-color: #fff;
-}
-
-.doctors-centered-logo {
-  display: block;
-  height: 2rem;
-  width: auto;
+  padding: 20px 48px;
+  border-bottom: 1px solid var(--border-secondary);
+  background-color: var(--bg-primary);
 }
 
 .doctors-centered-header-copy {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  font-size: 0.875rem;
-  color: var(--medask-ink-500);
+  gap: 16px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  @include m.text-sm;
 }
 
 .doctors-centered-content {
   display: flex;
+  flex: 1;
   justify-content: center;
-  padding: 1.5rem 1rem 3rem;
+  padding: 56px 32px;
 }
 
-@media (max-width: 767px) {
+@include m.below-md {
   .doctors-centered-header {
-    padding: 1rem 1rem;
+    padding: 16px;
+  }
+
+  .doctors-centered-header-copy {
+    gap: 12px;
+    @include m.text-xs;
   }
 
   .doctors-centered-content {
-    padding: 1.5rem 1rem 2rem;
+    padding: 24px 16px;
   }
 }
 </style>

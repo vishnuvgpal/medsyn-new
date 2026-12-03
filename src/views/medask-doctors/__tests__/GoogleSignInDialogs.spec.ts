@@ -85,7 +85,7 @@ afterEach((): void => { wrapper?.unmount(); medaskDoctorsApiClient.clearTokens()
 describe('Google sign-in entry journeys', (): void => {
   it.each([false, true])('first password gates sign-in (register=%s)', async (register: boolean): Promise<void> => {
     await start({ outcome: 'password_required', register })
-    expect(wrapper.find('[role="dialog"]').text()).toContain('Set your new MedAsk password')
+    expect(wrapper.find('[role="dialog"]').text()).toContain('Set your MedSyn password')
     expect(wrapper.text()).toContain('This is not your Google or email password.')
     expectSignedOut()
     expect(requests).toHaveLength(1)
@@ -122,7 +122,7 @@ describe('Google sign-in entry journeys', (): void => {
     await expect(useMedaskDoctorsAuthStore().linkGoogleAccount({ password: 'current' })).rejects.toThrow()
     await click('Yes, link')
     expect(requests).toHaveLength(1)
-    expect(wrapper.text()).toContain('Enter your current MedAsk password')
+    expect(wrapper.text()).toContain('Enter your current MedSyn password')
     responses.push(response(null, 'invalid_credentials'))
     await submitPasswords({ password: 'wrong' })
     expect(wrapper.find('[role="alert"]').text()).toBe('Invalid email or password.')

@@ -1,0 +1,128 @@
+// Styles shared by the small centred dialogs that carry a form
+// (set password after Google, link Google, add or edit a visit note).
+//   @use '@/assets/css/doctors-dialog' as dialog;
+//   @include dialog.styles;
+@use 'doctors-mixins' as m;
+
+@mixin styles {
+  .google-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    display: grid;
+    place-items: center;
+    background: var(--bg-overlay);
+  }
+
+  .google-dialog {
+    width: min(460px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    padding: 24px;
+    border-radius: var(--sheet-radius);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-xl);
+    overflow: auto;
+  }
+
+  .google-dialog-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 16px;
+    border-radius: var(--radius-full);
+    background: var(--bg-accent-subtle);
+    color: var(--text-accent);
+  }
+
+  .google-dialog-title {
+    margin: 0;
+    color: var(--text-primary);
+    font-weight: 600;
+    @include m.text-lg;
+  }
+
+  .google-dialog-copy {
+    margin: 4px 0 0;
+    color: var(--text-tertiary);
+    @include m.text-sm;
+
+    strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+  }
+
+  .google-dialog-email {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0 20px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-secondary);
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    @include m.text-sm;
+  }
+
+  .google-dialog-field {
+    margin-bottom: 16px;
+  }
+
+  .google-dialog-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+
+    label {
+      margin-bottom: 0;
+    }
+
+    a {
+      @include m.link;
+      @include m.text-sm;
+    }
+  }
+
+  label {
+    @include m.field-label;
+  }
+
+  input {
+    @include m.field-input;
+  }
+
+  .google-dialog-help {
+    @include m.field-help;
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 32px;
+
+    button {
+      @include m.button-secondary(true);
+    }
+
+    button[type='submit'],
+    button.is-primary {
+      @include m.button-primary(true);
+    }
+  }
+
+  @include m.below-md {
+    .actions {
+      flex-direction: column-reverse;
+    }
+  }
+}

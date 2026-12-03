@@ -24,28 +24,27 @@ function mountSplitLayout(): VueWrapper {
 }
 
 describe('DoctorsSplitHeroLayout MedSyn branding', (): void => {
-  it('renders the light MedSyn logo in the form column', (): void => {
-    const logo = mountSplitLayout().get('.doctors-split-logo')
+  it('renders the MedSyn logo in the form column', (): void => {
+    const logo = mountSplitLayout().get('.doctors-split-logo .doctors-logo-image.is-light')
 
     expect(logo.attributes('alt')).toBe('MedSyn')
     expect(logo.attributes('src')).toContain('medsyn-logo-light')
   })
 
-  it('sizes the logo at 36px tall with auto width', (): void => {
-    expect(splitSource).toMatch(/\.doctors-split-logo \{[^}]*width: auto;[^}]*height: 2\.25rem;/s)
+  it('sizes the form-column logo at 28px tall', (): void => {
+    const logo = mountSplitLayout().get('.doctors-split-logo .doctors-logo-image.is-light')
+
+    expect(logo.attributes('style')).toContain('height: 28px')
   })
 
-  it('defaults the hero badge to MedSyn · Beta v2.0', (): void => {
-    const badges = mountSplitLayout().findAll('.doctors-split-brand-top')
+  it('shows the reversed logo on the photo panel, with no badge by default', (): void => {
+    const tops = mountSplitLayout().findAll('.doctors-split-brand-top')
 
-    expect(badges).toHaveLength(2)
-    badges.forEach((badge) => expect(badge.text()).toBe('MedSyn · Beta v2.0'))
-  })
-
-  it('gives the hero badge the semi-transparent pill used on admin login', (): void => {
-    expect(splitSource).toMatch(
-      /\.doctors-split-brand-top \{[^}]*border-radius: 999px;[^}]*background-color: rgba\(255, 255, 255, 0\.15\);[^}]*backdrop-filter: blur\(4px\);/s,
-    )
+    expect(tops).toHaveLength(2)
+    tops.forEach((top) => {
+      expect(top.find('.doctors-logo.is-on-dark').exists()).toBe(true)
+      expect(top.text()).toBe('')
+    })
   })
 
   it('no longer references the old MedAsk logo', (): void => {
@@ -54,35 +53,41 @@ describe('DoctorsSplitHeroLayout MedSyn branding', (): void => {
 })
 
 describe('Doctor hero overlay', (): void => {
-  it('matches the admin login navy overlay', (): void => {
+  it('darkens the photo with the Blue 950 token, top to bottom', (): void => {
     expect(mainStyles).toMatch(
-      /\.doctors-brand-photo-overlay::before \{[^}]*linear-gradient\(\s*135deg,\s*rgba\(15, 42, 71, 0\.78\) 0%,\s*rgba\(8, 57, 68, 0\.72\) 60%,\s*rgba\(6, 58, 76, 0\.78\) 100%\s*\)/s,
+      /\.doctors-brand-photo-overlay::before \{[^}]*linear-gradient\(\s*180deg,[^}]*var\(--blue-950\) 100%\s*\)/s,
     )
   })
 })
 
 describe('Doctor auth views badge text', (): void => {
   it.each([
-    ['entry', entryViewSource],
     ['login', loginViewSource],
     ['register', registerViewSource],
-  ])('the %s view passes the MedSyn badge text', (_name: string, source: string): void => {
-    expect(source).toContain('brand-top="MedSyn · Beta v2.0"')
+  ])('the %s view no longer passes a beta badge', (_name: string, source: string): void => {
+    expect(source).not.toContain('brand-top=')
     expect(source).not.toContain('MedAsk · Beta')
+  })
+
+  it('the unused entry view is left as it was', (): void => {
+    expect(entryViewSource).toContain('brand-top="MedSyn · Beta v2.0"')
   })
 })
 
 describe('DoctorsCenteredFlowLayout MedSyn branding', (): void => {
-  it('renders the light MedSyn logo in the white header', (): void => {
+  it('renders the MedSyn logo in the header', (): void => {
     const wrapper: VueWrapper = mount(DoctorsCenteredFlowLayout)
-    const logo = wrapper.get('.doctors-centered-header .doctors-centered-logo')
+    const logo = wrapper.get('.doctors-centered-header .doctors-centered-logo .doctors-logo-image.is-light')
 
     expect(logo.attributes('alt')).toBe('MedSyn')
     expect(logo.attributes('src')).toContain('medsyn-logo-light')
   })
 
-  it('sizes the logo at 32px tall with auto width', (): void => {
-    expect(centeredSource).toMatch(/\.doctors-centered-logo \{[^}]*height: 2rem;[^}]*width: auto;/s)
+  it('sizes the logo at 32px tall', (): void => {
+    const wrapper: VueWrapper = mount(DoctorsCenteredFlowLayout)
+    const logo = wrapper.get('.doctors-centered-logo .doctors-logo-image.is-light')
+
+    expect(logo.attributes('style')).toContain('height: 32px')
     expect(centeredSource).not.toContain('medask-logo')
   })
 })
