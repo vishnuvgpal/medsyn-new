@@ -12,6 +12,7 @@ import DoctorsSearchModal from '@/components/medask-doctors/shared/DoctorsSearch
 import { createChatApi, createChatTestStore } from '@/lib/__tests__/chatStreamTestDoubles'
 import { useMedaskDoctorsAuthStore } from '@/stores/medaskDoctorsAuth'
 import { useMedaskDoctorsPatientsStore } from '@/stores/medaskDoctorsPatients'
+import { useMedaskDoctorsTranscribeStore } from '@/stores/medaskDoctorsTranscribe'
 import { useMedaskDoctorsUiStore } from '@/stores/medaskDoctorsUi'
 import type { DoctorsPatient } from '@/types/medaskDoctorsPatients'
 
@@ -262,6 +263,22 @@ describe('Patient pop-up', (): void => {
     await flushPromises()
     expect(createChat).toHaveBeenCalledWith('patient-2')
     expect(router.currentRoute.value.path).toBe('/patients/patient-2/chat/pchat-new')
+  })
+
+  it('starts a consultation recording for the patient and closes, beside New chat', async (): Promise<void> => {
+    const wrapper: VueWrapper = await mountSheet('patient-2')
+    const transcribe = useMedaskDoctorsTranscribeStore()
+
+    const foot = wrapper.get('.doctors-patient-sheet-foot')
+    expect(foot.findAll('button').map((button) => button.text())).toEqual([
+      expect.stringContaining('Transcribe'),
+      expect.stringContaining('New chat'),
+    ])
+    await wrapper.get('.doctors-patient-sheet-transcribe').trigger('click')
+    await flushPromises()
+
+    expect(transcribe.phase).not.toBe('idle')
+    expect(useMedaskDoctorsUiStore().patientSheetPatientId).toBeNull()
   })
 
   it('invites the first chat when the patient has none', async (): Promise<void> => {

@@ -7,6 +7,7 @@ const props = withDefaults(
       | 'arrow-right'
       | 'bookmark'
       | 'check'
+      | 'chevron-down'
       | 'chevron-left'
       | 'close'
       | 'copy'
@@ -19,10 +20,12 @@ const props = withDefaults(
       | 'paperclip'
       | 'plus'
       | 'search'
+      | 'sidebar'
       | 'send'
       | 'star'
       | 'upload'
       | 'user'
+      | 'users'
     size?: number
     strokeWidth?: number
   }>(),
@@ -42,8 +45,18 @@ const linesByName: Record<string, IconLine[]> = {
     { type: 'line', attrs: { x1: 5, y1: 12, x2: 19, y2: 12 } },
     { type: 'polyline', attrs: { points: '12 5 19 12 12 19' } },
   ],
+  sidebar: [
+    { type: 'path', attrs: { d: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z' } },
+    { type: 'line', attrs: { x1: 9, y1: 3, x2: 9, y2: 21 } },
+  ],
+  users: [
+    { type: 'path', attrs: { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' } },
+    { type: 'circle', attrs: { cx: 9, cy: 7, r: 4 } },
+    { type: 'path', attrs: { d: 'M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75' } },
+  ],
   bookmark: [{ type: 'path', attrs: { d: 'M6 4h12v16l-6-4-6 4z' } }],
   check: [{ type: 'polyline', attrs: { points: '20 6 9 17 4 12' } }],
+  'chevron-down': [{ type: 'polyline', attrs: { points: '6 9 12 15 18 9' } }],
   'chevron-left': [{ type: 'polyline', attrs: { points: '15 18 9 12 15 6' } }],
   close: [
     { type: 'line', attrs: { x1: 18, y1: 6, x2: 6, y2: 18 } },

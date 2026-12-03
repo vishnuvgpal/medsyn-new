@@ -266,17 +266,6 @@ function confirmDeletePatient(): void {
 <template>
   <DoctorsSidebarShell>
     <DoctorsMobileTopBar :title="patient?.name ?? 'Patient'">
-      <button
-        v-if="patient"
-        type="button"
-        class="doctors-patient-mobile-new"
-        aria-label="New patient chat"
-        :disabled="isStartingChat"
-        @click="startChat"
-      >
-        <DoctorsIcon name="plus" :size="14" />
-        Chat
-      </button>
     </DoctorsMobileTopBar>
 
     <div class="doctors-page">
@@ -295,10 +284,6 @@ function confirmDeletePatient(): void {
                 <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
               </svg>
               <span>Edit</span>
-            </button>
-            <button type="button" class="doctors-page-primary doctors-patient-new-chat" :disabled="isStartingChat" @click="startChat">
-              <DoctorsIcon name="plus" :size="14" />
-              New patient chat
             </button>
           </div>
         </header>
@@ -364,8 +349,22 @@ function confirmDeletePatient(): void {
                   </span>
                 </div>
 
-                <div class="doctors-patient-overview-transcribe">
-                  <DoctorsTranscribeButton :patient-id="patient.id" source="patient" :label="patient.name" variant="outline" />
+                <!--
+                  The two everyday actions on a patient, side by side under the name.
+                  New chat is the filled one; transcribing sits next to it at full size.
+                -->
+                <div class="doctors-patient-overview-actions">
+                  <button type="button" class="doctors-patient-new-chat" :disabled="isStartingChat" @click="startChat">
+                    <DoctorsIcon name="plus" :size="14" />
+                    New chat
+                  </button>
+                  <DoctorsTranscribeButton
+                    :patient-id="patient.id"
+                    source="patient"
+                    :label="patient.name"
+                    variant="outline"
+                    size="lg"
+                  />
                 </div>
 
                 <dl class="doctors-patient-stats">
@@ -597,14 +596,6 @@ function confirmDeletePatient(): void {
 
 @include page.styles;
 
-.doctors-patient-mobile-new {
-  @include m.button-primary;
-  height: 36px;
-  padding: 0 12px;
-  gap: 6px;
-  white-space: nowrap;
-}
-
 .doctors-patient-edit,
 .doctors-patient-new-chat,
 .doctors-patient-add {
@@ -688,8 +679,23 @@ function confirmDeletePatient(): void {
   }
 }
 
-.doctors-patient-overview-transcribe {
+.doctors-patient-overview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 20px;
+}
+
+.doctors-patient-new-chat {
+  @include m.button-primary;
+  height: 44px;
+  padding: 0 18px;
+}
+
+@media (max-width: 767px) {
+  .doctors-patient-overview-actions > * {
+    flex: 1 1 0;
+  }
 }
 
 .doctors-patient-stats {

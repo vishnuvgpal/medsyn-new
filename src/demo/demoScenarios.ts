@@ -161,6 +161,9 @@ const CHAT: DemoScenario[] = [
   // C9 Menu (history and usage)
   { id: 'c9-filled', screenId: 'C9', screen: 'Menu (history and usage)', label: 'History filled', path: '/chat/chat-1', session: 'active' },
   { id: 'c9-empty', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Empty history', path: '/chat', session: 'active', flags: ['history-empty'] },
+  { id: 'c9-sections-folded', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Patients and Evidence folded', path: '/chat/chat-1', session: 'active', flags: ['menu-sections-folded'] },
+  { id: 'c9-collapsed', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Menu collapsed to icons', path: '/chat/chat-1', session: 'active', flags: ['menu-collapsed'], note: 'Wide screens only. The conversation widens to use the room.' },
+  { id: 'c9-collapsed-patient', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Menu collapsed, patient chat', path: '/patients/ravi-kumar/chat/pchat-ravi-kumar-c1', session: 'active', flags: ['menu-collapsed'] },
   { id: 'c9-loading', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Loading history', path: '/chat', session: 'active', answers: { 'GET /conversations': 'slow' } },
   { id: 'c9-usage-low', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Usage low', path: '/chat', session: 'active', flags: ['usage-12'] },
   { id: 'c9-usage-near', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Usage near limit', path: '/chat', session: 'active', flags: ['usage-78'], note: 'Placeholder. Waits on the usage-limits work.' },

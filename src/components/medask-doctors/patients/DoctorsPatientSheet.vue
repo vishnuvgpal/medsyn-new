@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 
+import DoctorsTranscribeButton from '@/components/medask-doctors/patients/DoctorsTranscribeButton.vue'
 import DoctorsIcon from '@/components/medask-doctors/shared/DoctorsIcon.vue'
 import DoctorsSpinner from '@/components/medask-doctors/shared/DoctorsSpinner.vue'
 import { medaskDoctorsApiClient } from '@/api/medaskDoctorsApiClient'
@@ -14,7 +15,8 @@ import type { DoctorsPatient, DoctorsPatientChat } from '@/types/medaskDoctorsPa
 // in "Search patients", and is the quick route to that patient's chats:
 //   header   the patient, with "Open record" to the full patient page
 //   list     that patient's chats, scrolling inside the pop-up
-//   footer   "New chat for this patient", fixed at the bottom
+//   footer   "Transcribe a consultation" and "New chat", side by side, fixed at the bottom.
+//            New chat is the filled one; transcribing is the other everyday action.
 // On a phone it rises from the bottom of the screen. On a wide screen it is a
 // centred pop-up. The menu behind it never changes height.
 const uiStore = useMedaskDoctorsUiStore()
@@ -174,6 +176,18 @@ async function startChat(): Promise<void> {
       </template>
 
       <div class="doctors-patient-sheet-foot">
+        <!-- The recording panel is global, so the pop-up closes and the recording carries on over any screen. -->
+        <DoctorsTranscribeButton
+          v-if="patient"
+          class="doctors-patient-sheet-transcribe"
+          :patient-id="patient.id"
+          source="patient"
+          :label="patient.name"
+          variant="outline"
+          size="lg"
+          is-short
+          @click="close"
+        />
         <button
           type="button"
           class="doctors-patient-sheet-new"
@@ -181,7 +195,7 @@ async function startChat(): Promise<void> {
           @click="startChat"
         >
           <DoctorsIcon name="plus" :size="14" />
-          New chat for this patient
+          New chat
         </button>
       </div>
     </div>
@@ -373,16 +387,23 @@ async function startChat(): Promise<void> {
 }
 
 .doctors-patient-sheet-foot {
+  display: flex;
   flex-shrink: 0;
+  gap: 8px;
   padding: 12px 20px 16px;
   border-top: 1px solid var(--border-secondary);
   background-color: var(--bg-primary);
 }
 
+.doctors-patient-sheet-new,
+.doctors-patient-sheet-transcribe {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .doctors-patient-sheet-new {
   @include m.button-primary;
-  width: 100%;
-  height: 40px;
+  height: 44px;
 }
 
 // Phones: it rises from the bottom, with a grab handle and no close button.

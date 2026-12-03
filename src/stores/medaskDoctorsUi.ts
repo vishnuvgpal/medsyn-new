@@ -13,8 +13,34 @@ import type {
   DoctorsToastAction,
 } from '@/types/medaskDoctors'
 
+const SIDEBAR_COLLAPSED_KEY: string = 'medask_doctors_sidebar_collapsed'
+const PATIENTS_SECTION_KEY: string = 'medask_doctors_menu_patients_collapsed'
+const EVIDENCE_SECTION_KEY: string = 'medask_doctors_menu_evidence_collapsed'
+
+/** A remembered menu choice. Storage can be missing or blocked; the menu then starts open. */
+function readSavedFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === 'true'
+  } catch {
+    return false
+  }
+}
+
+function saveFlag(key: string, value: boolean): void {
+  try {
+    localStorage.setItem(key, String(value))
+  } catch {
+    // Not remembered on this browser; the choice still holds until the page reloads.
+  }
+}
+
 export const useMedaskDoctorsUiStore = defineStore('medaskDoctorsUi', () => {
   const isMobileSidebarOpen = ref<boolean>(false)
+  /** Wide screens only: the menu folded down to a narrow strip of icons. Remembered on this browser. */
+  const isSidebarCollapsed = ref<boolean>(readSavedFlag(SIDEBAR_COLLAPSED_KEY))
+  /** Which menu sections are folded. Only the lists fold; search and "new" stay. Remembered on this browser. */
+  const isPatientsSectionCollapsed = ref<boolean>(readSavedFlag(PATIENTS_SECTION_KEY))
+  const isEvidenceSectionCollapsed = ref<boolean>(readSavedFlag(EVIDENCE_SECTION_KEY))
   const isSearchOpen = ref<boolean>(false)
   const searchMode = ref<DoctorsSearchMode>('evidence')
   /** The patient whose pop-up is open, or null. */
@@ -38,6 +64,21 @@ export const useMedaskDoctorsUiStore = defineStore('medaskDoctorsUi', () => {
 
   function toggleMobileSidebar(): void {
     isMobileSidebarOpen.value = !isMobileSidebarOpen.value
+  }
+
+  function toggleSidebarCollapsed(): void {
+    isSidebarCollapsed.value = !isSidebarCollapsed.value
+    saveFlag(SIDEBAR_COLLAPSED_KEY, isSidebarCollapsed.value)
+  }
+
+  function toggleMenuSection(section: 'patients' | 'evidence'): void {
+    if (section === 'patients') {
+      isPatientsSectionCollapsed.value = !isPatientsSectionCollapsed.value
+      saveFlag(PATIENTS_SECTION_KEY, isPatientsSectionCollapsed.value)
+      return
+    }
+    isEvidenceSectionCollapsed.value = !isEvidenceSectionCollapsed.value
+    saveFlag(EVIDENCE_SECTION_KEY, isEvidenceSectionCollapsed.value)
   }
 
   /** Opens "Search evidence" unless asked for "Search patients". Each opening starts empty. */
@@ -179,6 +220,9 @@ export const useMedaskDoctorsUiStore = defineStore('medaskDoctorsUi', () => {
 
   return {
     isMobileSidebarOpen,
+    isSidebarCollapsed,
+    isPatientsSectionCollapsed,
+    isEvidenceSectionCollapsed,
     isSearchOpen,
     searchMode,
     patientSheetPatientId,
@@ -188,6 +232,8 @@ export const useMedaskDoctorsUiStore = defineStore('medaskDoctorsUi', () => {
     openMobileSidebar,
     closeMobileSidebar,
     toggleMobileSidebar,
+    toggleSidebarCollapsed,
+    toggleMenuSection,
     openSearch,
     closeSearch,
     openPatientSheet,

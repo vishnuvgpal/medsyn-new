@@ -14,9 +14,18 @@ const props = withDefaults(
      * 'icon' is the small microphone used inside the question box.
      */
     variant?: 'solid' | 'outline' | 'icon'
+    /** 'lg' is the full-height button used where transcribing is a main action. */
+    size?: 'md' | 'lg'
+    /** Where room is short on a phone, show "Transcribe" instead of the full label. */
+    isShortOnPhone?: boolean
+    /** Always show "Transcribe", for a narrow pop-up. The full name stays as the tooltip. */
+    isShort?: boolean
   }>(),
   {
     variant: 'solid',
+    size: 'md',
+    isShortOnPhone: false,
+    isShort: false,
   },
 )
 
@@ -31,9 +40,13 @@ function handleClick(): void {
   <button
     type="button"
     class="doctors-transcribe-button"
-    :class="{ 'is-icon': props.variant === 'icon', 'is-outline': props.variant === 'outline' }"
+    :class="{
+      'is-icon': props.variant === 'icon',
+      'is-outline': props.variant === 'outline',
+      'is-large': props.size === 'lg',
+    }"
     :disabled="transcribeStore.isBusy"
-    :title="props.variant === 'icon' ? 'Transcribe a consultation' : undefined"
+    :title="props.variant === 'icon' || props.isShort ? 'Transcribe a consultation' : undefined"
     :aria-label="props.variant === 'icon' ? 'Transcribe a consultation' : undefined"
     @click="handleClick"
   >
@@ -41,7 +54,13 @@ function handleClick(): void {
       <rect x="9" y="2" width="6" height="12" rx="3" />
       <path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4" />
     </svg>
-    <template v-if="props.variant !== 'icon'">Transcribe a consultation</template>
+    <template v-if="props.variant !== 'icon'">
+      <template v-if="props.isShort">Transcribe</template>
+      <template v-else>
+        <span :class="{ 'doctors-transcribe-button-long': props.isShortOnPhone }">Transcribe a consultation</span>
+        <span v-if="props.isShortOnPhone" class="doctors-transcribe-button-short">Transcribe</span>
+      </template>
+    </template>
   </button>
 </template>
 
@@ -71,6 +90,11 @@ function handleClick(): void {
     }
   }
 
+  &.is-large {
+    height: 44px;
+    padding: 0 18px;
+  }
+
   &.is-icon {
     @include m.button-icon(32px);
 
@@ -82,6 +106,19 @@ function handleClick(): void {
       background-color: transparent;
       color: var(--text-tertiary);
     }
+  }
+}
+.doctors-transcribe-button-short {
+  display: none;
+}
+
+@include m.below-md {
+  .doctors-transcribe-button-long {
+    display: none;
+  }
+
+  .doctors-transcribe-button-short {
+    display: inline;
   }
 }
 </style>

@@ -16,7 +16,10 @@ const props = withDefaults(defineProps<Props>(), { viewportBounded: false })
 
 const route = useRoute()
 const uiStore = useMedaskDoctorsUiStore()
-const { isMobileSidebarOpen } = storeToRefs(uiStore)
+const { isMobileSidebarOpen, isSidebarCollapsed } = storeToRefs(uiStore)
+
+/** Width of the folded menu: a strip of icons. Phones never fold it; they open it over the page. */
+const COLLAPSED_SIDEBAR_WIDTH: number = 60
 const { sidebarWidth, isResizing, startResize } = useResizableSidebar()
 
 const activeConversationId = computed<string | undefined>(() => {
@@ -26,7 +29,8 @@ const activeConversationId = computed<string | undefined>(() => {
 const shellStyle = computed<Record<string, string>>(
   (): Record<string, string> => {
     const mainTrack: string = props.viewportBounded ? 'minmax(0, 1fr)' : '1fr'
-    return { gridTemplateColumns: `${sidebarWidth.value}px ${mainTrack}` }
+    const width: number = isSidebarCollapsed.value ? COLLAPSED_SIDEBAR_WIDTH : sidebarWidth.value
+    return { gridTemplateColumns: `${width}px ${mainTrack}` }
   },
 )
 </script>
@@ -37,6 +41,7 @@ const shellStyle = computed<Record<string, string>>(
     :class="{
       'is-resizing': isResizing,
       'doctors-sidebar-shell--viewport-bounded': props.viewportBounded,
+      'is-sidebar-collapsed': isSidebarCollapsed,
     }"
     :style="shellStyle"
   >
@@ -50,6 +55,7 @@ const shellStyle = computed<Record<string, string>>(
       :class="{ 'doctors-sidebar--viewport-bounded': props.viewportBounded }"
     />
     <div
+      v-if="!isSidebarCollapsed"
       class="doctors-sidebar-shell-resizer"
       :style="{ left: `${sidebarWidth}px` }"
       role="separator"

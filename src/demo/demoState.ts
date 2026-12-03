@@ -44,6 +44,18 @@ export function adoptScenarioFromAddress(): void {
   current = { scenarioId: scenario ? id : null, session: scenario?.session ?? 'active' }
   write()
 
+  // Every state starts with the menu open, unless the state itself folds it.
+  const menu: Record<string, boolean> = {
+    medask_doctors_sidebar_collapsed: scenario?.flags?.includes('menu-collapsed') ?? false,
+    medask_doctors_menu_patients_collapsed: scenario?.flags?.includes('menu-sections-folded') ?? false,
+    medask_doctors_menu_evidence_collapsed: scenario?.flags?.includes('menu-sections-folded') ?? false,
+  }
+  try {
+    Object.entries(menu).forEach(([key, value]: [string, boolean]): void => localStorage.setItem(key, String(value)))
+  } catch {
+    // Storage blocked: the menu starts open anyway.
+  }
+
   const theme: string | null = params.get('theme')
   if (theme === 'dark' || theme === 'light') {
     document.documentElement.setAttribute('data-theme', theme)

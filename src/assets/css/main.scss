@@ -500,3 +500,20 @@ table {
     margin: 16mm;
   }
 }
+
+// ── Folded menu: the conversation takes the room ────────────────────
+// With the menu folded to icons, the answer and the question box widen so the
+// page is not mostly empty margin. Long lines stay readable at this width.
+@media (min-width: 768px) {
+  .doctors-sidebar-shell.is-sidebar-collapsed {
+    .doctors-chat-active-wrap {
+      max-width: 1120px;
+    }
+
+    .doctors-composer-frame,
+    .doctors-composer-upload-wait,
+    .doctors-composer-disclaimer {
+      max-width: 1140px;
+    }
+  }
+}

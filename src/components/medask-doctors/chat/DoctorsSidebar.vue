@@ -155,7 +155,7 @@ function handleSearchEvidence(): void {
 <template>
   <aside
     class="doctors-sidebar doctors-sidebar-gradient doctors-brand-noise"
-    :class="{ 'is-open': uiStore.isMobileSidebarOpen }"
+    :class="{ 'is-open': uiStore.isMobileSidebarOpen, 'is-collapsed': uiStore.isSidebarCollapsed }"
   >
     <div class="doctors-sidebar-overlay-close">
       <button
@@ -168,7 +168,58 @@ function handleSearchEvidence(): void {
     </div>
     <div class="doctors-sidebar-logo-card">
       <DoctorsLogo :height="28" />
+      <!-- Wide screens: fold the menu to a strip of icons. Phones open it over the page instead. -->
+      <button
+        type="button"
+        class="doctors-sidebar-fold"
+        aria-label="Collapse menu"
+        title="Collapse menu"
+        @click="uiStore.toggleSidebarCollapsed()"
+      >
+        <DoctorsIcon name="sidebar" :size="16" />
+      </button>
     </div>
+
+    <!--
+      The folded menu (wide screens only): the same actions as icons, so
+      search and "new" are one click away even when the menu is narrow.
+    -->
+    <nav class="doctors-sidebar-rail" aria-label="Menu">
+      <button
+        type="button"
+        class="doctors-sidebar-rail-button is-expand"
+        aria-label="Expand menu"
+        title="Expand menu"
+        @click="uiStore.toggleSidebarCollapsed()"
+      >
+        <span class="doctors-sidebar-rail-mark"><DoctorsLogo variant="mark" :height="22" /></span>
+        <span class="doctors-sidebar-rail-expand-icon"><DoctorsIcon name="sidebar" :size="16" /></span>
+      </button>
+      <template v-if="MEDASK_DOCTORS_FLAGS.patientManagement">
+        <span class="doctors-sidebar-rail-label">Patients</span>
+        <button type="button" class="doctors-sidebar-rail-button is-new" aria-label="New patient" title="New patient" @click="handleNewPatient">
+          <DoctorsIcon name="plus" :size="16" />
+        </button>
+        <button type="button" class="doctors-sidebar-rail-button" aria-label="Search patients" title="Search patients" @click="handleSearchPatients">
+          <DoctorsIcon name="search" :size="16" />
+        </button>
+        <button type="button" class="doctors-sidebar-rail-button" aria-label="All patients" title="All patients" @click="handleSeeAllPatients">
+          <DoctorsIcon name="users" :size="16" />
+        </button>
+      </template>
+      <span class="doctors-sidebar-rail-label">Evidence</span>
+      <button type="button" class="doctors-sidebar-rail-button is-new" aria-label="New evidence chat" title="New evidence chat" @click="handleNewChat">
+        <DoctorsIcon name="plus" :size="16" />
+      </button>
+      <button type="button" class="doctors-sidebar-rail-button" aria-label="Search evidence" title="Search evidence" @click="handleSearchEvidence">
+        <DoctorsIcon name="search" :size="16" />
+      </button>
+      <span class="doctors-sidebar-rail-spacer" />
+      <span
+        class="doctors-sidebar-rail-avatar"
+        :title="chatStore.sidebarSummary?.doctor_name ?? ''"
+      >{{ chatStore.sidebarSummary?.initials ?? 'PS' }}</span>
+    </nav>
     <!--
       Navigation only, in two sections that look the same on every screen.
       Patients lists patients, never chats. Evidence lists evidence chats,
@@ -182,7 +233,16 @@ function handleSearchEvidence(): void {
       aria-label="Patients"
     >
       <div class="doctors-sidebar-section-head">
-        <span class="doctors-sidebar-section-label">Patients</span>
+        <!-- Folds the patient list only. Search and New patient always stay. -->
+        <button
+          type="button"
+          class="doctors-sidebar-section-toggle"
+          :aria-expanded="!uiStore.isPatientsSectionCollapsed"
+          @click="uiStore.toggleMenuSection('patients')"
+        >
+          <span class="doctors-sidebar-section-label">Patients</span>
+          <DoctorsIcon name="chevron-down" :size="12" class="doctors-sidebar-section-chevron" />
+        </button>
         <button type="button" class="doctors-sidebar-see-all" @click="handleSeeAllPatients">See all</button>
       </div>
       <button type="button" class="doctors-sidebar-search" @click="handleSearchPatients">
@@ -194,7 +254,7 @@ function handleSearchEvidence(): void {
         New patient
       </button>
       <button
-        v-for="(patient, index) in recentPatients"
+        v-for="(patient, index) in uiStore.isPatientsSectionCollapsed ? [] : recentPatients"
         :key="patient.id"
         type="button"
         class="doctors-sidebar-patient"
@@ -211,7 +271,16 @@ function handleSearchEvidence(): void {
     </nav>
     <nav class="doctors-sidebar-section doctors-sidebar-evidence" aria-label="Evidence">
       <div class="doctors-sidebar-section-head">
-        <span class="doctors-sidebar-section-label">Evidence</span>
+        <!-- Folds the chat list only. Search and New evidence chat always stay. -->
+        <button
+          type="button"
+          class="doctors-sidebar-section-toggle"
+          :aria-expanded="!uiStore.isEvidenceSectionCollapsed"
+          @click="uiStore.toggleMenuSection('evidence')"
+        >
+          <span class="doctors-sidebar-section-label">Evidence</span>
+          <DoctorsIcon name="chevron-down" :size="12" class="doctors-sidebar-section-chevron" />
+        </button>
       </div>
       <button
         type="button"
@@ -227,7 +296,10 @@ function handleSearchEvidence(): void {
         New evidence chat
       </button>
     </nav>
+    <!-- Keeps usage and the profile at the bottom while the chat list is folded. -->
+    <div v-if="uiStore.isEvidenceSectionCollapsed" class="doctors-sidebar-list-folded" />
     <div
+      v-else
       class="doctors-sidebar-list"
       tabindex="0"
       role="region"
@@ -417,7 +489,155 @@ function handleSearchEvidence(): void {
 .doctors-sidebar-logo-card {
   display: flex;
   align-items: center;
-  padding: 20px 20px 16px;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 20px 14px 16px 20px;
+}
+
+.doctors-sidebar-fold {
+  @include m.button-icon(32px);
+  border: 0;
+  color: var(--text-tertiary);
+}
+
+// A section name that folds its list, as in Claude's menu.
+.doctors-sidebar-section-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: -2px -6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-tertiary);
+  @include m.focus-visible-ring;
+
+  &:hover {
+    background-color: var(--bg-tertiary);
+    color: var(--text-secondary);
+
+    .doctors-sidebar-section-label {
+      color: var(--text-secondary);
+    }
+  }
+
+  &[aria-expanded='false'] .doctors-sidebar-section-chevron {
+    transform: rotate(-90deg);
+  }
+}
+
+.doctors-sidebar-section-chevron {
+  transition: transform 0.15s ease;
+}
+
+.doctors-sidebar-list-folded {
+  flex: 1;
+  min-height: 12px;
+}
+
+// ── The folded menu ────────────────────────────────────────────────
+.doctors-sidebar-rail {
+  display: none;
+}
+
+@include m.from-md {
+  .doctors-sidebar.is-collapsed {
+    > :not(.doctors-sidebar-rail) {
+      display: none;
+    }
+
+    .doctors-sidebar-rail {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 16px 0 14px;
+    }
+  }
+}
+
+.doctors-sidebar-rail-button {
+  @include m.button-icon(36px);
+  border: 0;
+  color: var(--text-secondary);
+
+  &:hover {
+    background-color: var(--bg-tertiary);
+    color: var(--text-primary);
+  }
+
+  // The "new" actions keep the filled plus of the open menu.
+  &.is-new {
+    border-radius: var(--radius-full);
+    width: 28px;
+    height: 28px;
+    margin: 4px 0;
+    background-color: var(--button-primary-bg);
+    color: var(--button-primary-fg);
+
+    &:hover {
+      background-color: var(--button-primary-bg_hover);
+      color: var(--button-primary-fg);
+    }
+  }
+
+  &.is-expand {
+    position: relative;
+    margin-bottom: 10px;
+
+    .doctors-sidebar-rail-expand-icon {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+
+    // Logo at rest; the expand icon on hover, as in Claude.
+    &:hover,
+    &:focus-visible {
+      .doctors-sidebar-rail-mark {
+        opacity: 0;
+      }
+
+      .doctors-sidebar-rail-expand-icon {
+        opacity: 1;
+      }
+    }
+  }
+}
+
+.doctors-sidebar-rail-mark {
+  display: flex;
+}
+
+.doctors-sidebar-rail-label {
+  margin-top: 10px;
+  color: var(--text-quaternary);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.doctors-sidebar-rail-spacer {
+  flex: 1;
+}
+
+.doctors-sidebar-rail-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-weight: 600;
+  @include m.text-xs;
 }
 
 .doctors-sidebar-section {
@@ -677,6 +897,10 @@ function handleSearchEvidence(): void {
 
   // On a phone the Patients section shows fewer patients, so Evidence stays in view.
   .doctors-sidebar-patient.is-wide-only {
+    display: none;
+  }
+
+  .doctors-sidebar-fold {
     display: none;
   }
 

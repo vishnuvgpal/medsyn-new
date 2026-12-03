@@ -12,10 +12,10 @@ Use pnpm (11.9.0). npm install fails on this project.
 |---|---|
 | Install | `pnpm install --frozen-lockfile` |
 | See every state on sample data, no server needed | `pnpm demo`, then open `/mda/states` |
-| Tests | `pnpm test` (64 files, 691 tests) |
+| Tests | `pnpm test` (65 files, 695 tests) |
 | Type check and production build | `pnpm build` |
 
-`/mda/states` lists 174 states with a link to each. Add `&theme=dark` to any link for dark mode.
+`/mda/states` lists 177 states with a link to each. Add `&theme=dark` to any link for dark mode.
 
 ## How sample data works
 
@@ -44,6 +44,11 @@ Everything for it is in `src/demo/` and is loaded only when `VITE_MEDASK_DOCTORS
 - With `patientManagement` off, the Patients section is left out and nothing else moves.
 - Each answer sits in a bordered block, as in production.
 - Signed-in screens are fetched ahead of time once the app is idle (`router/index.ts`), so the first click on a screen does not wait on the network.
+
+**Menu folding, tab icon, Transcribe placement (3 Dec, night)**
+- "Patients" and "Evidence" fold their lists (patient rows, chat history) from the section name. Search and the "New" rows never fold. The button by the logo collapses the menu to a strip of icons (wide screens only); the conversation and question box then widen to 1120px. All three choices are remembered on the browser (UI store, localStorage).
+- Tab icon is the MedSyn mark (`public/favicon.svg`), tab title "MedSyn".
+- Transcribe is a full-size action next to New chat: in the patient pop-up footer ("Transcribe", outlined, beside the filled "New chat"; the pop-up closes and the recording panel opens) and under the name on the patient record. "New patient chat" moved from the record header to that row, so the record's phone top bar no longer has its own Chat button.
 
 **Chat top bars, Summarise and PDF (3 Dec, evening)**
 - Summarise is back on the chat top bar (evidence and patient chats), behind the existing `summarise` switch, which is on in the sample build only. `chat/DoctorsSummariseDialog.vue` covers: pick a format, being written, note, blog post, slides, translation warning, could not be written. The server calls (`summaries.create`, `summaries.getSlides` in the API client) are a working assumption and have not been matched to the summary work on the server. The design's "uses about N% of today's budget" lines are left out until the limits work says what a summary costs.
