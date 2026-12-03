@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const BASE: string = import.meta.env.BASE_URL
 // Review page: every screen and state, each opening in its own tab.
 import { computed } from 'vue'
 
@@ -43,7 +44,7 @@ function hrefFor(scenario: DemoScenario): string {
   const path: string = hashAt === -1 ? scenario.path : scenario.path.slice(0, hashAt)
   const hash: string = hashAt === -1 ? '' : scenario.path.slice(hashAt + 1)
   const separator: string = path.includes('?') ? '&' : '?'
-  return `/mda${path}${separator}demo=${scenario.id}${hash ? `#${hash}` : ''}`
+  return `${import.meta.env.BASE_URL.replace(/\/$/, '')}${path}${separator}demo=${scenario.id}${hash ? `#${hash}` : ''}`
 }
 </script>
 
@@ -51,7 +52,7 @@ function hrefFor(scenario: DemoScenario): string {
   <div class="demo-states">
     <header class="demo-states-header">
       <DoctorsLogo :height="28" />
-      <a class="demo-states-open" href="/mda/login?demo=a1-default">Open the app</a>
+      <a class="demo-states-open" :href="`${BASE}login?demo=a1-default`">Open the app</a>
     </header>
     <main class="demo-states-main">
       <h1 class="demo-states-title">Screens and states</h1>

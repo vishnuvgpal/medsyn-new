@@ -29,7 +29,8 @@ export default defineConfig({
       },
     },
   ],
-  base: '/mda/',
+  // Production serves the app under /mda/. A preview site can set MEDSYN_BASE, for example /medsyn-new/.
+  base: process.env.MEDSYN_BASE ?? '/mda/',
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
