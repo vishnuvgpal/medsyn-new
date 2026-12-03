@@ -1,10 +1,8 @@
-# Publishes the sample-data version of the app (every screen and state, no
-# server needed) to GitHub Pages on each push to main.
-name: Preview site
+# Publishes the sample-data version of the app to GitHub Pages. The preview
+# now lives on Vercel (see vercel.json), so this runs only when started by hand.
+name: Preview site (GitHub Pages)
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
