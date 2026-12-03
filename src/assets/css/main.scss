@@ -409,12 +409,10 @@ table {
   }
 
   .doctors-composer-card {
-    flex-wrap: wrap;
     min-width: 0;
   }
 
   .doctors-composer-body {
-    flex: 1 1 10rem;
     min-width: 0;
   }
 
@@ -423,14 +421,11 @@ table {
     min-width: 0;
   }
 
-  /* Outrank the lazy-loaded SFC's class + scoped attribute default. */
+  /* The mode menu opens upwards from its chip. Keep it inside narrow columns
+     and let a short window scroll it. */
   .doctors-mode-picker .doctors-mode-menu {
-    position: static;
-    min-width: 0;
-    width: min(14rem, 100%);
-    max-height: 12rem;
+    max-height: min(22rem, 60vh);
     overflow-wrap: anywhere;
-    margin-top: 0.375rem;
     overflow-y: auto;
     overflow-x: hidden;
   }

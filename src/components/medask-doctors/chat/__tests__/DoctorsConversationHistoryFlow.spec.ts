@@ -355,15 +355,12 @@ describe('creation history real frontend boundary flow', (): void => {
       ),
     )
   })
-  it.each(['question', 'prompt'])(
+  // The empty view no longer shows starter cards, so a typed question is the one way in.
+  it.each(['question'])(
     'creates %s through actual empty view and routed first-message stream',
-    async (gesture: string): Promise<void> => {
+    async (_gesture: string): Promise<void> => {
       await mountFlow()
-      if (gesture === 'question') await send('Question-first synthetic')
-      else {
-        await wrapper!.find('.doctors-starter-card').trigger('click')
-        await flushPromises()
-      }
+      await send('Question-first synthetic')
       expect(posts).toBe(1)
       expect(router.currentRoute.value.path).toBe('/chat/created-1')
       expect(streamBodies).toHaveLength(1)

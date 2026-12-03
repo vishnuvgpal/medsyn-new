@@ -111,7 +111,7 @@ describe('DoctorChatEmptyView', (): void => {
         .props('conversationId'),
     ).toBe('')
   })
-  it('opts into bounded shell and preserves starter scroll ownership', async (): Promise<void> => {
+  it('opts into bounded shell and keeps the question area as its own scroll region', async (): Promise<void> => {
     const wrapper: VueWrapper = mount(DoctorChatEmptyView, {
       global: {
         plugins: [buildRouter()],
@@ -134,12 +134,13 @@ describe('DoctorChatEmptyView', (): void => {
     const content: Omit<DOMWrapper<Element>, 'exists'> = body.get(
       '.doctors-chat-empty-content',
     )
-    expect(content.find('.doctors-chat-empty-logo').exists()).toBe(true)
-    expect(content.find('h1').exists()).toBe(true)
-    expect(content.find('.doctors-chat-empty-copy').exists()).toBe(true)
+    // The new empty state is the question alone: no logo, intro text or starter cards.
+    expect(content.find('h1').text()).toBe('What is the clinical question?')
+    expect(content.find('.doctors-chat-empty-logo').exists()).toBe(false)
+    expect(content.find('.doctors-chat-empty-copy').exists()).toBe(false)
     expect(
-      content.findComponent({ name: 'DoctorsStarterCardGrid' }).exists(),
-    ).toBe(true)
+      wrapper.findComponent({ name: 'DoctorsStarterCardGrid' }).exists(),
+    ).toBe(false)
     expect(body.findComponent({ name: 'DoctorsComposer' }).exists()).toBe(false)
     expect(wrapper.findComponent({ name: 'DoctorsComposer' }).exists()).toBe(
       true,

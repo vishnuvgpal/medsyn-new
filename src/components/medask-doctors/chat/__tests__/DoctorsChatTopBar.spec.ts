@@ -56,7 +56,7 @@ describe('DoctorsChatTopBar document toggle', (): void => {
       /\.doctors-chat-column \.doctors-chat-topbar \{[^}]*padding-inline: min\(2rem, 2%\);/s,
     )
     expect(topbarSource).toContain('padding: 0.875rem 2rem;')
-    expect(topbarSource).toContain('height: 2.125rem;')
+    expect(topbarSource).toContain('height: 36px;')
     expect(topbarSource).toContain('flex-shrink: 0;')
   })
 

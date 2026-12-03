@@ -29,8 +29,16 @@ export function conversationDocumentExtensionOf(params: { documentName: string }
  * @returns A `partitionConversationDocumentFiles` helper that toasts one
  *   rejection per invalid file and returns only the accepted files.
  */
+export interface RejectedConversationDocumentFile {
+  readonly documentName: string
+  readonly reason: string
+}
+
 export function useConversationDocumentUploads(): {
-  partitionConversationDocumentFiles: (params: { files: File[] }) => { accepted: File[] }
+  partitionConversationDocumentFiles: (params: { files: File[]; silent?: boolean }) => {
+    accepted: File[]
+    rejected: RejectedConversationDocumentFile[]
+  }
 } {
   const uiStore = useMedaskDoctorsUiStore()
 
@@ -48,17 +56,28 @@ export function useConversationDocumentUploads(): {
     return null
   }
 
-  function partitionConversationDocumentFiles(params: { files: File[] }): { accepted: File[] } {
+  /**
+   * `silent` skips the toast, for a caller that shows the refusal itself
+   * (the composer shows it inside the question box).
+   */
+  function partitionConversationDocumentFiles(params: { files: File[]; silent?: boolean }): {
+    accepted: File[]
+    rejected: RejectedConversationDocumentFile[]
+  } {
     const accepted: File[] = []
+    const rejected: RejectedConversationDocumentFile[] = []
     for (const file of params.files) {
       const reason: string | null = rejectionReason({ file })
       if (reason !== null) {
-        uiStore.showToast({ message: reason })
+        rejected.push({ documentName: file.name, reason })
+        if (!params.silent) {
+          uiStore.showToast({ message: reason })
+        }
         continue
       }
       accepted.push(file)
     }
-    return { accepted }
+    return { accepted, rejected }
   }
 
   return { partitionConversationDocumentFiles }

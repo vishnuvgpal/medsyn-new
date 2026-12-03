@@ -8,12 +8,15 @@ const props = withDefaults(
     showSummarise?: boolean
     documentCount?: number
     isDocumentsPanelOpen?: boolean
+    /** A new conversation has nothing to copy and no documents yet, so its bar shows the title only. */
+    hideActions?: boolean
   }>(),
   {
     backTo: '',
     showSummarise: false,
     documentCount: 0,
     isDocumentsPanelOpen: false,
+    hideActions: false,
   },
 )
 
@@ -31,7 +34,7 @@ const emit = defineEmits<{
       <button
         v-if="props.backTo"
         type="button"
-        class="doctors-chat-topbar-icon-button"
+        class="doctors-chat-topbar-icon-button is-back"
         aria-label="Back"
         @click="emit('back')"
       >
@@ -39,16 +42,7 @@ const emit = defineEmits<{
       </button>
       <div class="doctors-chat-topbar-title">{{ props.title }}</div>
     </div>
-    <div class="doctors-chat-topbar-actions">
-      <button
-        v-if="props.showSummarise"
-        type="button"
-        class="doctors-chat-topbar-action"
-        @click="emit('summarise')"
-      >
-        <DoctorsIcon name="list" :size="14" />
-        <span>Summarise</span>
-      </button>
+    <div v-if="!props.hideActions" class="doctors-chat-topbar-actions">
       <button
         type="button"
         class="doctors-chat-topbar-action"
@@ -60,9 +54,21 @@ const emit = defineEmits<{
         <span>Documents · {{ props.documentCount }}</span>
       </button>
       <button
+        v-if="props.showSummarise"
+        type="button"
+        class="doctors-chat-topbar-action"
+        aria-label="Summarise this chat"
+        title="Summarise this chat"
+        @click="emit('summarise')"
+      >
+        <DoctorsIcon name="list" :size="14" />
+        <span class="doctors-chat-topbar-action-label">Summarise</span>
+      </button>
+      <button
         type="button"
         class="doctors-chat-topbar-icon-button"
         aria-label="Copy question"
+        title="Copy question"
         @click="emit('copy')"
       >
         <DoctorsIcon name="copy" :size="14" />
@@ -72,78 +78,116 @@ const emit = defineEmits<{
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/css/doctors-mixins' as m;
+
 .doctors-chat-topbar {
-  flex-shrink: 0;
-  min-width: 0;
-  flex-wrap: wrap;
   display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 8px;
+  min-width: 0;
+  min-height: 65px;
   padding: 0.875rem 2rem;
-  border-bottom: 1px solid var(--medask-ink-200);
-  background-color: #fff;
-}
-
-.doctors-chat-topbar-leading,
-.doctors-chat-topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  border-bottom: 1px solid var(--border-secondary);
+  background-color: var(--bg-primary);
 }
 
 .doctors-chat-topbar-leading {
+  display: flex;
   flex: 1 1 8rem;
+  align-items: center;
+  gap: 14px;
   min-width: 0;
 }
 
 .doctors-chat-topbar-actions {
+  display: flex;
   flex: 0 1 auto;
-  min-width: 0;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .doctors-chat-topbar-title {
   min-width: 0;
   max-width: min(34rem, 100%);
+  color: var(--text-primary);
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--medask-ink-900);
+  @include m.text-sm;
 }
 
-.doctors-chat-topbar-icon-button,
-.doctors-chat-topbar-action {
-  flex-shrink: 0;
+.doctors-chat-topbar-action,
+.doctors-chat-topbar-icon-button {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   justify-content: center;
-  gap: 0.375rem;
-  height: 2.125rem;
-  padding: 0 0.875rem;
-  border: 1px solid var(--medask-ink-200);
-  border-radius: 0.625rem;
-  background-color: #fff;
-  color: var(--medask-ink-700);
-  font-size: 0.8125rem;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-primary);
+  color: var(--text-secondary);
   font-weight: 600;
-}
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  @include m.text-sm;
+  @include m.focus-visible-ring;
 
-.doctors-chat-topbar-action.is-on {
-  border-color: var(--medask-teal-500);
-  background-color: var(--medask-teal-50);
-  color: var(--medask-teal-700);
+  &:hover {
+    border-color: var(--border-primary);
+    background-color: var(--bg-secondary);
+  }
+
+  &.is-on {
+    border-color: var(--border-accent);
+    background-color: var(--bg-accent-subtle);
+    color: var(--text-accent);
+  }
 }
 
 .doctors-chat-topbar-icon-button {
-  width: 2.125rem;
+  width: 36px;
   padding: 0;
+
+  &.is-back {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--text-tertiary);
+
+    &:hover {
+      border-color: transparent;
+      background-color: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+  }
 }
 
 @media (max-width: 767px) {
   .doctors-chat-topbar {
+    min-height: 0;
+    padding: 12px 16px;
+  }
+
+  .doctors-chat-topbar-leading {
+    gap: 8px;
+  }
+
+  .doctors-chat-topbar-actions {
+    gap: 4px;
+  }
+
+  .doctors-chat-topbar-action-label {
     display: none;
   }
 }

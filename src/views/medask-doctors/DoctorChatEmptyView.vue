@@ -8,16 +8,13 @@ import DoctorsChatTopBar from '@/components/medask-doctors/chat/DoctorsChatTopBa
 import DoctorsComposer from '@/components/medask-doctors/chat/DoctorsComposer.vue'
 import DoctorsDocumentsPanel from '@/components/medask-doctors/chat/DoctorsDocumentsPanel.vue'
 import DoctorsMobileTopBar from '@/components/medask-doctors/chat/DoctorsMobileTopBar.vue'
-import DoctorsStarterCardGrid from '@/components/medask-doctors/chat/DoctorsStarterCardGrid.vue'
 import DoctorsSidebarShell from '@/components/medask-doctors/layout/DoctorsSidebarShell.vue'
 import { useNewConversationUploadCoordinator } from '@/composables/useNewConversationUploadCoordinator'
 import { useMedaskDoctorsAuthStore } from '@/stores/medaskDoctorsAuth'
 import { useMedaskDoctorsChatStore } from '@/stores/medaskDoctorsChat'
-import { useMedaskDoctorsUiStore } from '@/stores/medaskDoctorsUi'
 
 const authStore = useMedaskDoctorsAuthStore()
 const chatStore = useMedaskDoctorsChatStore()
-const uiStore = useMedaskDoctorsUiStore()
 const router = useRouter()
 const deployEnv: string = import.meta.env.VITE_DEPLOY_ENV ?? 'local'
 const { coordinateUploads } = useNewConversationUploadCoordinator()
@@ -30,11 +27,6 @@ onMounted(async (): Promise<void> => {
 
 interface OpenCreatedConversationOptions {
   readonly creation: CreateConversationResult
-}
-async function handleStarterPrompt(promptId: string): Promise<void> {
-  const creation: CreateConversationResult =
-    await chatStore.createConversationFromPrompt({ promptId })
-  await openCreatedConversation({ creation })
 }
 async function handleQuestion(payload: DoctorsQuestionPayload): Promise<void> {
   const creation: CreateConversationResult =
@@ -69,34 +61,22 @@ function handleToggleDocuments(): void {
   chatStore.toggleDocumentsPanel()
 }
 
-function handleCopy(): void {
-  uiStore.showToast({ message: 'Copied to clipboard' })
-}
 </script>
 
 <template>
   <DoctorsSidebarShell viewport-bounded>
     <div class="doctors-chat-page">
-      <DoctorsMobileTopBar title="New conversation">
-        <button
-          type="button"
-          class="doctors-chat-mobile-copy"
-          aria-label="Copy"
-          @click="handleCopy"
-        >
-          ⧉
-        </button>
-      </DoctorsMobileTopBar>
+      <DoctorsMobileTopBar title="New conversation" />
       <div class="doctors-chat-region">
-        <div class="doctors-chat-column">
+        <div class="doctors-chat-column is-empty">
           <DoctorsChatTopBar
+            class="doctors-chat-empty-topbar"
             title="New conversation"
             :document-count="0"
             :is-documents-panel-open="chatStore.isDocumentsPanelOpen"
-            @copy="handleCopy"
+            hide-actions
             @toggle-documents="handleToggleDocuments"
           />
-
           <div
             class="doctors-chat-empty-body"
             tabindex="0"
@@ -104,29 +84,17 @@ function handleCopy(): void {
             aria-label="Conversation starters"
           >
             <div class="doctors-chat-empty-content">
-              <div class="doctors-chat-empty-logo">◇</div>
-              <h1 class="doctors-chat-empty-title">
-                How can we help today, {{ authStore.doctorFirstName }}?
-              </h1>
-              <p class="doctors-chat-empty-copy">
-                Ask a clinical question, discuss a case, or upload a document
-                for focused analysis. MedAsk retrieves from proprietary medical
-                literature, clinical guidelines, and PubMed.
-              </p>
-              <DoctorsStarterCardGrid
-                :prompts="authStore.starterPrompts"
-                @select="handleStarterPrompt"
-              />
+              <h1 class="doctors-chat-empty-title">What is the clinical question?</h1>
             </div>
           </div>
-
           <DoctorsComposer
             conversation-id=""
+            placeholder="Ask about a drug, a condition or a guideline…"
             @send="handleQuestion"
             @upload-files="handleComposerUploadFiles"
           />
+          <div class="doctors-chat-empty-spacer" aria-hidden="true" />
         </div>
-
         <DoctorsDocumentsPanel
           conversation-id=""
           :conversation-documents="chatStore.conversationDocuments"
@@ -143,26 +111,20 @@ function handleCopy(): void {
 </template>
 
 <style scoped lang="scss">
-.doctors-chat-mobile-copy {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.125rem;
-  height: 2.125rem;
-  border: 1px solid var(--medask-ink-200);
-  border-radius: 0.625rem;
-  background-color: #fff;
-  color: var(--medask-ink-700);
-}
+@use '@/assets/css/doctors-mixins' as m;
 
+// Wide screens: the question and the composer sit together in the middle of
+// the page. The body above and the spacer below share the free height.
 .doctors-chat-empty-body {
   display: flex;
   flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
   min-height: 4rem;
   min-width: 0;
+  padding: 32px 20px 24px;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 2rem 1.25rem;
   text-align: center;
 }
 
@@ -174,42 +136,38 @@ function handleCopy(): void {
   width: 100%;
   min-width: 0;
   overflow-wrap: anywhere;
-  margin-block: auto;
 }
 
 .doctors-chat-empty-body:focus-visible {
-  outline: 2px solid var(--medask-blue-action);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
-.doctors-chat-empty-logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 4rem;
-  height: 4rem;
-  margin-bottom: 1.25rem;
-  border: 1px solid var(--medask-teal-100);
-  border-radius: 1rem;
-  background: linear-gradient(135deg, #eef8f7, #e8f6f4);
-  color: var(--medask-teal-600);
-  font-size: 1.5rem;
-}
-
 .doctors-chat-empty-title {
-  margin: 0 0 0.625rem;
-  font-size: 1.625rem;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  font-weight: 700;
-  color: var(--medask-ink-900);
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  @include m.display-xs;
 }
 
-.doctors-chat-empty-copy {
-  max-width: 32.5rem;
-  margin: 0 0 2rem;
-  font-size: 0.9375rem;
-  line-height: 1.55;
-  color: var(--medask-ink-500);
+.doctors-chat-empty-spacer {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+// Phones: the question is centred and the composer sits at the bottom, above the keyboard.
+@media (max-width: 767px) {
+  .doctors-chat-empty-topbar {
+    display: none;
+  }
+
+  .doctors-chat-empty-body {
+    align-items: center;
+  }
+
+  .doctors-chat-empty-spacer {
+    display: none;
+  }
 }
 </style>

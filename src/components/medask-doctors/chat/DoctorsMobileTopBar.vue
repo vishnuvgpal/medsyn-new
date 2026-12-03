@@ -27,50 +27,49 @@ const uiStore = useMedaskDoctorsUiStore()
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/css/doctors-mixins' as m;
+
 .doctors-mobile-topbar {
-  flex-shrink: 0;
-  min-width: 0;
   display: none;
 }
 
 @media (max-width: 767px) {
   .doctors-mobile-topbar {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
-    gap: 0.5rem;
-    height: 3.25rem;
-    padding: 0 0.75rem;
-    border-bottom: 1px solid var(--medask-ink-200);
-    background-color: #fff;
+    gap: 8px;
+    min-width: 0;
+    height: 52px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--border-secondary);
+    background-color: var(--bg-primary);
   }
 
   .doctors-mobile-topbar-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border: 0;
-    border-radius: 0.75rem;
-    background-color: transparent;
-    color: var(--medask-ink-700);
+    flex-shrink: 0;
+    border-radius: var(--radius-xl);
+    color: var(--text-secondary);
+    @include m.button-icon(40px);
   }
 
   .doctors-mobile-topbar-title {
     flex: 1;
     min-width: 0;
+    color: var(--text-primary);
+    font-weight: 600;
+    letter-spacing: -0.01em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 0.9375rem;
-    font-weight: 700;
-    color: var(--medask-ink-900);
+    @include m.text-md;
   }
 
   .doctors-mobile-topbar-slot {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
-    gap: 0.25rem;
+    gap: 4px;
   }
 }
 </style>

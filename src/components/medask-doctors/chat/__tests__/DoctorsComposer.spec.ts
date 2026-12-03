@@ -8,6 +8,7 @@ const boundedLayoutSource: string = readFileSync(
 )
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 
 import {
   createChatApi,
@@ -316,7 +317,7 @@ describe('DoctorsComposer attachments', (): void => {
     expect(uploadSpy).not.toHaveBeenCalled()
   })
 
-  it('shows a toast and does not upload when the dropped extension is unsupported', async (): Promise<void> => {
+  it('shows the refusal in the box and does not upload when the dropped extension is unsupported', async (): Promise<void> => {
     const uploadSpy: Mock<() => Promise<never>> =
       (chatApi.conversationDocuments.upload = vi.fn(
         async (): Promise<never> => {
@@ -332,18 +333,12 @@ describe('DoctorsComposer attachments', (): void => {
     })
 
     expect(uploadSpy).not.toHaveBeenCalled()
-    const { useMedaskDoctorsUiStore } = await import('@/stores/medaskDoctorsUi')
-    const uiStore: ReturnType<typeof useMedaskDoctorsUiStore> =
-      useMedaskDoctorsUiStore()
-    expect(
-      uiStore.toastQueue.some(
-        (toast: { id: number; message: string }): boolean =>
-          toast.message === 'Unsupported file type',
-      ),
-    ).toBe(true)
+    await nextTick()
+    // The refusal now shows inside the question box, not as a toast.
+    expect(wrapper.get('.doctors-composer-notice').text()).toContain('Unsupported file type')
   })
 
-  it('shows a toast and does not upload when the dropped file exceeds 50 MB', async (): Promise<void> => {
+  it('shows the refusal in the box and does not upload when the dropped file exceeds 50 MB', async (): Promise<void> => {
     const uploadSpy: Mock<() => Promise<never>> =
       (chatApi.conversationDocuments.upload = vi.fn(
         async (): Promise<never> => {
@@ -361,15 +356,9 @@ describe('DoctorsComposer attachments', (): void => {
       .trigger('drop', { dataTransfer: { files: [oversized] } })
 
     expect(uploadSpy).not.toHaveBeenCalled()
-    const { useMedaskDoctorsUiStore } = await import('@/stores/medaskDoctorsUi')
-    const uiStore: ReturnType<typeof useMedaskDoctorsUiStore> =
-      useMedaskDoctorsUiStore()
-    expect(
-      uiStore.toastQueue.some(
-        (toast: { id: number; message: string }): boolean =>
-          toast.message === 'File exceeds the 50 MB limit',
-      ),
-    ).toBe(true)
+    await nextTick()
+    // The refusal now shows inside the question box, not as a toast.
+    expect(wrapper.get('.doctors-composer-notice').text()).toContain('File exceeds the 50 MB limit')
   })
 
   it('emits only the question and leaves pending attachments to the store', async (): Promise<void> => {
