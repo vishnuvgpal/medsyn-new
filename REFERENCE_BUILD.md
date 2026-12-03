@@ -1,0 +1,81 @@
+# MedSyn doctor app: reference build
+
+This is the production doctor app (`medask_doctors_app`, main, 0.3.1) with the new design applied, the additional states added and the patient screens built. It is a reference: it shows what each screen and state should look like and how it fits the existing code. It is not a branch to merge as it stands.
+
+Same file names, class names, ids, props and store shapes as production. The first commit in this folder's history is production untouched, so `git diff <first commit> HEAD` shows every change.
+
+## Run it
+
+Use pnpm (11.9.0). npm install fails on this project.
+
+| What | Command |
+|---|---|
+| Install | `pnpm install --frozen-lockfile` |
+| See every state on sample data, no server needed | `pnpm demo`, then open `/mda/states` |
+| Tests | `pnpm test` (61 files, 662 tests) |
+| Type check and production build | `pnpm build` |
+
+`/mda/states` lists 162 states with a link to each. Add `&theme=dark` to any link for dark mode.
+
+## How sample data works
+
+Everything for it is in `src/demo/` and is loaded only when `VITE_MEDASK_DOCTORS_DEMO=true` (`.env.demo`). It replaces `fetch`, `XMLHttpRequest`, Google sign-in and the microphone with stand-ins that answer in the server's own `{ data, errors }` shape. Screens, stores and the API client do not know it is there, and the production build contains none of it. Each state is reached through the screen's real logic (a server answer, a form step), never through a review switch in product code.
+
+## What changed, by area
+
+**Look and feel (all screens)**
+- `src/assets/css/tokens.css`: design tokens. `main.scss` maps the old `--medask-*` names to them.
+- `_doctors-mixins.scss`: shared buttons, fields, dialogs, type sizes. Used inside each component's scoped styles.
+- `_doctors-entry.scss`, `_doctors-dialog.scss`, `_doctors-page.scss`, `_doctors-patient-form.scss`: shared pieces for sign-in forms, Google dialogs, full pages and patient forms.
+- Dark mode: `<html data-theme>`, `lib/medaskDoctorsAppearance.ts`, a small script in `index.html` so the page does not flash. Chosen in Settings.
+- New shared components: `DoctorsAlert`, `DoctorsFieldError`, `DoctorsSpinner`, `DoctorsLogo`, `DoctorsFullPageMessage`, `DoctorsConnectionBanner`, `DoctorsSessionExpiredDialog`.
+
+**Sign-in and onboarding**: field-level errors, wrong-password and already-registered messages from the server's codes, offline message, access code refusals shown under the field, two-step profile.
+
+**Chat**: empty chat is the question alone; documents panel starts closed; friendly status words while an answer is prepared (`lib/doctorsStatusWords.ts`); Retry on a failed answer; refused and failed files shown inside the question box; "Jump to latest"; search shows recent chats; loading and empty history.
+
+**Settings and shell**: one profile form with Save enabled only when something changed; appearance; log out asks first; 404 page; offline banner; signed-out dialog; server-unavailable page; error toast with a button.
+
+**Patients (behind `patientManagement`, as before)**
+- `types/medaskDoctorsPatients.ts`, `stores/medaskDoctorsPatients.ts`, `stores/medaskDoctorsTranscribe.ts`, `lib/doctorsPatientForm.ts`.
+- Views: `DoctorsPatientsView`, `DoctorPatientNewView`, `DoctorPatientDetailView`, `DoctorPatientChatView`.
+- Components in `components/medask-doctors/patients/`.
+- The patient chat is an ordinary conversation. It reuses `DoctorsMessageList`, `DoctorsComposer` and `DoctorsStreamingIndicator`, and adds a band above the question box and a panel listing what the answer is based on.
+
+## Provisional: decide before building
+
+1. **Patient server paths.** The `patients` block in `api/medaskDoctorsApiClient.ts` uses paths this build made up: `/patients`, `/patients/:id`, `/patients/:id/reports` (and `/:report_id`, `/:report_id/file`), `/patients/:id/visits`, `/patients/:id/chats`, `/patients/:id/transcriptions`. The response shapes are the types in `types/medaskDoctorsPatients.ts`. Change both to match what the server provides.
+2. **Patient chats in the menu.** `DoctorsConversationSummary` already has `is_patient_scoped` and `patient_id`, but the server does not send them, so the menu also asks the patients store which chats belong to a patient. Once the server sends the field, that second check can go.
+3. **Text while recording.** The recording panel shows text only if the server sends it while listening (`liveText` in the transcribe store). With a transcribe-after-stop call it stays on "Listening…". Sample data shows text.
+4. **Main and other conditions.** The forms send one list. The record shows some as main and the rest as other; the sample server treats the first three as main.
+5. **Usage limits.** The four limit states use placeholder thresholds (75 and 100 percent of `usage.used_percentage`). They wait on the limits work.
+6. **Disclaimer page.** `/disclaimer` carries draft wording from the design. It needs the approved text.
+7. **Signed-out dialog wording** says "after a period without activity". Check it against the server's session rule.
+
+## Not in this build
+
+- Summary screens. The `summarise` flag stays off, as in production.
+- The phone keyboard mock from the design (a browser cannot show it).
+- Show and Hide on the Google password dialogs.
+
+## Tests changed, and why
+
+Existing specs were changed only where they pinned the old look or old copy:
+
+| Spec | Reason |
+|---|---|
+| `DoctorsBrandingLayouts` | No beta badge; logo through `DoctorsLogo`; token colours |
+| `GoogleSignInDialogs` | Copy says MedSyn |
+| `DoctorsSidebar` | Scrollbar colours now from tokens |
+| `DoctorsChatTopBar` | Button height 36px |
+| `DoctorsComposer` | A refused file shows in the question box, not as a toast |
+| `DoctorChatEmptyView`, `DoctorsConversationHistoryFlow` | Starter cards removed from the empty chat |
+| `DoctorsStreamingIndicator` | Friendly status words |
+| `DoctorsDocumentsPanel` | "Stored at" footer removed |
+| `medaskDoctorsChat`, `DoctorChatActiveView`, `DoctorsChatLayout` | Documents panel starts closed; new patient page has no menu; patient chat uses the bounded shell |
+| `DoctorLegalViews` | "Back to MedSyn" |
+| `medaskDoctorsUi`, `medaskDoctorsAuth` | New: toast with a button; expired session; server down |
+
+New specs: `stores/medaskDoctorsPatients`, `stores/medaskDoctorsTranscribe`, `lib/doctorsPatientForm`, `views/DoctorPatientViews`.
+
+Behaviour rules that specs pin in the stylesheets (thin scrollbars, forced-colours, reduced motion, short-height layouts, the mobile menu layer) were kept and only recoloured.

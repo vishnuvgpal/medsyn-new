@@ -11,3 +11,6 @@ dist-ssr
 vite.config.d.ts
 vite.config.d.ts.map
 !.env.demo
+
+# Sample-data mode settings hold no secrets and are needed to run it
+!.env.demo
