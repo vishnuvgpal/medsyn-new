@@ -1,0 +1,233 @@
+/* MedAsk / MedSyn design tokens. Generated from tokens.json. Do not edit by hand. */
+
+:root {
+  color-scheme: light;
+
+  /* Layer 1: primitives */
+  --blue-25:#F7FAFB; --blue-50:#EDF3F6; --blue-100:#D9E5EC; --blue-200:#B2CADA; --blue-300:#80A7C1; --blue-400:#4C84A8; --blue-500:#1F6492; --blue-600:#004F83; --blue-700:#00416B; --blue-800:#003354; --blue-900:#00263F; --blue-950:#00192A;
+  --teal-25:#F5FBFA; --teal-50:#E8F5F4; --teal-100:#D1ECEA; --teal-200:#A6DAD6; --teal-300:#73C5BE; --teal-400:#38ACA3; --teal-500:#009589; --teal-600:#007D73; --teal-700:#006860; --teal-800:#00524B; --teal-900:#003F3A; --teal-950:#002A26;
+  --n-25:#FCFCFD; --n-50:#F7F9FB; --n-100:#EFF1F7; --n-200:#E1E6ED; --n-300:#CBD3DD; --n-400:#98A4B3; --n-500:#637589; --n-600:#4D5C6E; --n-700:#3A4756; --n-800:#232E3B; --n-900:#141D28; --n-950:#0B1622;
+  --red-50:#FEF3F2;
+  --red-400:#F97066;
+  --red-500:#F04438;
+  --red-600:#C8232C;
+  --red-700:#B42318;
+  --red-950:#55160C;
+  --amber-50:#FFFAEB;
+  --amber-400:#FDB022;
+  --amber-500:#F79009;
+  --amber-600:#DC6803;
+  --amber-700:#B45309;
+  --amber-950:#4E1D09;
+  --green-50:#ECFDF3;
+  --green-400:#47CD89;
+  --green-500:#17B26A;
+  --green-600:#2F7D32;
+  --green-950:#053321;
+  --white:#FFFFFF;
+
+  /* Spacing. Names match the Figma kit (3. Spacing) */
+  --spacing-none:0px; --spacing-xxs:2px; --spacing-xs:4px; --spacing-sm:6px; --spacing-md:8px; --spacing-lg:12px; --spacing-xl:16px; --spacing-2xl:20px; --spacing-3xl:24px; --spacing-4xl:32px; --spacing-5xl:40px; --spacing-6xl:48px; --spacing-7xl:64px; --spacing-8xl:80px; --spacing-9xl:96px; --spacing-10xl:128px; --spacing-11xl:160px;
+
+  /* Radius. Names match the Figma kit (2. Radius) */
+  --radius-none:0px; --radius-xxs:2px; --radius-xs:4px; --radius-sm:6px; --radius-md:8px; --radius-lg:10px; --radius-xl:12px; --radius-2xl:16px; --radius-3xl:20px; --radius-4xl:24px; --radius-full:9999px;
+
+  /* Shadow (dark mode keeps the same values; they read as depth, not light) */
+  --shadow-xs:0 1px 2px rgba(10,13,18,0.05); --shadow-sm:0 1px 3px rgba(10,13,18,0.1), 0 1px 2px -1px rgba(10,13,18,0.1); --shadow-md:0 4px 6px -1px rgba(10,13,18,0.1), 0 2px 4px -2px rgba(10,13,18,0.06); --shadow-lg:0 12px 16px -4px rgba(10,13,18,0.08), 0 4px 6px -2px rgba(10,13,18,0.03), 0 2px 2px -1px rgba(10,13,18,0.04); --shadow-xl:0 20px 24px -4px rgba(10,13,18,0.08), 0 8px 8px -4px rgba(10,13,18,0.03), 0 3px 3px -1.5px rgba(10,13,18,0.04); --shadow-2xl:0 24px 48px -12px rgba(10,13,18,0.18), 0 4px 4px -2px rgba(10,13,18,0.04); --shadow-3xl:0 32px 64px -12px rgba(10,13,18,0.14), 0 5px 5px -2.5px rgba(10,13,18,0.04);
+
+  /* Fonts */
+  --font-ui:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display:"Newsreader", Georgia, serif;
+  --font-ios:-apple-system, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+  --font-android:"Roboto", system-ui, sans-serif;
+  --font-wordmark:"Poppins", sans-serif;
+  --font-hindi:"Noto Sans Devanagari", "Inter", system-ui, sans-serif;
+
+  /* Type scale: size / line height */
+  --display-lg-size:48px; --display-lg-line:60px;
+  --display-md-size:36px; --display-md-line:44px;
+  --display-sm-size:30px; --display-sm-line:38px;
+  --display-xs-size:24px; --display-xs-line:32px;
+  --text-xl-size:20px; --text-xl-line:30px;
+  --text-lg-size:18px; --text-lg-line:28px;
+  --text-md-size:16px; --text-md-line:24px;
+  --text-sm-size:14px; --text-sm-line:20px;
+  --text-xs-size:12px; --text-xs-line:18px;
+
+  /* Layer 2: semantic roles, light */
+  --bg-primary:var(--white);
+  --bg-secondary:var(--n-50);
+  --bg-tertiary:var(--n-100);
+  --bg-quaternary:var(--n-200);
+  --border-secondary:var(--n-200);
+  --border-primary:var(--n-300);
+  --border-tertiary:var(--n-100);
+  --text-primary:var(--n-900);
+  --text-secondary:var(--n-700);
+  --text-tertiary:var(--n-600);
+  --text-quaternary:var(--n-500);
+  --button-primary-bg:var(--blue-600);
+  --button-primary-bg_hover:var(--blue-700);
+  --button-primary-fg:var(--white);
+  --text-link:var(--blue-600);
+  --bg-accent:var(--teal-500);
+  --text-accent:var(--teal-700);
+  --bg-accent-subtle:var(--teal-50);
+  --border-accent-subtle:var(--teal-100);
+  --focus-ring:var(--blue-400);
+  --bg-warning-primary:var(--amber-50);
+  --text-warning-primary:var(--amber-700);
+  --fg-warning-primary:var(--amber-600);
+  --bg-error-primary:var(--red-50);
+  --text-error-primary:var(--red-600);
+  --fg-error-primary:var(--red-600);
+  --bg-success-primary:var(--green-50);
+  --text-success-primary:var(--green-600);
+  --fg-success-primary:var(--green-600);
+  --bg-badge-textbook:var(--blue-50);
+  --text-badge-textbook:var(--blue-700);
+  --bg-badge-journal:var(--n-100);
+  --text-badge-journal:var(--n-700);
+  --bg-badge-guideline:var(--teal-50);
+  --text-badge-guideline:var(--teal-700);
+  --bg-inverse:var(--n-900);
+  --text-inverse:var(--n-25);
+  --bg-overlay:rgba(11,22,34,0.48);
+  --bg-info:var(--blue-50);
+  --text-info-icon:var(--blue-600);
+  --bg-cite-on-tint:var(--teal-100);
+  --bg-error-solid:var(--red-600);
+  --bg-error-solid_hover:var(--red-700);
+  --text-brand-secondary:var(--blue-700);
+  --border-brand:var(--blue-600);
+  --bg-badge-brand:var(--blue-50);
+  --border-badge-brand:var(--blue-200);
+  --text-badge-brand:var(--blue-700);
+  --bg-badge-gray:var(--n-50);
+  --border-badge-gray:var(--n-200);
+  --text-badge-gray:var(--n-700);
+  --bg-safety:var(--amber-50);
+  --border-accent:var(--teal-500);
+}
+
+/* Dark mode: set data-theme="dark" on <html>, or follow the OS when no theme is set */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-primary:var(--n-950);
+  --bg-secondary:var(--n-900);
+  --bg-tertiary:var(--n-800);
+  --bg-quaternary:var(--n-700);
+  --border-secondary:var(--n-800);
+  --border-primary:var(--n-700);
+  --border-tertiary:var(--n-800);
+  --text-primary:var(--n-50);
+  --text-secondary:var(--n-300);
+  --text-tertiary:var(--n-400);
+  --text-quaternary:var(--n-400);
+  --button-primary-bg:var(--blue-300);
+  --button-primary-bg_hover:var(--blue-200);
+  --button-primary-fg:var(--n-950);
+  --text-link:var(--blue-200);
+  --bg-accent:var(--teal-300);
+  --text-accent:var(--teal-200);
+  --bg-accent-subtle:rgba(56,172,163,0.14);
+  --border-accent-subtle:var(--teal-800);
+  --focus-ring:var(--blue-300);
+  --bg-warning-primary:var(--amber-950);
+  --text-warning-primary:var(--amber-400);
+  --fg-warning-primary:var(--amber-500);
+  --bg-error-primary:var(--red-950);
+  --text-error-primary:var(--red-400);
+  --fg-error-primary:var(--red-500);
+  --bg-success-primary:var(--green-950);
+  --text-success-primary:var(--green-400);
+  --fg-success-primary:var(--green-500);
+  --bg-badge-textbook:var(--blue-200);
+  --text-badge-textbook:var(--blue-950);
+  --bg-badge-journal:var(--n-300);
+  --text-badge-journal:var(--n-900);
+  --bg-badge-guideline:var(--teal-200);
+  --text-badge-guideline:var(--teal-950);
+  --bg-inverse:var(--n-100);
+  --text-inverse:var(--n-900);
+  --bg-overlay:rgba(0,0,0,0.64);
+  --bg-info:rgba(128,167,193,0.14);
+  --text-info-icon:var(--blue-300);
+  --bg-cite-on-tint:var(--teal-200);
+  --bg-error-solid:var(--red-600);
+  --bg-error-solid_hover:var(--red-500);
+  --text-brand-secondary:var(--n-300);
+  --border-brand:var(--n-300);
+  --bg-badge-brand:var(--blue-950);
+  --border-badge-brand:var(--blue-800);
+  --text-badge-brand:var(--blue-300);
+  --bg-badge-gray:var(--n-900);
+  --border-badge-gray:var(--n-700);
+  --text-badge-gray:var(--n-300);
+  --bg-safety:rgba(253,176,34,0.12);
+  --border-accent:var(--teal-300);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg-primary:var(--n-950);
+    --bg-secondary:var(--n-900);
+    --bg-tertiary:var(--n-800);
+    --bg-quaternary:var(--n-700);
+    --border-secondary:var(--n-800);
+    --border-primary:var(--n-700);
+    --border-tertiary:var(--n-800);
+    --text-primary:var(--n-50);
+    --text-secondary:var(--n-300);
+    --text-tertiary:var(--n-400);
+    --text-quaternary:var(--n-400);
+    --button-primary-bg:var(--blue-300);
+    --button-primary-bg_hover:var(--blue-200);
+    --button-primary-fg:var(--n-950);
+    --text-link:var(--blue-200);
+    --bg-accent:var(--teal-300);
+    --text-accent:var(--teal-200);
+    --bg-accent-subtle:rgba(56,172,163,0.14);
+    --border-accent-subtle:var(--teal-800);
+    --focus-ring:var(--blue-300);
+    --bg-warning-primary:var(--amber-950);
+    --text-warning-primary:var(--amber-400);
+    --fg-warning-primary:var(--amber-500);
+    --bg-error-primary:var(--red-950);
+    --text-error-primary:var(--red-400);
+    --fg-error-primary:var(--red-500);
+    --bg-success-primary:var(--green-950);
+    --text-success-primary:var(--green-400);
+    --fg-success-primary:var(--green-500);
+    --bg-badge-textbook:var(--blue-200);
+    --text-badge-textbook:var(--blue-950);
+    --bg-badge-journal:var(--n-300);
+    --text-badge-journal:var(--n-900);
+    --bg-badge-guideline:var(--teal-200);
+    --text-badge-guideline:var(--teal-950);
+    --bg-inverse:var(--n-100);
+    --text-inverse:var(--n-900);
+    --bg-overlay:rgba(0,0,0,0.64);
+    --bg-info:rgba(128,167,193,0.14);
+    --text-info-icon:var(--blue-300);
+    --bg-cite-on-tint:var(--teal-200);
+    --bg-error-solid:var(--red-600);
+    --bg-error-solid_hover:var(--red-500);
+    --text-brand-secondary:var(--n-300);
+    --border-brand:var(--n-300);
+    --bg-badge-brand:var(--blue-950);
+    --border-badge-brand:var(--blue-800);
+    --text-badge-brand:var(--blue-300);
+    --bg-badge-gray:var(--n-900);
+    --border-badge-gray:var(--n-700);
+    --text-badge-gray:var(--n-300);
+    --bg-safety:rgba(253,176,34,0.12);
+    --border-accent:var(--teal-300);
+  }
+}
+
+/* Layer 3: component tokens */
+:root {
+  --button-radius:var(--radius-md); --input-radius:var(--radius-md); --card-radius:var(--radius-xl); --sheet-radius:var(--radius-2xl); --badge-radius:var(--radius-sm); --chip-radius:var(--radius-full); --button-height-sm:36px; --button-height-md:40px; --button-height-lg:44px;
+}

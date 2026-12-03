@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import medsynLogoUrl from '@/assets/medask-doctors/medsyn-logo-light.svg'
+import DoctorsLogo from '@/components/medask-doctors/shared/DoctorsLogo.vue'
 import doctorHeroUrl from '@/assets/medask-doctors/doctor-hero.jpg'
 
 const props = withDefaults(
@@ -10,7 +10,7 @@ const props = withDefaults(
     brandSub: string
   }>(),
   {
-    brandTop: 'MedSyn · Beta v2.0',
+    brandTop: '',
     brandEyebrow: '',
   },
 )
@@ -21,8 +21,8 @@ const props = withDefaults(
     <aside class="doctors-split-brand doctors-brand-photo-overlay doctors-brand-noise">
       <div class="doctors-split-brand-photo" :style="{ backgroundImage: `url(${doctorHeroUrl})` }" />
       <div class="doctors-split-brand-top">
-        <span class="doctors-split-brand-dot" />
-        <span>{{ props.brandTop }}</span>
+        <DoctorsLogo :height="28" tone="on-dark" />
+        <span v-if="props.brandTop" class="doctors-split-brand-note">{{ props.brandTop }}</span>
       </div>
       <div class="doctors-split-copy">
         <div v-if="props.brandEyebrow" class="doctors-split-eyebrow">{{ props.brandEyebrow }}</div>
@@ -31,22 +31,23 @@ const props = withDefaults(
       </div>
       <div class="doctors-split-footer">
         <span>Powered By Centrix</span>
-        <span>© 2026 MedAsk</span>
+        <span>© 2026 MedSyn</span>
       </div>
     </aside>
 
     <div class="doctors-split-mobile-brand doctors-brand-photo-overlay doctors-brand-noise">
       <div class="doctors-split-brand-photo" :style="{ backgroundImage: `url(${doctorHeroUrl})` }" />
       <div class="doctors-split-brand-top is-mobile">
-        <span class="doctors-split-brand-dot" />
-        <span>{{ props.brandTop }}</span>
+        <DoctorsLogo :height="24" tone="on-dark" />
       </div>
       <div v-if="props.brandEyebrow" class="doctors-split-eyebrow is-mobile">{{ props.brandEyebrow }}</div>
       <h1 class="doctors-split-title is-mobile">{{ props.brandHeadline }}</h1>
     </div>
 
     <section class="doctors-split-panel">
-      <img class="doctors-split-logo" :src="medsynLogoUrl" alt="MedSyn" />
+      <div class="doctors-split-logo">
+        <DoctorsLogo :height="28" />
+      </div>
       <div class="doctors-split-slot">
         <div class="doctors-split-form">
           <slot />
@@ -57,30 +58,34 @@ const props = withDefaults(
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/css/doctors-mixins' as m;
+
 .doctors-split-layout {
   display: grid;
-  min-height: 100vh;
-  grid-template-columns: minmax(26.25rem, 46%) 1fr;
-  background-color: #fff;
+  height: 100vh;
+  grid-template-columns: minmax(420px, 46%) 1fr;
+  overflow: hidden;
+  background-color: var(--bg-primary);
 }
 
 .doctors-split-brand,
 .doctors-split-mobile-brand {
   position: relative;
   overflow: hidden;
-  color: #fff;
+  background-color: var(--blue-950);
+  color: var(--white);
 }
 
 .doctors-split-brand {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 2.5rem;
+  padding: 40px;
 }
 
 .doctors-split-mobile-brand {
   display: none;
-  padding: 1.5rem 1.25rem;
+  padding: 24px 20px;
 }
 
 .doctors-split-brand-photo {
@@ -92,124 +97,109 @@ const props = withDefaults(
 
 .doctors-split-brand-top,
 .doctors-split-copy,
-.doctors-split-footer {
+.doctors-split-footer,
+.doctors-split-eyebrow.is-mobile,
+.doctors-split-title.is-mobile {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 
-// Pill matches the admin login badge (bg-white/15 + backdrop-blur-sm).
 .doctors-split-brand-top {
-  display: inline-flex;
-  align-self: flex-start;
+  display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
-  background-color: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(4px);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: #fff;
+  gap: 12px;
 
   &.is-mobile {
-    margin-bottom: 0.75rem;
-    font-size: 0.71875rem;
+    margin-bottom: 12px;
   }
 }
 
-.doctors-split-brand-dot {
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 999px;
-  background-color: var(--medask-teal-400);
+.doctors-split-brand-note {
+  color: color-mix(in srgb, var(--white) 80%, transparent);
+  font-weight: 500;
+  @include m.text-sm;
 }
 
 .doctors-split-copy {
-  max-width: 28.75rem;
+  max-width: 460px;
 }
 
 .doctors-split-eyebrow {
-  margin-bottom: 1rem;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--medask-teal-400);
+  margin-bottom: 16px;
+  color: var(--teal-200);
+  font-weight: 600;
+  @include m.text-sm;
+  @include m.fade-up;
 
   &.is-mobile {
-    position: relative;
-    z-index: 1;
-    margin-bottom: 0.375rem;
-    font-size: 0.625rem;
+    margin-bottom: 6px;
+    animation: none;
+    @include m.text-xs;
   }
 }
 
 .doctors-split-title {
-  margin: 0 0 1rem;
-  font-size: 2.375rem;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  font-weight: 700;
+  margin: 0 0 16px;
+  color: var(--white);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  @include m.display-md;
+  @include m.fade-up(0.08s);
 
   &.is-mobile {
-    position: relative;
-    z-index: 1;
     margin: 0;
-    font-size: 1.25rem;
-    line-height: 1.2;
+    animation: none;
+    @include m.text-xl;
   }
 }
 
 .doctors-split-subtitle {
+  max-width: 420px;
   margin: 0;
-  max-width: 26.25rem;
-  font-size: 0.96875rem;
-  line-height: 1.55;
-  color: rgba(255, 255, 255, 0.8);
+  color: color-mix(in srgb, var(--white) 85%, transparent);
+  @include m.text-lg;
+  @include m.fade-up(0.16s);
 }
 
 .doctors-split-footer {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.55);
+  color: color-mix(in srgb, var(--white) 70%, transparent);
+  @include m.text-xs;
 }
 
 .doctors-split-panel {
   display: flex;
   flex-direction: column;
-  padding: 2rem 3rem;
+  padding: 32px 48px;
+  background-color: var(--bg-primary);
+  overflow-y: auto;
 }
 
 .doctors-split-logo {
-  display: block;
-  align-self: flex-start;
-  flex: 0 0 auto;
-  width: auto;
-  height: 2.25rem;
-  margin-bottom: 1.75rem;
+  margin-bottom: 28px;
 }
 
 .doctors-split-slot {
   display: flex;
   flex: 1;
-  flex-direction: column;
+  align-items: center;
   justify-content: center;
 }
 
 .doctors-split-form {
-  display: flex;
-  flex-direction: column;
   width: 100%;
-  max-width: 26rem;
-  margin-inline: auto;
+  max-width: 440px;
+  margin: 0 auto;
 }
 
-@media (max-width: 767px) {
+@include m.below-md {
   .doctors-split-layout {
     display: block;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
   }
 
   .doctors-split-brand {
@@ -218,14 +208,23 @@ const props = withDefaults(
 
   .doctors-split-mobile-brand {
     display: block;
+
+    .doctors-split-brand-photo {
+      opacity: 0.5;
+    }
   }
 
   .doctors-split-panel {
-    padding: 1.5rem 1.25rem 2rem;
+    padding: 24px 20px;
+    overflow-y: visible;
   }
 
   .doctors-split-logo {
     display: none;
+  }
+
+  .doctors-split-slot {
+    display: block;
   }
 }
 </style>

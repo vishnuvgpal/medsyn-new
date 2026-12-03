@@ -5,12 +5,15 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MedAsk Doctors</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&display=swap"
-    />
+    <link rel="preload" href="/mda/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Apply the saved appearance before first paint, so the page does not flash. -->
+    <script>
+      try {
+        var a = localStorage.getItem('medask-appearance');
+        if (a === 'light' || a === 'dark') document.documentElement.setAttribute('data-theme', a);
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app"></div>

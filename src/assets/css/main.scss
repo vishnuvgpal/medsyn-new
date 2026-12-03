@@ -1,48 +1,59 @@
-$font-family-sans-serif:
-  'Manrope',
-  -apple-system,
-  BlinkMacSystemFont,
-  'Segoe UI',
-  Roboto,
-  sans-serif;
+@use 'doctors-mixins' as m;
+
+// Design tokens live in tokens.css (generated from the design system, loaded
+// in main.ts before this file). Nothing in this app writes a colour by hand.
+
+$font-family-sans-serif: var(--font-ui);
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/mda/fonts/inter-variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
-  --medask-navy-900: #0b2a4a;
-  --medask-navy-800: #123a63;
-  --medask-teal-600: #1f8f87;
-  --medask-teal-500: #2ba8a0;
-  --medask-teal-400: #4dbdb5;
-  --medask-teal-100: #dff2ef;
-  --medask-teal-50: #eef8f7;
-  --medask-ink-900: #0d1626;
-  --medask-ink-800: #243145;
-  --medask-ink-700: #3d4a60;
-  --medask-ink-500: #5e6a7e;
-  --medask-ink-400: #8592a6;
-  --medask-ink-200: #dfe4ed;
-  --medask-ink-100: #eff2f7;
-  --medask-ink-50: #f5f8fb;
-  --medask-blue-action: #2e6be6;
+  // ── Legacy names ────────────────────────────────────────────────────
+  // The first build used its own --medask-* colours. They now point at the
+  // design tokens, so anything still using an old name follows the new
+  // palette and dark mode. New code uses the token names directly.
+  --medask-navy-900: var(--text-primary);
+  --medask-navy-800: var(--text-secondary);
+  --medask-teal-600: var(--text-accent);
+  --medask-teal-500: var(--bg-accent);
+  --medask-teal-400: var(--bg-accent);
+  --medask-teal-100: var(--border-accent-subtle);
+  --medask-teal-50: var(--bg-accent-subtle);
+  --medask-ink-900: var(--text-primary);
+  --medask-ink-800: var(--text-primary);
+  --medask-ink-700: var(--text-secondary);
+  --medask-ink-500: var(--text-tertiary);
+  --medask-ink-400: var(--text-quaternary);
+  --medask-ink-200: var(--border-secondary);
+  --medask-ink-100: var(--bg-tertiary);
+  --medask-ink-50: var(--bg-secondary);
+  --medask-blue-action: var(--button-primary-bg);
 
   /* ── ConversationDocument (feature 44) ─────────────────────────────── */
-  --medask-state-ready: #1f8f87;
-  --medask-state-uploading: #b76e00;
-  --medask-state-failed: #c13f3f;
-  --medask-state-failed-bg: #fdf1f1;
-  --medask-state-uploading-bg: #fdf6e9;
+  --medask-state-ready: var(--fg-success-primary);
+  --medask-state-uploading: var(--fg-warning-primary);
+  --medask-state-failed: var(--fg-error-primary);
+  --medask-state-failed-bg: var(--bg-error-primary);
+  --medask-state-uploading-bg: var(--bg-warning-primary);
 
-  /* Format identity — desaturated tints of the house family, plus one
-     clay red for PDF. Scannable, but never competes with the teal. */
-  --format-pdf-bg: #fbeceb;
-  --format-pdf-fg: #b23c38;
-  --format-doc-bg: #e9eff8;
-  --format-doc-fg: #2a5896;
-  --format-txt-bg: var(--medask-ink-100);
-  --format-txt-fg: var(--medask-ink-700);
-  --format-img-bg: var(--medask-teal-50);
-  --format-img-fg: var(--medask-teal-600);
+  /* Format identity: one quiet tint per file kind. */
+  --format-pdf-bg: var(--bg-error-primary);
+  --format-pdf-fg: var(--text-error-primary);
+  --format-doc-bg: var(--bg-info);
+  --format-doc-fg: var(--text-info-icon);
+  --format-txt-bg: var(--bg-tertiary);
+  --format-txt-fg: var(--text-secondary);
+  --format-img-bg: var(--bg-accent-subtle);
+  --format-img-fg: var(--text-accent);
 
-  --docs-panel-width: 21.5rem;
+  --docs-panel-width: 380px;
+  --doctors-sidebar-width: 280px;
 }
 
 @keyframes doctors-streaming-pulse {
@@ -52,6 +63,33 @@ $font-family-sans-serif:
   }
   50% {
     opacity: 0.35;
+  }
+}
+
+@keyframes doctors-fade-up {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes doctors-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes doctors-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
   }
 }
 
@@ -68,12 +106,20 @@ body,
 }
 
 body {
-  background: #fff;
-  color: var(--medask-ink-900);
+  background: var(--bg-primary);
+  color: var(--text-primary);
   font-family: $font-family-sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-feature-settings: 'cv11', 'ss01';
+  @include m.text-md;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
 }
 
 button,
@@ -81,6 +127,14 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+// Form controls take the page surface, not the browser's own fill (matters in dark mode).
+input,
+select,
+textarea {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
 }
 
 button {
@@ -95,47 +149,54 @@ input,
 select,
 textarea {
   &:focus-visible {
-    outline: 2px solid var(--medask-blue-action);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
 }
 
-.doctors-brand-noise::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-  opacity: 0.04;
-  pointer-events: none;
-  z-index: 0;
+// Numbers in clinical values line up (doses, eGFR, percentages).
+.doctors-tabular,
+table {
+  font-variant-numeric: tabular-nums;
 }
 
+// The brand panel no longer carries a noise texture. The class stays so
+// existing markup and tests keep working.
+.doctors-brand-noise::after {
+  content: none;
+}
+
+// Sign-in brand panel: photo darkened with Blue 950 so white text holds 4.5:1 in either mode.
 .doctors-brand-photo-overlay::before {
   content: '';
   position: absolute;
   inset: 0;
-  // Same navy overlay as the admin login hero (AdminSplitHeroLayout.vue).
   background: linear-gradient(
-    135deg,
-    rgba(15, 42, 71, 0.78) 0%,
-    rgba(8, 57, 68, 0.72) 60%,
-    rgba(6, 58, 76, 0.78) 100%
+    180deg,
+    color-mix(in srgb, var(--blue-950) 40%, transparent) 0%,
+    color-mix(in srgb, var(--blue-950) 62%, transparent) 45%,
+    color-mix(in srgb, var(--blue-950) 90%, transparent) 85%,
+    var(--blue-950) 100%
   );
   pointer-events: none;
-  z-index: 0;
+  z-index: 1;
 }
 
+// The menu is a flat surface now. The class stays for existing markup and tests.
 .doctors-sidebar-gradient {
-  background: linear-gradient(180deg, #123a63 0%, #0b2a4a 55%, #0f5a55 130%);
+  background: var(--bg-secondary);
 }
 
+// Answer body. Reading text is always neutral; brand colour appears only on
+// the Key Points block and links. The answer arrives as one block of formatted
+// text, and every element the server can send is styled here.
 .medask-prose-answer {
-  font-size: 0.90625rem;
-  line-height: 1.65;
-  color: var(--medask-ink-900);
+  font-size: var(--text-md-size);
+  line-height: 26px;
+  color: var(--text-primary);
 
   p {
-    margin: 0 0 0.625rem;
+    margin: 0 0 12px;
   }
 
   p:last-child {
@@ -143,32 +204,161 @@ textarea {
   }
 
   strong {
-    color: var(--medask-navy-900);
-    font-weight: 700;
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  h1,
+  h2 {
+    margin: 24px 0 10px;
+    color: var(--text-primary);
+    font-size: var(--text-lg-size);
+    line-height: 28px;
+    font-weight: 600;
+  }
+
+  h3,
+  h4 {
+    margin: 18px 0 6px;
+    color: var(--text-primary);
+    font-size: var(--text-md-size);
+    line-height: 24px;
+    font-weight: 600;
+  }
+
+  h1:first-child,
+  h2:first-child,
+  h3:first-child {
+    margin-top: 0;
   }
 
   ul {
-    margin: 0 0 0.625rem;
-    padding-left: 1.25rem;
+    margin: 0 0 12px;
+    padding-left: 20px;
+    list-style: disc;
+  }
+
+  ol {
+    margin: 0 0 12px;
+    padding-left: 22px;
+    list-style: decimal;
+  }
+
+  ul:last-child,
+  ol:last-child {
+    margin-bottom: 0;
   }
 
   li {
-    margin-bottom: 0.375rem;
+    margin-bottom: 6px;
+  }
+
+  li::marker {
+    color: var(--text-tertiary);
+  }
+
+  li > ul {
+    list-style: circle;
+  }
+
+  li > ul,
+  li > ol {
+    margin: 6px 0 0;
+  }
+
+  table {
+    width: 100%;
+    margin: 0 0 14px;
+    border: 1px solid var(--border-secondary);
+    border-radius: var(--radius-md);
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+    @include m.text-sm;
+  }
+
+  th {
+    padding: 8px 12px;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-align: left;
+  }
+
+  td {
+    padding: 8px 12px;
+    border-top: 1px solid var(--border-tertiary);
+    color: var(--text-primary);
+  }
+
+  pre {
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-secondary);
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    overflow-x: auto;
+  }
+
+  code {
+    color: var(--text-primary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  // Key Points: the quote block is the one tinted block in an answer.
+  blockquote {
+    margin: 0 0 16px;
+    padding: 14px 16px;
+    border-radius: var(--radius-xl);
+    background: var(--bg-accent-subtle);
+    box-shadow: inset 3px 0 0 var(--bg-accent);
+    color: var(--text-primary);
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+
+    li:last-child {
+      margin-bottom: 0;
+    }
+
+    li::marker {
+      color: var(--bg-accent);
+    }
+  }
+
+  // Group labels in References, for example "Textbooks & Guidelines".
+  p > em:only-child {
+    color: var(--text-secondary);
+  }
+
+  a {
+    color: var(--text-link);
+    text-decoration: underline;
+  }
+
+  hr {
+    margin: 16px 0;
+    border: 0;
+    border-top: 1px solid var(--border-secondary);
   }
 
   .medask-pill-inline {
     display: inline-block;
-    margin: 0 0.0625rem;
-    padding: 0.0625rem 0.5rem;
-    border-radius: 0.25rem;
-    background: var(--medask-ink-100);
-    color: #2c3749;
-    font-size: 0.78125rem;
-    font-weight: 600;
+    margin: 0 1px;
+    padding: 0 6px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    @include m.text-sm;
   }
 
   .medask-answer-section {
-    margin-bottom: 1.25rem;
+    margin-bottom: 20px;
   }
 
   .medask-answer-section:last-child {
@@ -176,12 +366,10 @@ textarea {
   }
 
   .medask-answer-section-head {
-    margin-bottom: 0.625rem;
-    color: var(--medask-navy-800);
-    font-size: 0.78125rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    margin-bottom: 10px;
+    color: var(--text-primary);
+    font-weight: 600;
+    @include m.text-md;
   }
 }
 

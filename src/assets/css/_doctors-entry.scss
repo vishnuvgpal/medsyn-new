@@ -1,0 +1,131 @@
+// Styles shared by the sign-in and onboarding forms (sign in, create account,
+// forgot and reset password, profile, access code). Each view includes them in
+// its own scoped block, so the class names stay local to that view:
+//   @use '@/assets/css/doctors-entry' as entry;
+//   @include entry.styles;
+@use 'doctors-mixins' as m;
+
+@mixin styles {
+  .doctors-entry-title {
+    margin: 0 0 6px;
+    color: var(--text-primary);
+    font-weight: 600;
+    @include m.display-xs;
+    @include m.fade-up(0.08s);
+  }
+
+  .doctors-entry-copy {
+    margin: 0 0 24px;
+    color: var(--text-tertiary);
+    @include m.text-sm;
+    @include m.fade-up(0.08s);
+  }
+
+  .doctors-entry-inline-link,
+  .doctors-entry-forgot-link {
+    @include m.link;
+    @include m.text-sm;
+  }
+
+  .doctors-entry-form {
+    display: flex;
+    flex-direction: column;
+    @include m.fade-up(0.24s);
+  }
+
+  .doctors-entry-field {
+    margin-bottom: 16px;
+  }
+
+  .doctors-entry-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+
+    .doctors-entry-label {
+      margin-bottom: 0;
+    }
+  }
+
+  .doctors-entry-label {
+    @include m.field-label;
+  }
+
+  .doctors-entry-input {
+    @include m.field-input;
+  }
+
+  select.doctors-entry-input {
+    padding-right: 40px;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23637589' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+  }
+
+  .doctors-entry-help {
+    @include m.field-help;
+  }
+
+  .doctors-entry-password-row {
+    position: relative;
+
+    .doctors-entry-input {
+      padding-right: 64px;
+    }
+  }
+
+  .doctors-entry-show-password {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background-color: transparent;
+    color: var(--text-tertiary);
+    font-weight: 600;
+    transform: translateY(-50%);
+    @include m.text-sm;
+
+    &:hover:not(:disabled) {
+      background-color: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+  }
+
+  .doctors-entry-alert {
+    margin-bottom: 20px;
+  }
+
+  .doctors-entry-submit {
+    @include m.button-primary(true);
+    width: 100%;
+    margin-top: 8px;
+  }
+
+  .doctors-entry-secondary {
+    @include m.button-secondary(true);
+  }
+
+  .doctors-entry-switch {
+    margin: 20px 0 0;
+    color: var(--text-tertiary);
+    text-align: center;
+    @include m.text-sm;
+  }
+
+  .doctors-entry-legal {
+    margin: 20px 0 0;
+    color: var(--text-tertiary);
+    text-align: center;
+    @include m.text-xs;
+
+    a {
+      color: var(--text-tertiary);
+      text-decoration: underline;
+    }
+  }
+}

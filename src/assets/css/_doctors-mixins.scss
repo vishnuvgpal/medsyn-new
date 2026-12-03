@@ -1,0 +1,188 @@
+// Shared building blocks for the reskin. Colours, sizes and radii all come
+// from tokens.css. Use these inside each component's scoped styles:
+//   @use '@/assets/css/doctors-mixins' as m;
+
+// ── Type scale (size / line height) ─────────────────────────────────
+@mixin text-xs { font-size: var(--text-xs-size); line-height: var(--text-xs-line); }
+@mixin text-sm { font-size: var(--text-sm-size); line-height: var(--text-sm-line); }
+@mixin text-md { font-size: var(--text-md-size); line-height: var(--text-md-line); }
+@mixin text-lg { font-size: var(--text-lg-size); line-height: var(--text-lg-line); }
+@mixin text-xl { font-size: var(--text-xl-size); line-height: var(--text-xl-line); }
+@mixin display-xs { font-size: var(--display-xs-size); line-height: var(--display-xs-line); }
+@mixin display-sm { font-size: var(--display-sm-size); line-height: var(--display-sm-line); }
+@mixin display-md { font-size: var(--display-md-size); line-height: var(--display-md-line); }
+
+// ── Focus ───────────────────────────────────────────────────────────
+@mixin focus-shadow { box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus-ring) 24%, transparent); }
+@mixin focus-visible-ring {
+  &:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+}
+
+// ── Buttons ─────────────────────────────────────────────────────────
+@mixin button-base($height: var(--button-height-md), $pad: 14px) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: $height;
+  padding: 0 $pad;
+  border-radius: var(--button-radius);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  @include text-sm;
+  @include focus-visible-ring;
+}
+
+@mixin button-primary($large: false) {
+  @if $large { @include button-base(var(--button-height-lg), 16px); @include text-md; }
+  @else { @include button-base; }
+  border: 0;
+  background-color: var(--button-primary-bg);
+  color: var(--button-primary-fg);
+
+  &:hover:not(:disabled) { background-color: var(--button-primary-bg_hover); }
+  &:disabled { background-color: var(--bg-quaternary); color: var(--text-quaternary); cursor: not-allowed; }
+  // A button that is working keeps its colour and dims slightly.
+  &.is-busy:disabled { background-color: var(--button-primary-bg); color: var(--button-primary-fg); opacity: 0.8; }
+}
+
+@mixin button-secondary($large: false) {
+  @if $large { @include button-base(var(--button-height-lg), 16px); @include text-md; }
+  @else { @include button-base; }
+  border: 1px solid var(--border-primary);
+  background-color: var(--bg-primary);
+  color: var(--text-secondary);
+  box-shadow: var(--shadow-xs);
+
+  &:hover:not(:disabled) { background-color: var(--bg-secondary); }
+  &:disabled { color: var(--text-quaternary); cursor: not-allowed; }
+}
+
+@mixin button-danger {
+  @include button-base;
+  border: 0;
+  background-color: var(--bg-error-solid);
+  color: var(--white);
+
+  &:hover:not(:disabled) { background-color: var(--bg-error-solid_hover); }
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
+}
+
+// Square icon-only button (toolbar, close, menu).
+@mixin button-icon($size: 36px) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: $size;
+  height: $size;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  color: var(--text-tertiary);
+  transition: background-color 0.15s ease, color 0.15s ease;
+  @include focus-visible-ring;
+
+  &:hover:not(:disabled) { background-color: var(--bg-tertiary); color: var(--text-primary); }
+  &:disabled { color: var(--text-quaternary); cursor: not-allowed; }
+}
+
+@mixin link {
+  color: var(--text-link);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover { text-decoration: underline; }
+}
+
+// ── Form fields ─────────────────────────────────────────────────────
+@mixin field-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text-secondary);
+  font-weight: 600;
+  @include text-sm;
+}
+
+@mixin field-input($height: 44px) {
+  width: 100%;
+  height: $height;
+  padding: 0 14px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--input-radius);
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-xs);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  @include text-md;
+
+  &::placeholder { color: var(--text-quaternary); }
+  &:focus, &:focus-visible { outline: none; border-color: var(--focus-ring); @include focus-shadow; }
+  &:disabled { background-color: var(--bg-secondary); color: var(--text-tertiary); }
+
+  &.is-invalid,
+  &[aria-invalid='true'] {
+    border-color: color-mix(in srgb, var(--fg-error-primary) 40%, transparent);
+
+    &:focus, &:focus-visible { box-shadow: 0 0 0 4px color-mix(in srgb, var(--fg-error-primary) 24%, transparent); }
+  }
+}
+
+@mixin field-help { margin: 6px 0 0; color: var(--text-tertiary); @include text-sm; }
+
+// ── Surfaces ────────────────────────────────────────────────────────
+@mixin card {
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--card-radius);
+  background-color: var(--bg-primary);
+}
+
+@mixin overlay { position: fixed; inset: 0; background-color: var(--bg-overlay); }
+
+@mixin dialog-panel($width: 440px) {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: $width;
+  max-width: calc(100vw - 32px);
+  padding: 24px;
+  border-radius: var(--sheet-radius);
+  background-color: var(--bg-primary);
+  box-shadow: var(--shadow-xl);
+  transform: translate(-50%, -50%);
+}
+
+@mixin menu-panel {
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-xl);
+  background-color: var(--bg-primary);
+  box-shadow: var(--shadow-lg);
+}
+
+@mixin badge($bg: var(--bg-badge-gray), $fg: var(--text-badge-gray)) {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: var(--badge-radius);
+  background-color: $bg;
+  color: $fg;
+  font-weight: 600;
+  @include text-xs;
+}
+
+@mixin thin-scrollbar {
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { border-radius: 2px; background: var(--border-primary); }
+}
+
+@mixin fade-up($delay: 0s) { animation: doctors-fade-up 0.5s ease-out $delay both; }
+
+@mixin skeleton { border-radius: var(--radius-md); background-color: var(--bg-tertiary); animation: doctors-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+
+// Breakpoint used by the reference design (Tailwind md).
+@mixin below-md { @media (max-width: 767.98px) { @content; } }
+@mixin from-md { @media (min-width: 768px) { @content; } }

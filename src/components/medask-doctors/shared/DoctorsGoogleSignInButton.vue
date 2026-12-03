@@ -47,31 +47,34 @@ onMounted(async (): Promise<void> => {
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/css/doctors-mixins' as m;
+
+.doctors-google-sign-in {
+  @include m.fade-up(0.16s);
+}
+
 .doctors-google-sign-in-button {
   display: flex;
   justify-content: center;
-  width: 100%;
-  min-height: 2.75rem;
+  min-height: 44px;
 }
 
 .doctors-google-sign-in-divider {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin: 1.125rem 0;
+  gap: 12px;
+  margin: 20px 0;
 
   div {
     flex: 1;
     height: 1px;
-    background-color: var(--medask-ink-200);
+    background-color: var(--bg-quaternary);
   }
 
   span {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--medask-ink-400);
+    color: var(--text-tertiary);
+    font-weight: 600;
+    @include m.text-xs;
   }
 }
 </style>
