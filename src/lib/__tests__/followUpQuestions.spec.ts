@@ -68,6 +68,14 @@ describe('splitFollowUpQuestions', (): void => {
     expect(sections.followUpQuestions).toEqual([])
   })
 
+  it('accepts a markdown heading', (): void => {
+    const result = splitFollowUpQuestions({
+      content: 'Answer text.\n\n## What You Might Want to Ask Next\n\n- First question?\n- Second question?',
+    })
+    expect(result.body).toBe('Answer text.')
+    expect(result.followUpQuestions).toEqual(['First question?', 'Second question?'])
+  })
+
   it('accepts an unbolded heading', (): void => {
     const content: string = 'Body text.\n\nWhat You Might Want to Ask Next\n\n- Is metformin safe in CKD stage 4?'
 

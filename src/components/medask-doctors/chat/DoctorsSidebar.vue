@@ -29,22 +29,25 @@ const { isHydrated, isSignedIn } = storeToRefs(authStore)
 const patientsStore = useMedaskDoctorsPatientsStore()
 const route = useRoute()
 const { usage, conversations } = storeToRefs(chatStore)
-// Chats about a patient are listed under that patient, not in the general history.
-const generalConversations = computed<DoctorsConversationSummary[]>((): DoctorsConversationSummary[] =>
+// The Evidence section never lists a patient chat.
+const evidenceConversations = computed<DoctorsConversationSummary[]>((): DoctorsConversationSummary[] =>
   conversations.value.filter(
     (conversation: DoctorsConversationSummary): boolean =>
       !conversation.is_patient_scoped && !patientsStore.isPatientChat(conversation.id),
   ),
 )
-const { groups } = useMedaskDoctorsConversationHistory({ conversations: generalConversations })
-/** On a patient's page or in a patient chat, that patient's chats sit above the general history. */
-const currentPatient = computed<DoctorsPatient | null>((): DoctorsPatient | null => {
-  const patientId: unknown = route.params.patient_id
-  const patient: DoctorsPatient | null = patientsStore.activePatient
-  return MEDASK_DOCTORS_FLAGS.patientManagement && typeof patientId === 'string' && patient?.id === patientId
-    ? patient
-    : null
-})
+const { groups } = useMedaskDoctorsConversationHistory({ conversations: evidenceConversations })
+
+/** How many recent patients the menu shows. The rest are behind "See all". */
+const RECENT_PATIENTS: number = 5
+const RECENT_PATIENTS_PHONE: number = 3
+const recentPatients = computed<DoctorsPatient[]>((): DoctorsPatient[] =>
+  patientsStore.patients.slice(0, RECENT_PATIENTS),
+)
+/** The patient whose record or chat is on screen, highlighted in the Patients section. */
+const openPatientId = computed<string>((): string =>
+  typeof route.params.patient_id === 'string' ? route.params.patient_id : '',
+)
 const historyHeadingId: string = useId()
 let hasStartedSidebarLoad: boolean = false
 // True until the first history load finishes, so the list can show placeholder bars.
@@ -57,6 +60,14 @@ const isHistoryLoading = ref<boolean>(chatStore.conversations.length === 0)
 watch(
   [isHydrated, isSignedIn],
   async ([hydrated, signedIn]: [boolean, boolean]): Promise<void> => {
+    if (
+      hydrated &&
+      signedIn &&
+      MEDASK_DOCTORS_FLAGS.patientManagement &&
+      patientsStore.listState === 'idle'
+    ) {
+      void patientsStore.loadPatients()
+    }
     if (
       !hydrated ||
       !signedIn ||
@@ -79,6 +90,7 @@ watch(
 async function handleNewChat(): Promise<void> {
   chatStore.clearActiveConversation()
   await router.push('/chat')
+  uiStore.closeMobileSidebar()
 }
 
 async function handleSelectConversation(conversationId: string): Promise<void> {
@@ -116,21 +128,27 @@ function handleDeleteConversation(
   })
 }
 
-async function handleSelectPatientChat(chatId: string): Promise<void> {
-  if (!currentPatient.value) {
-    return
-  }
-  await router.push(`/patients/${currentPatient.value.id}/chat/${chatId}`)
+function handleOpenPatient(patientId: string): void {
+  uiStore.openPatientSheet({ patientId })
   uiStore.closeMobileSidebar()
 }
 
-async function handleOpenPatients(): Promise<void> {
-  await router.push('/patients')
+async function handleNewPatient(): Promise<void> {
+  await router.push('/patients/new')
+  uiStore.closeMobileSidebar()
 }
 
-async function handleOpenSearch(): Promise<void> {
-  uiStore.openSearch()
-  await uiStore.updateSearchQuery({ query: '' })
+async function handleSeeAllPatients(): Promise<void> {
+  await router.push('/patients')
+  uiStore.closeMobileSidebar()
+}
+
+function handleSearchPatients(): void {
+  uiStore.openSearch({ mode: 'patients' })
+}
+
+function handleSearchEvidence(): void {
+  uiStore.openSearch({ mode: 'evidence' })
 }
 </script>
 
@@ -151,44 +169,63 @@ async function handleOpenSearch(): Promise<void> {
     <div class="doctors-sidebar-logo-card">
       <DoctorsLogo :height="28" />
     </div>
-    <div class="doctors-sidebar-actions">
-      <button
-        type="button"
-        class="doctors-sidebar-primary-action"
-        @click="handleNewChat"
-      >
-        <DoctorsIcon name="plus" :size="14" />
-        <span>New chat</span>
-      </button>
-    </div>
-    <nav class="doctors-sidebar-nav" aria-label="Main">
-      <button
-        type="button"
-        class="doctors-sidebar-icon-action doctors-sidebar-nav-item"
-        aria-label="Search"
-        @click="handleOpenSearch"
-      >
-        <DoctorsIcon name="search" :size="15" />
-        <span class="doctors-sidebar-nav-label">Search</span>
-        <kbd class="doctors-sidebar-nav-hint">Ctrl K</kbd>
-      </button>
-      <div
-        v-if="MEDASK_DOCTORS_FLAGS.patientManagement"
-        class="doctors-sidebar-link-row"
-      >
-        <button
-          type="button"
-          class="doctors-sidebar-inline-link doctors-sidebar-nav-item"
-          @click="handleOpenPatients"
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M19 8v6M22 11h-6" />
-          </svg>
-          <span class="doctors-sidebar-nav-label">Patients</span>
-        </button>
+    <!--
+      Navigation only, in two sections that look the same on every screen.
+      Patients lists patients, never chats. Evidence lists evidence chats,
+      never a patient chat. There is no filled button here: the one filled
+      button on a screen sits in the page itself. With the patient layer
+      switched off, the Patients section is left out and nothing else moves.
+    -->
+    <nav
+      v-if="MEDASK_DOCTORS_FLAGS.patientManagement"
+      class="doctors-sidebar-section doctors-sidebar-patients"
+      aria-label="Patients"
+    >
+      <div class="doctors-sidebar-section-head">
+        <span class="doctors-sidebar-section-label">Patients</span>
+        <button type="button" class="doctors-sidebar-see-all" @click="handleSeeAllPatients">See all</button>
       </div>
+      <button type="button" class="doctors-sidebar-search" @click="handleSearchPatients">
+        <DoctorsIcon name="search" :size="14" />
+        <span>Search patients</span>
+      </button>
+      <button type="button" class="doctors-sidebar-quiet-row doctors-sidebar-new-patient" @click="handleNewPatient">
+        <span class="doctors-sidebar-quiet-plus"><DoctorsIcon name="plus" :size="12" /></span>
+        New patient
+      </button>
+      <button
+        v-for="(patient, index) in recentPatients"
+        :key="patient.id"
+        type="button"
+        class="doctors-sidebar-patient"
+        :class="{ 'is-active': patient.id === openPatientId, 'is-wide-only': index >= RECENT_PATIENTS_PHONE }"
+        :aria-current="patient.id === openPatientId ? 'true' : undefined"
+        @click="handleOpenPatient(patient.id)"
+      >
+        <span class="doctors-sidebar-patient-initials">{{ patient.initials }}</span>
+        <span class="doctors-sidebar-patient-copy">
+          <span class="doctors-sidebar-patient-name">{{ patient.name }}</span>
+          <span class="doctors-sidebar-patient-summary">{{ patient.oneLineSummary }}</span>
+        </span>
+      </button>
+    </nav>
+    <nav class="doctors-sidebar-section doctors-sidebar-evidence" aria-label="Evidence">
+      <div class="doctors-sidebar-section-head">
+        <span class="doctors-sidebar-section-label">Evidence</span>
+      </div>
+      <button
+        type="button"
+        class="doctors-sidebar-search doctors-sidebar-icon-action"
+        aria-label="Search evidence"
+        @click="handleSearchEvidence"
+      >
+        <DoctorsIcon name="search" :size="14" />
+        <span>Search evidence</span>
+      </button>
+      <button type="button" class="doctors-sidebar-quiet-row doctors-sidebar-new-chat" @click="handleNewChat">
+        <span class="doctors-sidebar-quiet-plus"><DoctorsIcon name="plus" :size="12" /></span>
+        New evidence chat
+      </button>
     </nav>
     <div
       class="doctors-sidebar-list"
@@ -196,30 +233,6 @@ async function handleOpenSearch(): Promise<void> {
       role="region"
       aria-label="Conversation history"
     >
-      <section
-        v-if="currentPatient"
-        class="doctors-sidebar-history-group doctors-sidebar-patient-group"
-        :aria-labelledby="`${historyHeadingId}-patient`"
-      >
-        <h2 :id="`${historyHeadingId}-patient`" class="doctors-sidebar-list-label is-patient">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M4 21a8 8 0 0 1 16 0" />
-          </svg>
-          {{ currentPatient.name }} · {{ currentPatient.age }}{{ currentPatient.sex }}
-        </h2>
-        <button
-          v-for="chat in currentPatient.chats"
-          :key="chat.id"
-          type="button"
-          class="doctors-sidebar-patient-chat"
-          :class="{ 'is-active': chat.id === props.activeConversationId }"
-          :aria-current="chat.id === props.activeConversationId ? 'page' : undefined"
-          @click="handleSelectPatientChat(chat.id)"
-        >
-          {{ chat.title }}
-        </button>
-      </section>
       <section
         v-for="group in groups"
         :key="group.id"
@@ -230,7 +243,7 @@ async function handleOpenSearch(): Promise<void> {
           :id="`${historyHeadingId}-${group.id}`"
           class="doctors-sidebar-list-label"
         >
-          {{ currentPatient ? `General · ${group.label}` : group.label }}
+          {{ group.label }}
         </h2>
         <DoctorsSidebarChatItem
           v-for="row in group.rows"
@@ -272,7 +285,7 @@ async function handleOpenSearch(): Promise<void> {
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
-        <p class="doctors-sidebar-history-empty-title">No chats yet</p>
+        <p class="doctors-sidebar-history-empty-title">No evidence chats yet</p>
         <p class="doctors-sidebar-history-empty-copy">
           Your questions and answers appear here, so you can come back to them.
         </p>
@@ -407,24 +420,74 @@ async function handleOpenSearch(): Promise<void> {
   padding: 20px 20px 16px;
 }
 
-.doctors-sidebar-actions {
-  padding: 0 12px 8px;
+.doctors-sidebar-section {
+  flex-shrink: 0;
+  padding: 0 12px 4px;
 }
 
-.doctors-sidebar-primary-action {
-  @include m.button-primary;
-  width: 100%;
-  box-shadow: var(--shadow-xs);
+.doctors-sidebar-evidence {
+  padding-top: 8px;
+  padding-bottom: 0;
 }
 
-.doctors-sidebar-nav {
+.doctors-sidebar-section-head {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0 12px 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px 6px;
 }
 
-.doctors-sidebar-nav-item {
+.doctors-sidebar-section-label {
+  color: var(--text-tertiary);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  @include m.text-xs;
+}
+
+.doctors-sidebar-see-all {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-link);
+  font-weight: 600;
+  @include m.text-xs;
+  @include m.focus-visible-ring;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.doctors-sidebar-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  margin-bottom: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-primary);
+  color: var(--text-tertiary);
+  text-align: left;
+  transition: border-color 0.15s ease;
+  @include m.text-sm;
+  @include m.focus-visible-ring;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--text-quaternary);
+  }
+
+  &:hover {
+    border-color: var(--border-primary);
+  }
+}
+
+// A quiet "new" row. The menu has no filled button.
+.doctors-sidebar-quiet-row {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -435,16 +498,11 @@ async function handleOpenSearch(): Promise<void> {
   border-radius: var(--radius-md);
   background-color: transparent;
   color: var(--text-secondary);
-  font-weight: 500;
+  font-weight: 600;
   text-align: left;
   transition: background-color 0.15s ease, color 0.15s ease;
   @include m.text-sm;
   @include m.focus-visible-ring;
-
-  svg {
-    flex-shrink: 0;
-    color: var(--text-tertiary);
-  }
 
   &:hover {
     background-color: var(--bg-tertiary);
@@ -452,23 +510,84 @@ async function handleOpenSearch(): Promise<void> {
   }
 }
 
-.doctors-sidebar-nav-label {
-  flex: 1;
+.doctors-sidebar-quiet-plus {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-primary);
+  color: var(--text-secondary);
 }
 
-.doctors-sidebar-nav-hint {
-  padding: 0;
-  background: none;
-  color: var(--text-tertiary);
-  font-family: var(--font-ui);
+.doctors-sidebar-patient {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  text-align: left;
+  transition: background-color 0.15s ease;
+  @include m.focus-visible-ring;
+
+  &:hover {
+    background-color: var(--bg-tertiary);
+  }
+
+  &.is-active {
+    background-color: var(--bg-primary);
+    box-shadow: inset 0 0 0 1px var(--border-secondary);
+  }
+}
+
+.doctors-sidebar-patient-initials {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-accent-subtle);
+  color: var(--text-accent);
+  font-weight: 600;
+  @include m.text-xs;
+}
+
+.doctors-sidebar-patient-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.doctors-sidebar-patient-name,
+.doctors-sidebar-patient-summary {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doctors-sidebar-patient-name {
+  color: var(--text-primary);
   font-weight: 500;
+  @include m.text-sm;
+}
+
+.doctors-sidebar-patient-summary {
+  color: var(--text-tertiary);
   @include m.text-xs;
 }
 
 .doctors-sidebar-list {
   flex: 1;
   min-height: 0;
-  padding: 12px;
+  padding: 4px 12px 12px;
   overflow-y: auto;
 }
 
@@ -482,48 +601,6 @@ async function handleOpenSearch(): Promise<void> {
   color: var(--text-tertiary);
   font-weight: 600;
   @include m.text-xs;
-}
-
-// A patient's own chats, above the general history.
-.doctors-sidebar-patient-group {
-  margin-bottom: 16px;
-}
-
-.doctors-sidebar-list-label.is-patient {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-accent);
-}
-
-.doctors-sidebar-patient-chat {
-  display: block;
-  width: 100%;
-  padding: 6px 10px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background-color: transparent;
-  color: var(--text-secondary);
-  font-weight: 500;
-  overflow: hidden;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: background-color 0.15s ease, color 0.15s ease;
-  @include m.text-sm;
-  @include m.focus-visible-ring;
-
-  &:hover {
-    background-color: var(--bg-tertiary);
-    color: var(--text-primary);
-  }
-
-  &.is-active {
-    border-color: var(--border-secondary);
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
-    box-shadow: var(--shadow-xs);
-  }
 }
 
 .doctors-sidebar-history-loading {
@@ -593,6 +670,11 @@ async function handleOpenSearch(): Promise<void> {
       transform: translateX(0);
       box-shadow: var(--shadow-xl);
     }
+  }
+
+  // On a phone the Patients section shows fewer patients, so Evidence stays in view.
+  .doctors-sidebar-patient.is-wide-only {
+    display: none;
   }
 
   .doctors-sidebar-overlay-close {

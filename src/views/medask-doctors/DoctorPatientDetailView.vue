@@ -270,11 +270,12 @@ function confirmDeletePatient(): void {
         v-if="patient"
         type="button"
         class="doctors-patient-mobile-new"
-        aria-label="New chat"
+        aria-label="New patient chat"
         :disabled="isStartingChat"
         @click="startChat"
       >
-        <DoctorsIcon name="plus" :size="16" />
+        <DoctorsIcon name="plus" :size="14" />
+        Chat
       </button>
     </DoctorsMobileTopBar>
 
@@ -297,7 +298,7 @@ function confirmDeletePatient(): void {
             </button>
             <button type="button" class="doctors-page-primary doctors-patient-new-chat" :disabled="isStartingChat" @click="startChat">
               <DoctorsIcon name="plus" :size="14" />
-              New chat
+              New patient chat
             </button>
           </div>
         </header>
@@ -364,7 +365,7 @@ function confirmDeletePatient(): void {
                 </div>
 
                 <div class="doctors-patient-overview-transcribe">
-                  <DoctorsTranscribeButton :patient-id="patient.id" source="patient" :label="patient.name" />
+                  <DoctorsTranscribeButton :patient-id="patient.id" source="patient" :label="patient.name" variant="outline" />
                 </div>
 
                 <dl class="doctors-patient-stats">
@@ -466,6 +467,7 @@ function confirmDeletePatient(): void {
                     :patient-id="patient.id"
                     source="visit-note"
                     :label="`${patient.name} · visit note`"
+                    variant="outline"
                   />
                   <button type="button" class="doctors-page-secondary doctors-patient-add" @click="isAddVisitOpen = true">
                     <DoctorsIcon name="plus" :size="14" />
@@ -516,7 +518,7 @@ function confirmDeletePatient(): void {
               <div v-else role="tabpanel" aria-labelledby="patient-tab-chats">
                 <div v-if="patient.chats.length === 0" class="doctors-patient-empty">
                   <div class="doctors-patient-empty-title">No chats yet</div>
-                  <div class="doctors-patient-empty-copy">Start a new chat from the header to add one here.</div>
+                  <div class="doctors-patient-empty-copy">Start a new patient chat from the header to add one here.</div>
                 </div>
                 <div v-else class="doctors-patient-chats">
                   <div v-for="chat in patient.chats" :key="chat.id" class="doctors-patient-chat-row">
@@ -597,8 +599,10 @@ function confirmDeletePatient(): void {
 
 .doctors-patient-mobile-new {
   @include m.button-primary;
-  width: 40px;
-  padding: 0;
+  height: 36px;
+  padding: 0 12px;
+  gap: 6px;
+  white-space: nowrap;
 }
 
 .doctors-patient-edit,

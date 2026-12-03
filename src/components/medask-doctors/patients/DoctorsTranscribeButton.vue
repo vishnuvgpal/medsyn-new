@@ -9,8 +9,11 @@ const props = withDefaults(
     source: DoctorsTranscribeSource
     /** Shown in the recording panel, for example the patient's name. */
     label: string
-    /** 'icon' is the small microphone used inside the question box. */
-    variant?: 'solid' | 'icon'
+    /**
+     * 'outline' is the usual look, so it does not compete with the page's one filled button.
+     * 'icon' is the small microphone used inside the question box.
+     */
+    variant?: 'solid' | 'outline' | 'icon'
   }>(),
   {
     variant: 'solid',
@@ -28,7 +31,7 @@ function handleClick(): void {
   <button
     type="button"
     class="doctors-transcribe-button"
-    :class="{ 'is-icon': props.variant === 'icon' }"
+    :class="{ 'is-icon': props.variant === 'icon', 'is-outline': props.variant === 'outline' }"
     :disabled="transcribeStore.isBusy"
     :title="props.variant === 'icon' ? 'Transcribe a consultation' : undefined"
     :aria-label="props.variant === 'icon' ? 'Transcribe a consultation' : undefined"
@@ -38,7 +41,7 @@ function handleClick(): void {
       <rect x="9" y="2" width="6" height="12" rx="3" />
       <path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4" />
     </svg>
-    <template v-if="props.variant === 'solid'">Transcribe a consultation</template>
+    <template v-if="props.variant !== 'icon'">Transcribe a consultation</template>
   </button>
 </template>
 
@@ -53,6 +56,19 @@ function handleClick(): void {
     background-color: var(--button-primary-bg);
     color: var(--button-primary-fg);
     opacity: 0.4;
+  }
+
+  &.is-outline {
+    @include m.button-secondary;
+    height: 36px;
+    border-color: var(--border-accent);
+    color: var(--text-accent);
+
+    &:disabled {
+      background-color: var(--bg-primary);
+      color: var(--text-accent);
+      opacity: 0.4;
+    }
   }
 
   &.is-icon {

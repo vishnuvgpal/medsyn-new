@@ -27,9 +27,8 @@ async function openNewPatient(): Promise<void> {
 }
 
 /** The search box on this page opens the one search the app has, over chats and patients. */
-async function openSearch(): Promise<void> {
-  uiStore.openSearch()
-  await uiStore.updateSearchQuery({ query: '' })
+function openSearch(): void {
+  uiStore.openSearch({ mode: 'patients' })
 }
 </script>
 
@@ -37,7 +36,8 @@ async function openSearch(): Promise<void> {
   <DoctorsSidebarShell>
     <DoctorsMobileTopBar title="Patients">
       <button type="button" class="doctors-patients-mobile-new" aria-label="New patient" @click="openNewPatient">
-        <DoctorsIcon name="plus" :size="16" />
+        <DoctorsIcon name="plus" :size="14" />
+        Patient
       </button>
     </DoctorsMobileTopBar>
     <div class="doctors-page">
@@ -57,7 +57,7 @@ async function openSearch(): Promise<void> {
           <div class="doctors-patients-toolbar">
             <button type="button" class="doctors-patients-search" @click="openSearch">
               <DoctorsIcon name="search" :size="20" />
-              <span>Search patients and chats…</span>
+              <span>Search patients…</span>
             </button>
             <div class="doctors-patients-count">
               <template v-if="listState === 'loading' || listState === 'idle'">Loading…</template>
@@ -175,8 +175,10 @@ async function openSearch(): Promise<void> {
 
 .doctors-patients-mobile-new {
   @include m.button-primary;
-  width: 40px;
-  padding: 0;
+  height: 36px;
+  padding: 0 12px;
+  gap: 6px;
+  white-space: nowrap;
 }
 
 // This header carries a second line, so it gets a little more room.

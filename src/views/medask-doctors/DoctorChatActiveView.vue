@@ -240,9 +240,14 @@ async function copyResponse(payload: { text: string }): Promise<void> {
 <template>
   <DoctorsSidebarShell viewport-bounded>
     <div class="doctors-chat-page">
-      <DoctorsMobileTopBar
-        :title="chatStore.activeConversationTitle ?? 'Conversation'"
-      />
+      <DoctorsMobileTopBar :title="chatStore.activeConversationTitle ?? 'Conversation'">
+        <!-- Phones only: one tap to a new evidence chat, since the menu is behind a button. -->
+        <RouterLink class="doctors-chat-mobile-new" to="/chat" aria-label="New evidence chat" title="New evidence chat">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+          </svg>
+        </RouterLink>
+      </DoctorsMobileTopBar>
       <div class="doctors-chat-region">
         <div class="doctors-chat-column">
           <DoctorsChatTopBar
@@ -325,6 +330,7 @@ async function copyResponse(payload: { text: string }): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+
 @use '@/assets/css/doctors-mixins' as m;
 
 .doctors-docs-backdrop {
@@ -406,5 +412,15 @@ async function copyResponse(payload: { text: string }): Promise<void> {
     pointer-events: auto;
     opacity: 1;
   }
+}
+.doctors-chat-mobile-new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
 }
 </style>

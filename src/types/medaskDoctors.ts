@@ -236,6 +236,12 @@ export interface DoctorsConfirmDialogState {
   on_cancel?: () => void
 }
 
+/**
+ * Search is split in two, one per side of the app. 'evidence' finds evidence
+ * chats and never returns patient data. 'patients' finds patients only.
+ */
+export type DoctorsSearchMode = 'evidence' | 'patients'
+
 export interface DoctorSearchState {
   query: string
   focused_index: number

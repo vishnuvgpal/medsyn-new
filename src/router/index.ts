@@ -167,4 +167,50 @@ const router = createRouter({
   routes: createDoctorsRoutes(),
 })
 
+/**
+ * Each screen's code is fetched the first time it is opened. Once the first
+ * screen is up and the browser is idle, fetch the signed-in screens ahead of
+ * time, so the first click on each one does not wait on the network.
+ */
+function warmSignedInScreens(): void {
+  const screens: (() => Promise<unknown>)[] = [
+    () => import('@/views/medask-doctors/DoctorChatEmptyView.vue'),
+    () => import('@/views/medask-doctors/DoctorChatActiveView.vue'),
+    () => import('@/views/medask-doctors/DoctorSettingsView.vue'),
+    ...(MEDASK_DOCTORS_FLAGS.patientManagement
+      ? [
+          () => import('@/views/medask-doctors/DoctorsPatientsView.vue'),
+          () => import('@/views/medask-doctors/DoctorPatientNewView.vue'),
+          () => import('@/views/medask-doctors/DoctorPatientDetailView.vue'),
+          () => import('@/views/medask-doctors/DoctorPatientChatView.vue'),
+        ]
+      : []),
+  ]
+  const run = (): void => {
+    screens.forEach((load: () => Promise<unknown>): void => {
+      void load().catch((): void => undefined)
+    })
+  }
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(run, { timeout: 4000 })
+  } else {
+    window.setTimeout(run, 1500)
+  }
+}
+
+if (typeof window !== 'undefined') {
+  void router.isReady().then((): void => {
+    if (router.currentRoute.value.meta.requiresAccessGrant) warmSignedInScreens()
+    else {
+      // Signed out: wait until the doctor is inside the app.
+      const stop = router.afterEach((to): void => {
+        if (to.meta.requiresAccessGrant) {
+          stop()
+          warmSignedInScreens()
+        }
+      })
+    }
+  })
+}
+
 export default router

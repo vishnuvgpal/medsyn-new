@@ -13,9 +13,9 @@
  * markdown text and once as buttons.
  */
 
-/** Heading that opens the follow-up block, with or without bold markers. */
+/** Heading that opens the follow-up block: bold, plain, or a markdown heading (`## …`). */
 const FOLLOW_UP_HEADING_PATTERN: RegExp =
-  /^\s*(?:\*\*|__)?\s*what you might want to ask next\s*(?:\*\*|__)?\s*:?\s*$/i
+  /^\s*(?:#{1,6}\s+)?(?:\*\*|__)?\s*what you might want to ask next\s*(?:\*\*|__)?\s*:?\s*$/i
 
 /** A markdown list item: `- `, `* `, `+ `, `1. `, or `1) `. */
 const LIST_ITEM_PATTERN: RegExp = /^\s*(?:[-*+]|\d+[.)])\s+(.*)$/

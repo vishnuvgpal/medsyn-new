@@ -231,7 +231,9 @@ describe('Patient chat', (): void => {
     expect(wrapper.get('.doctors-patient-strip').text()).toContain('Ravi Kumar')
     expect(wrapper.get('.doctors-patient-strip').text()).toContain('2 reports')
     expect(wrapper.get('.doctors-composer-input').attributes('placeholder')).toBe('Ask about this patient…')
-    expect(wrapper.get('.doctors-patient-chat-breadcrumb').text()).toContain('New chat')
+    expect(wrapper.get('.doctors-patient-chat-heading').text()).toContain('New chat')
+    expect(wrapper.get('.doctors-patient-chat-heading .doctors-patient-chip-link').text()).toBe('Ravi Kumar · 58M')
+    expect(wrapper.get('.doctors-patient-chat-heading .doctors-patient-chip-link').attributes('href')).toBe('/patients/ravi-kumar')
   })
 
   it('opens the patient context panel, which leaves out the name and record number', async (): Promise<void> => {

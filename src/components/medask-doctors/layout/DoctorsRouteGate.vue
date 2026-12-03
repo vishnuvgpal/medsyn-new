@@ -5,6 +5,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 
+import DoctorsPatientSheet from '@/components/medask-doctors/patients/DoctorsPatientSheet.vue'
 import DoctorsTranscribeHost from '@/components/medask-doctors/patients/DoctorsTranscribeHost.vue'
 import DoctorsConfirmDialog from '@/components/medask-doctors/shared/DoctorsConfirmDialog.vue'
 import DoctorsConnectionBanner from '@/components/medask-doctors/shared/DoctorsConnectionBanner.vue'
@@ -114,6 +115,7 @@ watch(
     if (wasSignedIn && !isNowSignedIn) {
       // Nothing about a patient, and no recording, outlives the session.
       if (MEDASK_DOCTORS_FLAGS.patientManagement) {
+        uiStore.closePatientSheet()
         useMedaskDoctorsTranscribeStore().discard()
         useMedaskDoctorsPatientsStore().reset()
       }
@@ -153,5 +155,6 @@ onUnmounted((): void => {
   <DoctorsToastHost />
   <DoctorsConfirmDialog />
   <DoctorsSearchModal />
+  <DoctorsPatientSheet v-if="MEDASK_DOCTORS_FLAGS.patientManagement" />
   <DoctorsTranscribeHost v-if="MEDASK_DOCTORS_FLAGS.patientManagement" />
 </template>

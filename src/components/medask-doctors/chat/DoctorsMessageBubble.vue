@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 import type {
   DoctorsConversationDocument,
   ReadonlyDoctorsMessage,
@@ -32,6 +34,10 @@ const emit = defineEmits<{
 }>()
 
 const isUser: boolean = props.message.role === 'user'
+/** Nothing to frame until the answer has text or a note (for example while it is still being prepared). */
+const hasAnswerBody = computed<boolean>(
+  (): boolean => props.message.content.trim().length > 0 || Boolean(props.statusNote),
+)
 
 function onAsk(payload: { question: string }): void {
   emit('ask', payload)
@@ -49,6 +55,8 @@ function onCopy(): void {
       <span class="doctors-message-avatar"><DoctorsLogo variant="mark" :height="18" /></span>
       <span class="doctors-message-author-name">MedSyn</span>
     </div>
+    <!-- An answer sits in a bordered block, so each one reads as a unit. A question does not. -->
+    <div :class="isUser ? 'doctors-message-question' : { 'doctors-message-card': hasAnswerBody }">
     <div
       v-if="!isUser && props.message.content"
       class="doctors-message-prose medask-prose-answer"
@@ -118,6 +126,7 @@ function onCopy(): void {
       :disabled="props.isFollowUpDisabled"
       @ask="onAsk"
     />
+    </div>
   </div>
 </template>
 
@@ -128,10 +137,22 @@ function onCopy(): void {
   min-width: 0;
 }
 
-.doctors-message-bubble.is-user {
+.doctors-message-question {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+}
+
+// The answer block: a border around the whole answer, its Copy button and its follow-ups.
+.doctors-message-card {
+  padding: 20px 24px;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--sheet-radius);
+  background-color: var(--bg-primary);
+
+  @include m.below-md {
+    padding: 16px;
+  }
 }
 
 .doctors-message-author {

@@ -6,46 +6,66 @@ import { useRouter } from 'vue-router'
 import DoctorsSearchResultRow from '@/components/medask-doctors/shared/DoctorsSearchResultRow.vue'
 import DoctorsSpinner from '@/components/medask-doctors/shared/DoctorsSpinner.vue'
 import { useMedaskDoctorsChatStore } from '@/stores/medaskDoctorsChat'
+import { useMedaskDoctorsPatientsStore } from '@/stores/medaskDoctorsPatients'
 import { useMedaskDoctorsUiStore } from '@/stores/medaskDoctorsUi'
 import type { DoctorsConversationSummary, DoctorsSearchResult } from '@/types/medaskDoctors'
 
+// Search is split in two, one per side of the app:
+//   "Search patients" finds patients only, by name or condition. Picking one
+//   opens the patient pop-up, where that patient's chats are. Patient chats
+//   are not search results.
+//   "Search evidence" finds evidence chats only. It never returns patient data.
 const router = useRouter()
 const uiStore = useMedaskDoctorsUiStore()
-const { isSearchOpen, searchState } = storeToRefs(uiStore)
+const { isSearchOpen, searchMode, searchState } = storeToRefs(uiStore)
 const chatStore = useMedaskDoctorsChatStore()
+const patientsStore = useMedaskDoctorsPatientsStore()
 const queryInput = ref<HTMLInputElement | null>(null)
 // True while a search is on its way to the server and back.
 const isSearching = ref<boolean>(false)
 let latestSearch: number = 0
 
-const RECENT_CHAT_COUNT: number = 6
+const RECENT_COUNT: number = 6
+const forPatients = computed<boolean>((): boolean => searchMode.value === 'patients')
 const hasQuery = computed<boolean>((): boolean => searchState.value.query.trim().length > 0)
 
-/** With nothing typed, the doctor sees their latest chats, ready to reopen. */
-const recentChats = computed<DoctorsSearchResult[]>((): DoctorsSearchResult[] =>
-  chatStore.conversations.slice(0, RECENT_CHAT_COUNT).map(
-    (conversation: DoctorsConversationSummary): DoctorsSearchResult =>
-      ({ id: conversation.id, type: 'chat', title: conversation.title, meta: 'Chat' }) as DoctorsSearchResult,
-  ),
+/** With nothing typed, "Search evidence" shows the latest evidence chats, ready to reopen. */
+const recentEvidenceChats = computed<DoctorsSearchResult[]>((): DoctorsSearchResult[] =>
+  chatStore.conversations
+    .filter(
+      (conversation: DoctorsConversationSummary): boolean =>
+        !conversation.is_patient_scoped && !patientsStore.isPatientChat(conversation.id),
+    )
+    .slice(0, RECENT_COUNT)
+    .map(
+      (conversation: DoctorsConversationSummary): DoctorsSearchResult => ({
+        id: conversation.id,
+        type: 'chat',
+        title: conversation.title,
+        meta: 'Evidence chat',
+      }),
+    ),
 )
 
-const patientResults = computed<DoctorsSearchResult[]>(() => {
-  return searchState.value.results.filter(
-    (result: DoctorsSearchResult): boolean => result.type === 'patient',
-  )
+/** The rows on screen, in order. Arrow keys and Enter work on this list. */
+const rows = computed<DoctorsSearchResult[]>((): DoctorsSearchResult[] => {
+  if (forPatients.value) {
+    return hasQuery.value ? searchState.value.results : searchState.value.results.slice(0, RECENT_COUNT)
+  }
+  return hasQuery.value ? searchState.value.results : recentEvidenceChats.value
 })
 
-const chatResults = computed<DoctorsSearchResult[]>(() => {
-  return searchState.value.results.filter(
-    (result: DoctorsSearchResult): boolean => result.type === 'chat',
-  )
+const groupLabel = computed<string>((): string => {
+  if (forPatients.value) return hasQuery.value ? 'Patients' : 'Recent patients'
+  return hasQuery.value ? 'Evidence chats' : 'Recent evidence chats'
 })
 
 watch(isSearchOpen, async (value: boolean): Promise<void> => {
   if (!value) {
     return
   }
-
+  // "Search patients" opens on the recent patients.
+  void uiStore.updateSearchQuery({ query: '' })
   await nextTick()
   queryInput.value?.focus()
 })
@@ -54,6 +74,7 @@ function keyboardHint(event: KeyboardEvent): boolean {
   return event.metaKey || event.ctrlKey
 }
 
+/** Ctrl K (Cmd K on a Mac) opens the evidence search. */
 function handleGlobalShortcut(event: KeyboardEvent): void {
   if (!keyboardHint(event) || event.key.toLowerCase() !== 'k') {
     return
@@ -65,8 +86,7 @@ function handleGlobalShortcut(event: KeyboardEvent): void {
     return
   }
 
-  uiStore.openSearch()
-  void uiStore.updateSearchQuery({ query: '' })
+  uiStore.openSearch({ mode: 'evidence' })
 }
 
 onMounted((): void => {
@@ -97,7 +117,8 @@ async function handleQueryInput(event: Event): Promise<void> {
 
 function openResult(result: DoctorsSearchResult): void {
   if (result.type === 'patient') {
-    void router.push(`/patients/${result.id}`)
+    // A patient opens the patient pop-up, with that patient's chats inside it.
+    uiStore.openPatientSheet({ patientId: result.id })
   } else {
     void router.push(`/chat/${result.id}`)
   }
@@ -113,13 +134,15 @@ function handleKeydown(event: KeyboardEvent): void {
 
   if (event.key === 'ArrowDown') {
     event.preventDefault()
-    uiStore.focusNextSearchResult()
+    uiStore.focusSearchResult({
+      index: Math.min(searchState.value.focused_index + 1, Math.max(rows.value.length - 1, 0)),
+    })
     return
   }
 
   if (event.key === 'ArrowUp') {
     event.preventDefault()
-    uiStore.focusPreviousSearchResult()
+    uiStore.focusSearchResult({ index: Math.max(searchState.value.focused_index - 1, 0) })
     return
   }
 
@@ -128,9 +151,7 @@ function handleKeydown(event: KeyboardEvent): void {
   }
 
   event.preventDefault()
-  const result: DoctorsSearchResult | undefined = hasQuery.value
-    ? searchState.value.results[searchState.value.focused_index]
-    : recentChats.value[searchState.value.focused_index]
+  const result: DoctorsSearchResult | undefined = rows.value[searchState.value.focused_index]
   if (result) {
     openResult(result)
   }
@@ -140,7 +161,7 @@ function handleKeydown(event: KeyboardEvent): void {
 <template>
   <div v-if="isSearchOpen" class="doctors-search-root" @keydown="handleKeydown">
     <div class="doctors-search-backdrop" @click="closeSearch" />
-    <div class="doctors-search-card" role="dialog" aria-label="Search">
+    <div class="doctors-search-card" role="dialog" :aria-label="forPatients ? 'Search patients' : 'Search evidence'">
       <div class="doctors-search-input-row">
         <svg class="doctors-search-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
@@ -150,62 +171,47 @@ function handleKeydown(event: KeyboardEvent): void {
           ref="queryInput"
           class="doctors-search-input"
           :value="searchState.query"
-          placeholder="Search chats and patients…"
-          aria-label="Search chats and patients"
+          :placeholder="forPatients ? 'Search patients by name or condition…' : 'Search evidence chats…'"
+          :aria-label="forPatients ? 'Search patients' : 'Search evidence chats'"
+          autocomplete="off"
           @input="handleQueryInput"
         />
         <kbd class="doctors-search-kbd">Esc</kbd>
       </div>
-      <div class="doctors-search-results" :class="{ 'is-searching': isSearching && searchState.results.length > 0 }">
-        <template v-if="!hasQuery">
-          <div v-if="recentChats.length > 0" class="doctors-search-group">
-            <div class="doctors-search-group-label">Recent chats</div>
-            <DoctorsSearchResultRow
-              v-for="(result, index) in recentChats"
-              :key="`recent-${result.id}`"
-              :result="result"
-              :focused="index === searchState.focused_index"
-              @select="openResult(result)"
-              @focus="uiStore.focusSearchResult({ index })"
-            />
-          </div>
-          <div v-else class="doctors-search-empty">
-            <p class="doctors-search-empty-title">Search your chats and patients</p>
-            <p class="doctors-search-empty-copy">Type a chat title or a patient name.</p>
-          </div>
-        </template>
-        <div v-else-if="isSearching && searchState.results.length === 0" class="doctors-search-status" role="status">
+      <div class="doctors-search-results" :class="{ 'is-searching': isSearching && rows.length > 0 }">
+        <div v-if="hasQuery && isSearching && rows.length === 0" class="doctors-search-status" role="status">
           <DoctorsSpinner :size="14" />
           <span>Searching…</span>
         </div>
-        <div v-else-if="searchState.results.length === 0" class="doctors-search-empty">
-          <p class="doctors-search-empty-title">No chats or patients match &quot;{{ searchState.query }}&quot;</p>
-          <p class="doctors-search-empty-copy">Search looks at chat titles and patient names. Try a shorter word.</p>
+        <div v-else-if="hasQuery && rows.length === 0" class="doctors-search-empty">
+          <p class="doctors-search-empty-title">
+            No {{ forPatients ? 'patients' : 'evidence chats' }} match &quot;{{ searchState.query }}&quot;
+          </p>
+          <p class="doctors-search-empty-copy">
+            {{
+              forPatients
+                ? 'Search looks at patient names and conditions. Try a shorter word.'
+                : 'Search looks at the titles of your evidence chats. Try a shorter word.'
+            }}
+          </p>
         </div>
-        <template v-else>
-          <div v-if="patientResults.length > 0" class="doctors-search-group">
-            <div class="doctors-search-group-label">Patients</div>
-            <DoctorsSearchResultRow
-              v-for="(result, index) in patientResults"
-              :key="`patient-${result.id}`"
-              :result="result"
-              :focused="index === searchState.focused_index"
-              @select="openResult(result)"
-              @focus="uiStore.focusSearchResult({ index })"
-            />
-          </div>
-          <div v-if="chatResults.length > 0" class="doctors-search-group">
-            <div class="doctors-search-group-label">Chats</div>
-            <DoctorsSearchResultRow
-              v-for="(result, index) in chatResults"
-              :key="`chat-${result.id}`"
-              :result="result"
-              :focused="patientResults.length + index === searchState.focused_index"
-              @select="openResult(result)"
-              @focus="uiStore.focusSearchResult({ index: patientResults.length + index })"
-            />
-          </div>
-        </template>
+        <div v-else-if="rows.length === 0" class="doctors-search-empty">
+          <p class="doctors-search-empty-title">{{ forPatients ? 'Search your patients' : 'Search your evidence chats' }}</p>
+          <p class="doctors-search-empty-copy">
+            {{ forPatients ? 'Type a patient name or a condition.' : 'Type a word from a chat title.' }}
+          </p>
+        </div>
+        <div v-else class="doctors-search-group">
+          <div class="doctors-search-group-label">{{ groupLabel }}</div>
+          <DoctorsSearchResultRow
+            v-for="(result, index) in rows"
+            :key="`${result.type}-${result.id}`"
+            :result="result"
+            :focused="index === searchState.focused_index"
+            @select="openResult(result)"
+            @focus="uiStore.focusSearchResult({ index })"
+          />
+        </div>
       </div>
       <div class="doctors-search-footer">
         <span><kbd>↑</kbd><kbd>↓</kbd> to navigate</span>

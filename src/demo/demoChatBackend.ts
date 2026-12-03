@@ -104,12 +104,14 @@ function patientChatFor(id: string): ChatData | undefined {
       hidden: true,
     }
   }
-  return undefined
+  // A chat just started for a patient added in this session.
+  return { id: -1, title: 'New chat', question: '', answerMd: PATIENT_ANSWER, sources: [], usagePct: 12, hidden: true }
 }
 
 function isEmptyPatientChat(id: string): boolean {
   return id.startsWith('pchat-') && id.endsWith('-new')
 }
+
 
 function patientConversation(id: string): MedaskDoctorsApiConversation | undefined {
   const chat: ChatData | undefined = patientChatFor(id)

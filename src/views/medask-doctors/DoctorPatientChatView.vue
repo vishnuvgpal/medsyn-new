@@ -179,6 +179,12 @@ async function jumpToLatest(): Promise<void> {
   <DoctorsSidebarShell viewport-bounded>
     <div class="doctors-chat-page">
       <DoctorsMobileTopBar :title="chatTitle">
+        <template v-if="patient" #title>
+          <span class="doctors-patient-chat-mobile-title">
+            <RouterLink class="doctors-patient-chip-link" :to="`/patients/${patient.id}`">{{ patient.name }}</RouterLink>
+            <span>{{ chatTitle }}</span>
+          </span>
+        </template>
         <button
           v-if="!loadFailure && !isEmpty"
           type="button"
@@ -193,13 +199,25 @@ async function jumpToLatest(): Promise<void> {
       <div class="doctors-chat-region">
         <div class="doctors-chat-column" :class="{ 'is-empty': isEmpty }">
           <header class="doctors-patient-chat-topbar">
-            <nav class="doctors-patient-chat-breadcrumb" aria-label="Breadcrumb">
-              <RouterLink to="/patients">Patients</RouterLink>
-              <span aria-hidden="true">/</span>
-              <RouterLink :to="`/patients/${props.patient_id}`">{{ patient?.name ?? 'Patient' }}</RouterLink>
-              <span aria-hidden="true">/</span>
+            <!--
+              Back to the patient, the patient's name chip, then the chat title.
+              The chip comes from the link between the chat and the patient, not
+              from the chat's title, so it is right whatever the chat is called.
+              Evidence chats never carry one.
+            -->
+            <div class="doctors-patient-chat-heading">
+              <RouterLink
+                class="doctors-patient-chat-back"
+                :to="`/patients/${props.patient_id}`"
+                :aria-label="`Back to ${patient?.name ?? 'the patient'}`"
+              >
+                <DoctorsIcon name="chevron-left" :size="16" />
+              </RouterLink>
+              <RouterLink v-if="patient" class="doctors-patient-chip-link" :to="`/patients/${patient.id}`">
+                {{ patient.name }} · {{ patient.age }}{{ patient.sex }}
+              </RouterLink>
               <strong>{{ chatTitle }}</strong>
-            </nav>
+            </div>
             <button
               v-if="!loadFailure && !isEmpty"
               type="button"
@@ -297,32 +315,62 @@ async function jumpToLatest(): Promise<void> {
   border-bottom: 1px solid var(--border-secondary);
 }
 
-.doctors-patient-chat-breadcrumb {
+.doctors-patient-chat-heading {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
-  color: var(--text-tertiary);
-  font-weight: 500;
-  @include m.text-sm;
-
-  a {
-    color: var(--text-tertiary);
-    text-decoration: none;
-    white-space: nowrap;
-
-    &:hover {
-      color: var(--text-primary);
-    }
-  }
-
-  span {
-    color: var(--text-quaternary);
-  }
 
   strong {
     color: var(--text-primary);
     font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    @include m.text-sm;
+  }
+}
+
+.doctors-patient-chat-back {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-md);
+  color: var(--text-tertiary);
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background-color: var(--bg-tertiary);
+    color: var(--text-primary);
+  }
+}
+
+// The patient's name before the chat title. It opens the patient's record.
+.doctors-patient-chip-link {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-accent-subtle);
+  color: var(--text-accent);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  @include m.text-xs;
+}
+
+.doctors-patient-chat-mobile-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  span {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

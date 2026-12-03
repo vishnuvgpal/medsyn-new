@@ -12,10 +12,10 @@ Use pnpm (11.9.0). npm install fails on this project.
 |---|---|
 | Install | `pnpm install --frozen-lockfile` |
 | See every state on sample data, no server needed | `pnpm demo`, then open `/mda/states` |
-| Tests | `pnpm test` (61 files, 662 tests) |
+| Tests | `pnpm test` (62 files, 678 tests) |
 | Type check and production build | `pnpm build` |
 
-`/mda/states` lists 162 states with a link to each. Add `&theme=dark` to any link for dark mode.
+`/mda/states` lists 166 states with a link to each. Add `&theme=dark` to any link for dark mode.
 
 ## How sample data works
 
@@ -35,6 +35,15 @@ Everything for it is in `src/demo/` and is loaded only when `VITE_MEDASK_DOCTORS
 **Chat**: empty chat is the question alone; documents panel starts closed; friendly status words while an answer is prepared (`lib/doctorsStatusWords.ts`); Retry on a failed answer; refused and failed files shown inside the question box; "Jump to latest"; search shows recent chats; loading and empty history.
 
 **Settings and shell**: one profile form with Save enabled only when something changed; appearance; log out asks first; 404 page; offline banner; signed-out dialog; server-unavailable page; error toast with a button.
+
+**Navigation: Patients and Evidence (3 Dec)**
+- The menu has two sections that look the same on every screen. Patients lists recent patients (5 on wide screens, 3 on a phone), never chats. Evidence lists evidence chats, never a patient chat. No filled button in the menu.
+- Picking a patient opens the patient pop-up (`patients/DoctorsPatientSheet.vue`): that patient's chats, "Open record", and "New chat for this patient". State lives in the UI store (`patientSheetPatientId`).
+- Search has a mode (`searchMode` in the UI store). "Search patients" looks through the doctor's own patients by name or condition and opens the pop-up. "Search evidence" calls the server search and keeps evidence chats only. Ctrl K opens the evidence search.
+- A patient chat shows the patient's name chip before the title, taken from the patient record, not from the chat title.
+- With `patientManagement` off, the Patients section is left out and nothing else moves.
+- Each answer sits in a bordered block, as in production.
+- Signed-in screens are fetched ahead of time once the app is idle (`router/index.ts`), so the first click on a screen does not wait on the network.
 
 **Patients (behind `patientManagement`, as before)**
 - `types/medaskDoctorsPatients.ts`, `stores/medaskDoctorsPatients.ts`, `stores/medaskDoctorsTranscribe.ts`, `lib/doctorsPatientForm.ts`.

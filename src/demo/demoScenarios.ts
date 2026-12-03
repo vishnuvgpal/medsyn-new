@@ -168,7 +168,7 @@ const PDF = { name: 'Echo_report_2026-10-14.pdf', size: 1_240_000 }
 const DOCX = { name: 'Renal_panel_Nov.docx', size: 482_000 }
 const JPG = { name: 'ECG_scan.jpg', size: 2_100_000 }
 const OPEN_FILES: DemoStep = { click: '.doctors-chat-topbar-action' }
-const OPEN_SEARCH: DemoStep = { click: '.doctors-sidebar-nav-item[aria-label="Search"]' }
+const OPEN_SEARCH: DemoStep = { click: '.doctors-sidebar-evidence .doctors-sidebar-search' }
 
 const CHAT_MORE: DemoScenario[] = [
   { id: 'c1-attachment', screenId: 'C1', screen: 'New chat', label: 'With attachment', path: '/chat', session: 'active', steps: [{ attach: FILE_INPUT, files: [PDF] }, { wait: 1800 }, { fill: '.doctors-composer-input', value: 'What does this echo report change in management?' }] },
@@ -204,10 +204,10 @@ const CHAT_MORE: DemoScenario[] = [
   { id: 'c6-in-progress', screenId: 'C6', screen: 'Composer', label: 'Answer in progress', path: '/chat/chat-2', session: 'active', flags: ['question-only', 'stream-thinking'], steps: ask(QUESTION_2) },
 
   // C11 Search
-  { id: 'c11-open', screenId: 'C11', screen: 'Search', label: 'Open, recent chats', path: '/chat', session: 'active', steps: [OPEN_SEARCH] },
-  { id: 'c11-results', screenId: 'C11', screen: 'Search', label: 'Results', path: '/chat', session: 'active', steps: [OPEN_SEARCH, { fill: '.doctors-search-input', value: 'CKD' }] },
-  { id: 'c11-searching', screenId: 'C11', screen: 'Search', label: 'Searching', path: '/chat', session: 'active', answers: { 'GET /search': 'slow' }, steps: [OPEN_SEARCH, { fill: '.doctors-search-input', value: 'CKD' }] },
-  { id: 'c11-none', screenId: 'C11', screen: 'Search', label: 'No results', path: '/chat', session: 'active', steps: [OPEN_SEARCH, { fill: '.doctors-search-input', value: 'zzz' }] },
+  { id: 'c11-open', screenId: 'C11', screen: 'Search evidence', label: 'Open, recent chats', path: '/chat', session: 'active', steps: [OPEN_SEARCH] },
+  { id: 'c11-results', screenId: 'C11', screen: 'Search evidence', label: 'Results', path: '/chat', session: 'active', steps: [OPEN_SEARCH, { fill: '.doctors-search-input', value: 'CKD' }] },
+  { id: 'c11-searching', screenId: 'C11', screen: 'Search evidence', label: 'Searching', path: '/chat', session: 'active', answers: { 'GET /search': 'slow' }, steps: [OPEN_SEARCH, { fill: '.doctors-search-input', value: 'CKD' }] },
+  { id: 'c11-none', screenId: 'C11', screen: 'Search evidence', label: 'No results', path: '/chat', session: 'active', steps: [OPEN_SEARCH, { fill: '.doctors-search-input', value: 'zzz' }] },
 ]
 
 const SETTINGS_AND_SHELL: DemoScenario[] = [
@@ -272,7 +272,9 @@ const PATIENTS: DemoScenario[] = [
   { id: 'p1-list', screenId: 'P1', screen: 'Patients list', label: 'List', path: '/patients', session: 'active' },
   { id: 'p1-empty', screenId: 'P1', screen: 'Patients list', label: 'No patients yet', path: '/patients', session: 'active', flags: ['patients-empty'] },
   { id: 'p1-loading', screenId: 'P1', screen: 'Patients list', label: 'Loading', path: '/patients', session: 'active', answers: { 'GET /patients': 'slow' } },
-  { id: 'p1-search-none', screenId: 'P1', screen: 'Patients list', label: 'Search with no match', path: '/patients', session: 'active', steps: [{ click: '.doctors-patients-search' }, { fill: '.doctors-search-input', value: 'zzz' }] },
+  { id: 'p1-search-open', screenId: 'P1', screen: 'Patients list', label: 'Search patients: open', path: '/patients', session: 'active', steps: [{ click: '.doctors-patients-search' }] },
+  { id: 'p1-search-results', screenId: 'P1', screen: 'Patients list', label: 'Search patients: results', path: '/patients', session: 'active', steps: [{ click: '.doctors-patients-search' }, { fill: '.doctors-search-input', value: 'ra' }] },
+  { id: 'p1-search-none', screenId: 'P1', screen: 'Patients list', label: 'Search patients: no match', path: '/patients', session: 'active', steps: [{ click: '.doctors-patients-search' }, { fill: '.doctors-search-input', value: 'sharma' }] },
 
   // P2 New patient
   { id: 'p2-form', screenId: 'P2', screen: 'New patient', label: 'Form', path: '/patients/new', session: 'active' },
@@ -338,6 +340,10 @@ const PATIENTS: DemoScenario[] = [
 
   // P22 Edit visit note
   { id: 'p22-edit', screenId: 'P22', screen: 'Edit visit note', label: 'Form', path: RAVI, session: 'active', steps: [VISITS_TAB, { click: '.doctors-patient-visit-edit' }] },
+
+  // P23 Patient pop-up
+  { id: 'p23-chats', screenId: 'P23', screen: 'Patient pop-up', label: 'Chats', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-sidebar-patient' }] },
+  { id: 'p23-empty', screenId: 'P23', screen: 'Patient pop-up', label: 'No chats yet', path: '/chat/chat-1', session: 'active', flags: ['chats-empty'], steps: [{ click: '.doctors-sidebar-patient' }] },
 ]
 
 export const DEMO_SCENARIO_GROUPS: DemoScenarioGroup[] = [

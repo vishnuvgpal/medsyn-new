@@ -208,7 +208,8 @@ async function answer(method: string, url: URL, init: RequestInit | undefined): 
   if (reportFileMatch && method === 'GET') {
     return demoReportFile({ patientId: reportFileMatch[1] ?? '', reportId: reportFileMatch[2] ?? '' })
   }
-  await pause(350)
+  // A short wait, so loading states can be seen without the app feeling slow.
+  await pause(120)
   if (override && override !== 'ok') {
     return refusal(override.status, override.code, override.message)
   }

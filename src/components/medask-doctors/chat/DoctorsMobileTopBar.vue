@@ -19,7 +19,10 @@ const uiStore = useMedaskDoctorsUiStore()
     >
       <DoctorsIcon name="menu" :size="20" />
     </button>
-    <div class="doctors-mobile-topbar-title">{{ props.title }}</div>
+    <div class="doctors-mobile-topbar-title">
+      <!-- A patient chat puts the patient's name chip before the title. -->
+      <slot name="title">{{ props.title }}</slot>
+    </div>
     <div class="doctors-mobile-topbar-slot">
       <slot />
     </div>
