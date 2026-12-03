@@ -26,6 +26,22 @@ function setValue(element: Element, value: string): void {
   field.dispatchEvent(new Event('change', { bubbles: true }))
 }
 
+function attachFiles(input: HTMLInputElement, files: Array<{ name: string; size: number }>): void {
+  const transfer: DataTransfer = new DataTransfer()
+  files.forEach((entry: { name: string; size: number }): void => {
+    const file: File = new File([''], entry.name)
+    // Report the sample size without building a file that large.
+    Object.defineProperty(file, 'size', { value: entry.size })
+    transfer.items.add(file)
+  })
+  input.files = transfer.files
+  // DataTransfer copies the File, so set the size again on the copies.
+  Array.from(input.files).forEach((file: File, index: number): void => {
+    Object.defineProperty(file, 'size', { value: files[index]?.size ?? 0 })
+  })
+  input.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
 export async function runDemoSteps(steps: DemoStep[]): Promise<void> {
   for (const step of steps) {
     if ('wait' in step) {
@@ -33,6 +49,15 @@ export async function runDemoSteps(steps: DemoStep[]): Promise<void> {
     } else if ('fill' in step) {
       const element: Element | null = await waitFor(step.fill)
       if (element) setValue(element, step.value)
+    } else if ('attach' in step) {
+      const element: Element | null = await waitFor(step.attach)
+      if (element) attachFiles(element as HTMLInputElement, step.files)
+    } else if ('dragOver' in step) {
+      const element: Element | null = await waitFor(step.dragOver)
+      element?.dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true }))
+    } else if ('scrollTo' in step) {
+      const element: Element | null = await waitFor(step.scrollTo)
+      if (element) element.scrollTop = step.top
     } else if ('click' in step) {
       const element: Element | null = await waitFor(step.click)
       if (element) (element as HTMLElement).click()

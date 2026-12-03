@@ -42,7 +42,9 @@ function avatarGradient(result: DoctorsSearchResult): string {
       :style="props.result.type === 'patient' ? { background: avatarGradient(props.result) } : {}"
     >
       <span v-if="props.result.type === 'patient'">{{ props.result.initials }}</span>
-      <span v-else>💬</span>
+      <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      </svg>
     </div>
     <div class="doctors-search-row-copy">
       <div class="doctors-search-row-title">{{ props.result.title }}</div>
@@ -52,62 +54,70 @@ function avatarGradient(result: DoctorsSearchResult): string {
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/css/doctors-mixins' as m;
+
 .doctors-search-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 12px;
   width: 100%;
-  padding: 0.625rem;
+  padding: 8px 10px;
   border: 0;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-xl);
   background-color: transparent;
   text-align: left;
   transition: background-color 0.15s ease;
 
   &:hover,
   &.is-focused {
-    background-color: var(--medask-ink-100);
+    background-color: var(--bg-tertiary);
   }
 }
 
 .doctors-search-row-icon {
-  display: inline-flex;
+  display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 0.625rem;
-  color: #fff;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-xl);
+  color: var(--white);
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  @include m.text-xs;
 
   &.is-chat {
-    background-color: var(--medask-ink-100);
-    color: var(--medask-ink-700);
-    font-size: 0.875rem;
+    background-color: var(--bg-tertiary);
+    color: var(--text-secondary);
   }
 }
 
+.doctors-search-row.is-focused .doctors-search-row-icon.is-chat,
+.doctors-search-row:hover .doctors-search-row-icon.is-chat {
+  background-color: var(--bg-quaternary);
+}
+
 .doctors-search-row-copy {
+  flex: 1;
   min-width: 0;
 }
 
 .doctors-search-row-title {
+  color: var(--text-primary);
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.84375rem;
-  font-weight: 600;
-  color: var(--medask-ink-900);
+  @include m.text-sm;
 }
 
 .doctors-search-row-meta {
+  margin-top: 2px;
+  color: var(--text-tertiary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin-top: 0.125rem;
-  font-size: 0.75rem;
-  color: var(--medask-ink-500);
+  @include m.text-xs;
 }
 </style>

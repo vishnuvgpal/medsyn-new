@@ -124,6 +124,7 @@ const QUESTION_2: string = 'Summarise the latest ESC guidelines for atrial fibri
 function ask(question: string): DemoStep[] {
   return [
     { fill: '.doctors-composer-input', value: question },
+    { wait: 250 },
     { click: '.doctors-composer-send' },
   ]
 }
@@ -163,9 +164,47 @@ const CHAT: DemoScenario[] = [
   { id: 't8-confirm', screenId: 'T8', screen: 'Log out', label: 'Confirm', path: '/chat', session: 'active', steps: [{ click: '.doctors-profile-trigger' }, { click: '.doctors-profile-menu-item:last-child' }] },
 ]
 
+const FILE_INPUT: string = '.doctors-composer-file-input'
+const PDF = { name: 'Echo_report_2026-10-14.pdf', size: 1_240_000 }
+const DOCX = { name: 'Renal_panel_Nov.docx', size: 482_000 }
+const JPG = { name: 'ECG_scan.jpg', size: 2_100_000 }
+const OPEN_FILES: DemoStep = { click: '.doctors-chat-topbar-action' }
+const OPEN_SEARCH: DemoStep = { click: '.doctors-sidebar-nav-item[aria-label="Search"]' }
+
+const CHAT_MORE: DemoScenario[] = [
+  { id: 'c1-attachment', screenId: 'C1', screen: 'New chat', label: 'With attachment', path: '/chat', session: 'active', steps: [{ attach: FILE_INPUT, files: [PDF] }, { wait: 1800 }, { fill: '.doctors-composer-input', value: 'What does this echo report change in management?' }] },
+  { id: 'c1-offline', screenId: 'C1', screen: 'New chat', label: 'Offline', path: '/chat', session: 'active', flags: ['offline'] },
+  { id: 'c2-jump', screenId: 'C2', screen: 'Conversation', label: 'Scrolled up, jump to latest', path: '/chat/chat-1', session: 'active', steps: [{ wait: 600 }, { scrollTo: '.doctors-chat-active-body', top: 0 }] },
+
+  // C3 Conversation files panel
+  { id: 'c3-docs', screenId: 'C3', screen: 'Conversation files panel', label: 'Documents', path: '/chat/chat-2', session: 'active', flags: ['attached'], steps: [OPEN_FILES] },
+  { id: 'c3-uploading', screenId: 'C3', screen: 'Conversation files panel', label: 'Uploading and failed', path: '/chat/chat-2', session: 'active', flags: ['attached', 'upload-fail-1', 'upload-stall-2'], steps: [OPEN_FILES, { attach: '.doctors-dropzone-input', files: [{ name: 'Clinic_notes.txt', size: 14_000 }] }, { wait: 1600 }, { attach: '.doctors-dropzone-input', files: [PDF] }] },
+  { id: 'c3-empty', screenId: 'C3', screen: 'Conversation files panel', label: 'No documents yet', path: '/chat/chat-1', session: 'active', steps: [OPEN_FILES] },
+  { id: 'c3-sources', screenId: 'C3', screen: 'Conversation files panel', label: 'Sources', path: '/chat/chat-2', session: 'active', flags: ['attached'], steps: [OPEN_FILES, { click: '.doctors-docs-tab:nth-child(2)' }], note: 'The server does not send a separate sources list today, so this tab shows its empty state.' },
+
+  // C6 Composer
+  { id: 'c6-long', screenId: 'C6', screen: 'Composer', label: 'Several lines', path: '/chat/chat-2', session: 'active', steps: [{ fill: '.doctors-composer-input', value: 'A 72-year-old woman with permanent atrial fibrillation, CKD stage 3b (eGFR 38) and a previous GI bleed is on apixaban 5 mg twice daily.\nShe now needs a dental extraction and her dentist asks whether to stop the anticoagulant.\nWhat do the guidelines say about peri-procedural management, and does the dose need to change for her kidney function?' }] },
+  { id: 'c6-several', screenId: 'C6', screen: 'Composer', label: 'Several attachments', path: '/chat/chat-2', session: 'active', steps: [{ attach: FILE_INPUT, files: [PDF, DOCX, JPG] }] },
+  { id: 'c6-uploading', screenId: 'C6', screen: 'Composer', label: 'Uploading', path: '/chat/chat-2', session: 'active', flags: ['upload-stall'], steps: [{ attach: FILE_INPUT, files: [PDF] }] },
+  { id: 'c6-failed', screenId: 'C6', screen: 'Composer', label: 'Upload failed', path: '/chat/chat-2', session: 'active', flags: ['upload-fail'], steps: [{ attach: FILE_INPUT, files: [PDF] }] },
+  { id: 'c6-drag', screenId: 'C6', screen: 'Composer', label: 'Dragging a file over', path: '/chat/chat-2', session: 'active', steps: [{ dragOver: '.doctors-composer-shell' }] },
+  { id: 'c6-scan', screenId: 'C6', screen: 'Composer', label: 'Refused: scanned PDF too long', path: '/chat/chat-2', session: 'active', flags: ['upload-scan-limit'], steps: [{ attach: FILE_INPUT, files: [{ name: 'Discharge_summary_scan.pdf', size: 18_400_000 }] }] },
+  { id: 'c6-too-large', screenId: 'C6', screen: 'Composer', label: 'Refused: file too large', path: '/chat/chat-2', session: 'active', steps: [{ attach: FILE_INPUT, files: [{ name: 'Full_case_file.pdf', size: 63_000_000 }] }] },
+  { id: 'c6-wrong-type', screenId: 'C6', screen: 'Composer', label: 'Refused: file type', path: '/chat/chat-2', session: 'active', steps: [{ attach: FILE_INPUT, files: [{ name: 'Lab_results.xlsx', size: 120_000 }] }] },
+  { id: 'c6-budget-near', screenId: 'C6', screen: 'Composer', label: 'Budget near limit', path: '/chat/chat-5', session: 'active', flags: ['usage-78'], note: 'Placeholder. Waits on the usage-limits work.' },
+  { id: 'c6-budget-out', screenId: 'C6', screen: 'Composer', label: 'Budget used up', path: '/chat/chat-6', session: 'active', flags: ['usage-100'], note: 'Placeholder. Waits on the usage-limits work.' },
+  { id: 'c6-in-progress', screenId: 'C6', screen: 'Composer', label: 'Answer in progress', path: '/chat/chat-2', session: 'active', flags: ['question-only', 'stream-thinking'], steps: ask(QUESTION_2) },
+
+  // C11 Search
+  { id: 'c11-open', screenId: 'C11', screen: 'Search', label: 'Open, recent chats', path: '/chat', session: 'active', steps: [OPEN_SEARCH] },
+  { id: 'c11-results', screenId: 'C11', screen: 'Search', label: 'Results', path: '/chat', session: 'active', steps: [OPEN_SEARCH, { fill: '.doctors-search-input', value: 'CKD' }] },
+  { id: 'c11-searching', screenId: 'C11', screen: 'Search', label: 'Searching', path: '/chat', session: 'active', answers: { 'GET /search': 'slow' }, steps: [OPEN_SEARCH, { fill: '.doctors-search-input', value: 'CKD' }] },
+  { id: 'c11-none', screenId: 'C11', screen: 'Search', label: 'No results', path: '/chat', session: 'active', steps: [OPEN_SEARCH, { fill: '.doctors-search-input', value: 'zzz' }] },
+]
+
 export const DEMO_SCENARIO_GROUPS: DemoScenarioGroup[] = [
   { area: 'Sign-in and onboarding', scenarios: SIGN_IN_AND_ONBOARDING },
-  { area: 'Chat', scenarios: CHAT },
+  { area: 'Chat', scenarios: [...CHAT, ...CHAT_MORE] },
 ]
 
 export const DEMO_SCENARIOS: DemoScenario[] = DEMO_SCENARIO_GROUPS.flatMap(

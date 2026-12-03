@@ -3,6 +3,7 @@
 import { CHATS, NON_MEDICAL_REPLY } from '@/demo/demoChats'
 import type { ChatData } from '@/demo/demoChats'
 import { activeScenario } from '@/demo/demoState'
+import { DEMO_UPLOADED_DOCUMENTS } from '@/demo/demoUpload'
 import type {
   MedaskDoctorsApiConversation,
   MedaskDoctorsApiConversationDocument,
@@ -80,9 +81,11 @@ function message(params: {
 }
 
 function documentsFor(id: string): MedaskDoctorsApiConversationDocument[] {
+  const uploaded = (DEMO_UPLOADED_DOCUMENTS.get(id) ?? []) as unknown as MedaskDoctorsApiConversationDocument[]
   const flags: string[] = activeScenario()?.flags ?? []
-  if (id !== 'chat-2' || flags.includes('documents-empty')) {
-    return []
+  // The sample atrial fibrillation chat starts with three files when the scenario asks for them.
+  if (id !== 'chat-2' || !flags.includes('attached')) {
+    return uploaded
   }
   const when: string = new Date(Date.now() - 2 * HOUR_MS).toISOString()
   const build = (docId: string, name: string, type: string, bytes: number): MedaskDoctorsApiConversationDocument => ({
@@ -99,6 +102,7 @@ function documentsFor(id: string): MedaskDoctorsApiConversationDocument[] {
     build('doc-1', 'Echo_report_Nov_2026.pdf', 'pdf', 1_240_000),
     build('doc-2', 'ECG_12_lead.png', 'png', 412_000),
     build('doc-3', 'Discharge_summary.docx', 'docx', 86_000),
+    ...uploaded,
   ]
 }
 
@@ -161,6 +165,17 @@ export const DEMO_CHAT_HANDLERS: Record<string, (request: { body: Record<string,
   'GET /conversations/:id/messages': ({ url }): unknown => messagesFor(url.pathname.split('/')[5] ?? ''),
   'GET /conversations/:id/documents': ({ url }): unknown => documentsFor(url.pathname.split('/')[5] ?? ''),
   'DELETE /conversations/:id/documents/:document_id': (): unknown => ({}),
+  'GET /search': ({ url }): unknown => {
+    const query: string = (url.searchParams.get('q') ?? '').toLowerCase()
+    const chats = listConversations()
+      .filter((item: MedaskDoctorsApiConversation): boolean => (item.title ?? '').toLowerCase().includes(query))
+      .map((item: MedaskDoctorsApiConversation) => ({ id: item.id, type: 'chat', title: item.title, meta: 'Chat' }))
+    const patients = [
+      { id: 'ravi-kumar', type: 'patient', title: 'Ravi Kumar', meta: '58 · Male · Type 2 diabetes, CKD stage 3b', initials: 'RK', avatar_tone: 'teal' },
+      { id: 'meera-nair', type: 'patient', title: 'Meera Nair', meta: '64 · Female · Atrial fibrillation', initials: 'MN', avatar_tone: 'warm' },
+    ].filter((item): boolean => `${item.title} ${item.meta}`.toLowerCase().includes(query))
+    return { items: [...patients, ...chats] }
+  },
 }
 
 // ── The live answer ────────────────────────────────────────────────────

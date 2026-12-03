@@ -3,6 +3,7 @@ import type { Router } from 'vue-router'
 import { runDemoSteps } from '@/demo/demoAutopilot'
 import { installDemoBackend } from '@/demo/demoBackend'
 import { installDemoGoogle } from '@/demo/demoGoogle'
+import { installDemoUploads } from '@/demo/demoUpload'
 import { activeScenario, adoptScenarioFromAddress } from '@/demo/demoState'
 import type { DemoScenario } from '@/demo/demoTypes'
 
@@ -11,6 +12,7 @@ export function installDemo(router: Router): void {
   adoptScenarioFromAddress()
   installDemoBackend()
   installDemoGoogle()
+  installDemoUploads()
 
   router.addRoute({
     path: '/states',
@@ -19,11 +21,15 @@ export function installDemo(router: Router): void {
   })
 
   const scenario: DemoScenario | null = activeScenario()
+  if (scenario?.flags?.includes('offline')) {
+    // Tell the app the browser is offline, the way the browser itself would.
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: (): boolean => false })
+  }
   const hasDemoParam: boolean = new URLSearchParams(window.location.search).has('demo')
   if (scenario?.steps && hasDemoParam) {
     void router.isReady().then((): void => {
       // Give the route gate time to restore the session and settle on the page.
-      window.setTimeout((): void => void runDemoSteps(scenario.steps ?? []), 900)
+      window.setTimeout((): void => void runDemoSteps(scenario.steps ?? []), 1800)
     })
   }
 }

@@ -18,6 +18,12 @@ export type DemoStep =
   | { click: string }
   | { submit: string }
   | { wait: number }
+  /** Pick sample files in a file input. `size` is in bytes; the content is empty. */
+  | { attach: string; files: Array<{ name: string; size: number }> }
+  /** Hold a file over a drop area. */
+  | { dragOver: string }
+  /** Scroll an area to a position, in pixels from its top. */
+  | { scrollTo: string; top: number }
 
 export interface DemoScenario {
   /** Used in the address: ?demo=<id> */

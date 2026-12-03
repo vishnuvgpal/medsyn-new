@@ -157,7 +157,6 @@ const HANDLERS: Record<string, Handler> = {
     initials: 'PS',
   }),
   ...DEMO_CHAT_HANDLERS,
-  'GET /search': (): unknown => ({ items: [] }),
 }
 
 /** Extra handlers registered by later parts of the sample data (chat, patients). */

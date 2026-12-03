@@ -190,6 +190,14 @@ const pendingDocuments = computed<DoctorsConversationDocument[]>(() =>
   ),
 )
 
+// An upload the server refused or that failed on the way (for example a scanned
+// PDF over the page limit). The server's own message is shown under the file name.
+const failedDocument = computed<DoctorsConversationDocument | null>(
+  (): DoctorsConversationDocument | null =>
+    chatStore.conversationDocuments.find(
+      (candidate: DoctorsConversationDocument): boolean => candidate.status === 'failed',
+    ) ?? null,
+)
 const currentMode = computed<ModeOption>((): ModeOption => {
   const match: ModeOption | undefined = MODE_OPTIONS.find(
     (opt: ModeOption): boolean => opt.value === chatStore.agentSpeedMode,
@@ -499,6 +507,25 @@ onBeforeUnmount((): void => {
                 <span>{{ refusedFile.reason }}</span>
               </p>
               <button type="button" class="doctors-composer-notice-dismiss" aria-label="Dismiss" @click="refusedFile = null">
+                <DoctorsIcon name="close" :size="12" />
+              </button>
+            </div>
+
+            <div v-if="failedDocument" class="doctors-composer-notice is-warning" role="alert">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 9v4M12 17h.01" />
+                <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+              </svg>
+              <p class="doctors-composer-notice-copy">
+                <strong>{{ failedDocument.documentName }}</strong>
+                <span>{{ failedDocument.errorLabel ?? 'Upload failed. Try again.' }}</span>
+              </p>
+              <button
+                type="button"
+                class="doctors-composer-notice-dismiss"
+                aria-label="Dismiss"
+                @click="onRemoveChip({ conversationDocumentId: failedDocument.id })"
+              >
                 <DoctorsIcon name="close" :size="12" />
               </button>
             </div>
