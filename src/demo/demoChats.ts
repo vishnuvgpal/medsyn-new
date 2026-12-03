@@ -554,6 +554,11 @@ Escalate at three months if HbA1c remains above the target you have agreed with 
   </div>
 </div>
 <p>A normal first troponin does not rule out infarction if symptoms began less than <span class="pill-inline">3 hours</span> ago. Repeat it.</p>
+
+## What You Might Want to Ask Next
+
+- Which risk score should I use for a patient with NSTEMI?
+- When is it safe to discharge after two normal troponin results?
 `,
     sources: [],
     usagePct: 34,

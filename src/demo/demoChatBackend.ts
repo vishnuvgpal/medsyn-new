@@ -70,6 +70,43 @@ function conversationId(chat: ChatData): string {
   return `chat-${chat.id}`
 }
 
+// Other sample patient chats share one placeholder answer. It says plainly that it is
+// sample text, and it carries follow-up questions so a new answer can be watched being written.
+const PATIENT_PLACEHOLDER_ANSWER: string = `
+## Key Points
+
+> - **Sample answer:** this text stands in for a real answer in the click-through. In the live app it is written from the guidelines and from this patient's record.
+> - **What it draws on:** the patient's age, sex, recorded conditions, important notes, visit notes and the reports that have been read.
+> - **How it is laid out:** key points first, then the details, the cautions and the references.
+
+## Details
+
+### What a patient answer takes from the record
+
+- The recorded conditions and the important notes.
+- The latest visit notes, including saved transcriptions.
+- Values from the reports that have been read.
+
+**Table: Parts of an answer**
+
+| Part | What it holds |
+|---|---|
+| Key points | The recommendation in three or four lines |
+| Details | The reasoning, with doses and thresholds where they apply |
+| Safety and caveats | What to watch for in this patient |
+| References | The guidelines the answer rests on |
+
+## Safety & Caveats
+
+- The answer never uses the patient's name.
+- Check every recommendation against the patient in front of you.
+
+## What You Might Want to Ask Next
+
+- What should I monitor over the next three months?
+- Are there interactions with the current medicines?
+`
+
 function chatFor(id: string): ChatData | undefined {
   return CHATS.find((chat: ChatData): boolean => conversationId(chat) === id) ?? patientChatFor(id)
 }
@@ -98,7 +135,7 @@ function patientChatFor(id: string): ChatData | undefined {
       question: isSample ? PATIENT_QUESTION : chat.preview,
       answerMd: isSample
         ? PATIENT_ANSWER
-        : `Sample answer for "${chat.title}". The full answer is written against this patient's details.`,
+        : PATIENT_PLACEHOLDER_ANSWER,
       sources: [],
       usagePct: 12,
       hidden: true,
@@ -311,7 +348,7 @@ export function demoChatStream(params: { conversationId: string; body: Record<st
   const isMedical: boolean = !/prime minister|weather|cricket|football/i.test(question)
   const answer: string = !isMedical
     ? NON_MEDICAL_REPLY
-    : (chat?.answerMd ?? CHATS[0]?.answerMd ?? '').trim()
+    : (chat && chat.answerMd !== NON_MEDICAL_REPLY ? chat.answerMd : (CHATS[0]?.answerMd ?? '')).trim()
   const encoder: TextEncoder = new TextEncoder()
 
   const stream: ReadableStream<Uint8Array> = new ReadableStream<Uint8Array>({
