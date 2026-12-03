@@ -146,7 +146,6 @@ const CHAT: DemoScenario[] = [
   { id: 'c2-table', screenId: 'C2', screen: 'Conversation', label: 'Answer with a table', path: '/chat/chat-7', session: 'active' },
   { id: 'c2-diagram', screenId: 'C2', screen: 'Conversation', label: 'Answer with a diagram', path: '/chat/chat-8', session: 'active' },
   { id: 'c2-non-medical', screenId: 'C2', screen: 'Conversation', label: 'Non-medical question', path: '/chat/chat-9', session: 'active' },
-  { id: 'c2-missing', screenId: 'C2', screen: 'Conversation', label: 'Chat not found', path: '/chat/does-not-exist', session: 'active', answers: { 'GET /conversations/:id': { status: 404, code: 'conversation_not_found', message: 'Conversation not found' } } },
 
   // C9 Menu (history and usage)
   { id: 'c9-filled', screenId: 'C9', screen: 'Menu (history and usage)', label: 'History filled', path: '/chat/chat-1', session: 'active' },
@@ -202,9 +201,41 @@ const CHAT_MORE: DemoScenario[] = [
   { id: 'c11-none', screenId: 'C11', screen: 'Search', label: 'No results', path: '/chat', session: 'active', steps: [OPEN_SEARCH, { fill: '.doctors-search-input', value: 'zzz' }] },
 ]
 
+const SETTINGS_AND_SHELL: DemoScenario[] = [
+  // T2 Profile
+  { id: 't2-view', screenId: 'T2', screen: 'Profile', label: 'View', path: '/settings', session: 'active' },
+  { id: 't2-editing', screenId: 'T2', screen: 'Profile', label: 'Editing', path: '/settings', session: 'active', steps: [{ fill: '#settings-full-name', value: 'Dr. Priya S. Sharma' }] },
+  { id: 't2-error', screenId: 'T2', screen: 'Profile', label: 'Field errors', path: '/settings', session: 'active', steps: [{ fill: '#settings-full-name', value: '' }, { fill: '#settings-phone', value: '98765' }, { submit: '.doctors-settings-form' }] },
+  { id: 't2-saving', screenId: 'T2', screen: 'Profile', label: 'Saving', path: '/settings', session: 'active', answers: { [PROFILE]: 'slow' }, steps: [{ fill: '#settings-full-name', value: 'Dr. Priya S. Sharma' }, { submit: '.doctors-settings-form' }] },
+  { id: 't2-saved', screenId: 'T2', screen: 'Profile', label: 'Saved', path: '/settings', session: 'active', steps: [{ fill: '#settings-full-name', value: 'Dr. Priya S. Sharma' }, { submit: '.doctors-settings-form' }] },
+  { id: 't2-appearance', screenId: 'T2', screen: 'Profile', label: 'Appearance: dark', path: '/settings#appearance', session: 'active', steps: [{ click: '.doctors-settings-appearance-option:nth-child(3)' }] },
+
+  // T5 Subscription
+  { id: 't5-active', screenId: 'T5', screen: 'Subscription', label: 'Active', path: '/settings#subscription', session: 'active' },
+  { id: 't5-none', screenId: 'T5', screen: 'Subscription', label: 'No active access', path: '/settings#subscription', session: 'active', flags: ['no-grant'] },
+
+  // T9 Legal and about
+  { id: 't9-list', screenId: 'T9', screen: 'Legal and about', label: 'List', path: '/settings#legal', session: 'active' },
+  { id: 't9-terms', screenId: 'T9', screen: 'Legal and about', label: 'Terms', path: '/terms-and-conditions', session: 'active' },
+  { id: 't9-privacy', screenId: 'T9', screen: 'Legal and about', label: 'Privacy', path: '/privacy-policy', session: 'active' },
+
+  // S3 No connection
+  { id: 's3-offline', screenId: 'S3', screen: 'No connection', label: 'Offline banner (chat, composer disabled)', path: '/chat/chat-1', session: 'active', flags: ['offline'] },
+  { id: 's3-back', screenId: 'S3', screen: 'No connection', label: 'Back online', path: '/chat/chat-1', session: 'active', flags: ['offline', 'back-online'] },
+
+  // S4 Error pages
+  { id: 's4-404', screenId: 'S4', screen: 'Error pages', label: 'Page not found (404)', path: '/this-page-does-not-exist', session: 'active' },
+  { id: 's4-chat', screenId: 'S4', screen: 'Error pages', label: 'Conversation not found', path: '/chat/does-not-exist', session: 'active', answers: { 'GET /conversations/does-not-exist': { status: 404, code: 'conversation_not_found', message: 'Conversation not found' } } },
+  { id: 's4-generic', screenId: 'S4', screen: 'Error pages', label: 'Something went wrong (conversation could not load)', path: '/chat/chat-1', session: 'active', answers: { 'GET /conversations/chat-1': { status: 500, code: 'server_error', message: 'Server error' } } },
+
+  // S7 Toast
+  { id: 's7-success', screenId: 'S7', screen: 'Toast', label: 'Success', path: '/chat/chat-1', session: 'active', steps: [{ wait: 400 }, { click: '.doctors-message-copy' }] },
+]
+
 export const DEMO_SCENARIO_GROUPS: DemoScenarioGroup[] = [
   { area: 'Sign-in and onboarding', scenarios: SIGN_IN_AND_ONBOARDING },
   { area: 'Chat', scenarios: [...CHAT, ...CHAT_MORE] },
+  { area: 'Settings and app shell', scenarios: SETTINGS_AND_SHELL },
 ]
 
 export const DEMO_SCENARIOS: DemoScenario[] = DEMO_SCENARIO_GROUPS.flatMap(

@@ -23,7 +23,14 @@ export function installDemo(router: Router): void {
   const scenario: DemoScenario | null = activeScenario()
   if (scenario?.flags?.includes('offline')) {
     // Tell the app the browser is offline, the way the browser itself would.
-    Object.defineProperty(navigator, 'onLine', { configurable: true, get: (): boolean => false })
+    let online: boolean = false
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: (): boolean => online })
+    if (scenario.flags.includes('back-online')) {
+      window.setTimeout((): void => {
+        online = true
+        window.dispatchEvent(new Event('online'))
+      }, 2600)
+    }
   }
   const hasDemoParam: boolean = new URLSearchParams(window.location.search).has('demo')
   if (scenario?.steps && hasDemoParam) {

@@ -251,6 +251,7 @@ async function copyResponse(payload: { text: string }): Promise<void> {
             :show-summarise="false"
             :document-count="documentCount"
             :is-documents-panel-open="chatStore.isDocumentsPanelOpen"
+            :hide-actions="loadFailure !== null"
             @back="router.push('/chat')"
             @copy="copyQuestion"
             @toggle-documents="onToggleDocuments"

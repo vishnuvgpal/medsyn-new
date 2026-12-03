@@ -40,7 +40,7 @@ onBeforeUnmount((): void => {
       <path d="M1 1l22 22M16.7 11.1A10.9 10.9 0 0 1 19 12.6M5 12.6a10.9 10.9 0 0 1 5.2-2.8M10.7 5.1A16 16 0 0 1 22.6 9M1.4 9a16 16 0 0 1 4.3-2.6M8.5 16.1a6 6 0 0 1 7 0M12 20h.01" />
     </svg>
     <span v-if="isOnline">Back online</span>
-    <span v-else>You are offline. Answers will resume when the connection returns.</span>
+    <span v-else>You are offline. Questions will not send until you reconnect.</span>
   </div>
 </template>
 

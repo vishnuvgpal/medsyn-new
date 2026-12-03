@@ -64,7 +64,7 @@ function bootstrap(): unknown {
   const session: DemoSession = demoSession()
   return {
     doctor: doctorFor(session),
-    access_grant: session === 'active' ? DEMO_ACCESS_GRANT : null,
+    access_grant: session === 'active' && !activeScenario()?.flags?.includes('no-grant') ? DEMO_ACCESS_GRANT : null,
     sidebar_summary: {
       doctor_name: DEMO_DOCTOR.full_name,
       specialty_label: 'Cardiology',
