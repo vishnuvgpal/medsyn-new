@@ -15,7 +15,7 @@ Use pnpm (11.9.0). npm install fails on this project.
 | Tests | `pnpm test` (65 files, 695 tests) |
 | Type check and production build | `pnpm build` |
 
-`/mda/states` lists 177 states with a link to each. Add `&theme=dark` to any link for dark mode.
+`/mda/states` lists 178 states with a link to each. Add `&theme=dark` to any link for dark mode.
 
 ## How sample data works
 
@@ -44,6 +44,10 @@ Everything for it is in `src/demo/` and is loaded only when `VITE_MEDASK_DOCTORS
 - With `patientManagement` off, the Patients section is left out and nothing else moves.
 - Each answer sits in a bordered block, as in production.
 - Signed-in screens are fetched ahead of time once the app is idle (`router/index.ts`), so the first click on a screen does not wait on the network.
+
+**Recent patients and the empty chat line (3 Dec, night)**
+- The Patients section lists the 5 most recently opened patients (3 on a phone) under a "Recent" label. It never grows or scrolls; every other patient is reached through "See all" or "Search patients". The state "More patients than the menu shows" has 12 patients to show the cap. "Most recently opened" needs the server to send the list in that order.
+- The empty evidence chat reads "Ask a clinical question" with the MedSyn mark before it. The empty patient chat ("Ask about this patient") has the same mark.
 
 **Menu folding, tab icon, Transcribe placement (3 Dec, night)**
 - "Patients" and "Evidence" fold their lists (patient rows, chat history) from the section name. Search and the "New" rows never fold. The button by the logo collapses the menu to a strip of icons (wide screens only); the conversation and question box then widen to 1120px. All three choices are remembered on the browser (UI store, localStorage).

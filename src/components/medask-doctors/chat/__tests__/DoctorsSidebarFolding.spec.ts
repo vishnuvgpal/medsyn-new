@@ -37,7 +37,7 @@ describe('menu folding', (): void => {
     // The patient rows and the chat list are the only parts tied to the fold.
     expect(sidebarSource).toContain("v-for=\"(patient, index) in uiStore.isPatientsSectionCollapsed ? [] : recentPatients\"")
     expect(sidebarSource).toMatch(/v-if="uiStore.isEvidenceSectionCollapsed" class="doctors-sidebar-list-folded"/)
-    expect(sidebarSource.match(/isPatientsSectionCollapsed|isEvidenceSectionCollapsed/g)?.length).toBe(4)
+    expect(sidebarSource.match(/isPatientsSectionCollapsed|isEvidenceSectionCollapsed/g)?.length).toBe(5)
   })
 
   it('narrows the page column and drops the resize handle while collapsed', (): void => {

@@ -76,6 +76,38 @@ function all(): DoctorsPatient[] {
   return records
 }
 
+// A doctor with a long list, to show that the menu's Recent never grows past five.
+const EXTRA_NAMES: readonly [string, number, 'M' | 'F', string][] = [
+  ['Meera Pillai', 46, 'F', 'Hypothyroidism'],
+  ['Arjun Rao', 63, 'M', 'COPD'],
+  ['Fatima Sheikh', 29, 'F', 'PCOS'],
+  ['Suresh Iyer', 74, 'M', 'Heart failure'],
+  ['Kavya Reddy', 38, 'F', 'Migraine'],
+  ['Thomas George', 55, 'M', 'Gout'],
+  ['Lakshmi Menon', 67, 'F', 'Osteoporosis'],
+  ['Rahul Desai', 41, 'M', 'Asthma'],
+  ['Neha Joshi', 33, 'F', 'Iron deficiency anaemia'],
+]
+
+function manyPatients(): DoctorsPatient[] {
+  const base: DoctorsPatient[] = all()
+  const template: DoctorsPatient | undefined = base[0]
+  if (!template) return base
+  const extra: DoctorsPatient[] = EXTRA_NAMES.map(([name, age, sex, condition], index: number): DoctorsPatient => ({
+    ...template,
+    id: `extra-${index + 1}`,
+    name,
+    initials: name.split(' ').map((part: string): string => part[0] ?? '').join(''),
+    age,
+    sex,
+    primaryConditions: [condition],
+    secondaryConditions: [],
+    oneLineSummary: `${age}${sex} · ${condition}`,
+    chats: [],
+  }))
+  return [...base, ...extra]
+}
+
 class PatientMissing extends Error {}
 
 function find(id: string): DoctorsPatient {
@@ -186,7 +218,11 @@ function fromForm(body: Record<string, unknown>, base?: DoctorsPatient): Doctors
 export const DEMO_PATIENT_MISSING: typeof PatientMissing = PatientMissing
 
 export const DEMO_PATIENT_HANDLERS: Record<string, (request: { body: Record<string, unknown>; url: URL }) => unknown> = {
-  'GET /patients': (): unknown => (activeScenario()?.flags?.includes('patients-empty') ? [] : all()),
+  'GET /patients': (): unknown => {
+    const flags: string[] = activeScenario()?.flags ?? []
+    if (flags.includes('patients-empty')) return []
+    return flags.includes('patients-many') ? manyPatients() : all()
+  },
   'POST /patients': ({ body }): unknown => {
     const created: DoctorsPatient = fromForm(body)
     records = [created, ...all()]

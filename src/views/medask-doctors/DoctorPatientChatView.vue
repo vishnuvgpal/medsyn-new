@@ -16,6 +16,7 @@ import DoctorsPatientReportViewer from '@/components/medask-doctors/patients/Doc
 import DoctorsTranscribeButton from '@/components/medask-doctors/patients/DoctorsTranscribeButton.vue'
 import DoctorsFullPageMessage from '@/components/medask-doctors/shared/DoctorsFullPageMessage.vue'
 import DoctorsIcon from '@/components/medask-doctors/shared/DoctorsIcon.vue'
+import DoctorsLogo from '@/components/medask-doctors/shared/DoctorsLogo.vue'
 import { MedaskDoctorsApiError } from '@/api/medaskDoctorsApiClient'
 import { useClipboard } from '@/composables/useClipboard'
 import { MEDASK_DOCTORS_FLAGS } from '@/lib/medaskDoctorsFlags'
@@ -325,7 +326,10 @@ async function jumpToLatest(): Promise<void> {
           <template v-else-if="isEmpty">
             <div class="doctors-patient-chat-empty" tabindex="0" role="region" aria-label="New patient chat">
               <div class="doctors-patient-chat-empty-content">
-                <h1 class="doctors-patient-chat-empty-title">Ask about this patient</h1>
+                <h1 class="doctors-patient-chat-empty-title">
+                  <DoctorsLogo variant="mark" :height="34" />
+                  <span>Ask about this patient</span>
+                </h1>
                 <p class="doctors-patient-chat-empty-copy">
                   Answers use this patient's details and reports, together with the guidelines.
                 </p>
@@ -533,6 +537,10 @@ async function jumpToLatest(): Promise<void> {
 }
 
 .doctors-patient-chat-empty-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
   margin: 0 0 8px;
   color: var(--text-primary);
   font-weight: 600;

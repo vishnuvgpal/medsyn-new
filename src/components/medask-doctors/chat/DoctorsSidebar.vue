@@ -38,7 +38,10 @@ const evidenceConversations = computed<DoctorsConversationSummary[]>((): Doctors
 )
 const { groups } = useMedaskDoctorsConversationHistory({ conversations: evidenceConversations })
 
-/** How many recent patients the menu shows. The rest are behind "See all". */
+/**
+ * How many recent patients the menu shows: the most recently opened, never
+ * more. The rest are behind "See all" and "Search patients".
+ */
 const RECENT_PATIENTS: number = 5
 const RECENT_PATIENTS_PHONE: number = 3
 const recentPatients = computed<DoctorsPatient[]>((): DoctorsPatient[] =>
@@ -253,6 +256,17 @@ function handleSearchEvidence(): void {
         <span class="doctors-sidebar-quiet-plus"><DoctorsIcon name="plus" :size="12" /></span>
         New patient
       </button>
+      <!--
+        Recent is a short, fixed slice: the 5 patients the doctor opened most
+        recently (3 on a phone). It never grows or scrolls. Every other patient
+        is reached through "See all" or "Search patients".
+      -->
+      <p
+        v-if="!uiStore.isPatientsSectionCollapsed && recentPatients.length > 0"
+        class="doctors-sidebar-list-label doctors-sidebar-recent-label"
+      >
+        Recent
+      </p>
       <button
         v-for="(patient, index) in uiStore.isPatientsSectionCollapsed ? [] : recentPatients"
         :key="patient.id"
@@ -529,6 +543,10 @@ function handleSearchEvidence(): void {
 
 .doctors-sidebar-section-chevron {
   transition: transform 0.15s ease;
+}
+
+.doctors-sidebar-recent-label {
+  padding: 8px 10px 2px;
 }
 
 .doctors-sidebar-list-folded {

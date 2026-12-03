@@ -284,6 +284,7 @@ const PATIENT_QUESTION: string =
 const PATIENTS: DemoScenario[] = [
   // P1 Patients list
   { id: 'p1-list', screenId: 'P1', screen: 'Patients list', label: 'List', path: '/patients', session: 'active' },
+  { id: 'p1-many', screenId: 'P1', screen: 'Patients list', label: 'More patients than the menu shows', path: '/patients', session: 'active', flags: ['patients-many'], note: 'Twelve patients. The menu still lists five under Recent; the rest are reached through See all and Search patients.' },
   { id: 'p1-empty', screenId: 'P1', screen: 'Patients list', label: 'No patients yet', path: '/patients', session: 'active', flags: ['patients-empty'] },
   { id: 'p1-loading', screenId: 'P1', screen: 'Patients list', label: 'Loading', path: '/patients', session: 'active', answers: { 'GET /patients': 'slow' } },
   { id: 'p1-search-open', screenId: 'P1', screen: 'Patients list', label: 'Search patients: open', path: '/patients', session: 'active', steps: [{ click: '.doctors-patients-search' }] },

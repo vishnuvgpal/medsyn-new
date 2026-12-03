@@ -9,6 +9,7 @@ import DoctorsComposer from '@/components/medask-doctors/chat/DoctorsComposer.vu
 import DoctorsDocumentsPanel from '@/components/medask-doctors/chat/DoctorsDocumentsPanel.vue'
 import DoctorsMobileTopBar from '@/components/medask-doctors/chat/DoctorsMobileTopBar.vue'
 import DoctorsSidebarShell from '@/components/medask-doctors/layout/DoctorsSidebarShell.vue'
+import DoctorsLogo from '@/components/medask-doctors/shared/DoctorsLogo.vue'
 import { useNewConversationUploadCoordinator } from '@/composables/useNewConversationUploadCoordinator'
 import { useMedaskDoctorsAuthStore } from '@/stores/medaskDoctorsAuth'
 import { useMedaskDoctorsChatStore } from '@/stores/medaskDoctorsChat'
@@ -84,7 +85,11 @@ function handleToggleDocuments(): void {
             aria-label="Conversation starters"
           >
             <div class="doctors-chat-empty-content">
-              <h1 class="doctors-chat-empty-title">What is the clinical question?</h1>
+              <!-- A fixed line with the MedSyn mark, as Claude does. It never changes with the time of day. -->
+              <h1 class="doctors-chat-empty-title">
+                <DoctorsLogo variant="mark" :height="34" class="doctors-empty-mark" />
+                <span>Ask a clinical question</span>
+              </h1>
             </div>
           </div>
           <DoctorsComposer
@@ -144,6 +149,10 @@ function handleToggleDocuments(): void {
 }
 
 .doctors-chat-empty-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
   margin: 0;
   color: var(--text-primary);
   font-weight: 600;
