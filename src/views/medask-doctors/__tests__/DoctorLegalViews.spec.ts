@@ -72,7 +72,7 @@ describe('MedAsk doctors legal pages', (): void => {
   it('offers a link back to the app from a legal page', async (): Promise<void> => {
     const wrapper: VueWrapper = await mountWithRouter(DoctorTermsView)
 
-    const backLink = wrapper.findAll('a').find((link): boolean => link.text() === 'Back to MedAsk')
+    const backLink = wrapper.findAll('a').find((link): boolean => link.text() === 'Back to MedSyn')
     expect(backLink?.attributes('href')).toBe('/')
   })
 })

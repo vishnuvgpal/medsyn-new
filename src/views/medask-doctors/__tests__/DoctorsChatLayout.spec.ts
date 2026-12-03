@@ -281,7 +281,7 @@ describe('DoctorsChatLayout real composition', (): void => {
       )
       if (component === DoctorSettingsView) {
         expect(wrapper.find('form').exists()).toBe(true)
-        expect(wrapper.findAll('.doctors-settings-nav a')).toHaveLength(3)
+        expect(wrapper.findAll('.doctors-settings-nav a')).toHaveLength(5)
         expect(wrapper.text()).toContain('Save changes')
       }
       wrapper.unmount()

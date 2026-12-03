@@ -16,7 +16,7 @@ function sectionId(section: LegalSection, index: number): string {
 <template>
   <DoctorsCenteredFlowLayout>
     <template #header-action>
-      <RouterLink class="doctors-legal-back" to="/">Back to MedAsk</RouterLink>
+      <RouterLink class="doctors-legal-back" to="/">Back to MedSyn</RouterLink>
     </template>
 
     <article class="doctors-legal" data-testid="legal-document">
@@ -72,9 +72,10 @@ function sectionId(section: LegalSection, index: number): string {
   width: 100%;
   max-width: 48rem;
   padding: 2.5rem 3rem;
-  border: 1px solid var(--medask-ink-200);
-  border-radius: 1rem;
-  background-color: #fff;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--sheet-radius);
+  background-color: var(--bg-primary);
+  box-shadow: var(--shadow-xs);
 }
 
 .doctors-legal-back {
@@ -86,10 +87,10 @@ function sectionId(section: LegalSection, index: number): string {
 
 .doctors-legal-title {
   margin: 0 0 0.375rem;
-  font-size: 1.75rem;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  font-weight: 700;
+  font-size: var(--display-sm-size);
+  line-height: var(--display-sm-line);
+  letter-spacing: -0.025em;
+  font-weight: 600;
   color: var(--medask-ink-900);
 }
 
@@ -113,19 +114,26 @@ function sectionId(section: LegalSection, index: number): string {
 .doctors-legal-heading {
   margin: 0 0 0.75rem;
   font-size: 1.125rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--medask-ink-900);
 }
 
 .doctors-legal-subheading {
   margin: 1.25rem 0 0.5rem;
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--medask-ink-900);
 }
 
-.doctors-legal-note .doctors-legal-paragraph {
-  font-style: italic;
+.doctors-legal-note {
+  margin: 0 0 0.875rem;
+  padding: 12px 16px;
+  border-radius: var(--radius-xl);
+  background-color: var(--bg-secondary);
+
+  .doctors-legal-paragraph:last-child {
+    margin-bottom: 0;
+  }
 }
 
 .doctors-legal-list {
@@ -166,7 +174,7 @@ function sectionId(section: LegalSection, index: number): string {
 
   th {
     background-color: var(--medask-ink-50);
-    font-weight: 700;
+    font-weight: 600;
     color: var(--medask-ink-900);
   }
 }

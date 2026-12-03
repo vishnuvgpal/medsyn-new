@@ -9,6 +9,8 @@ import DoctorsMessageList from '@/components/medask-doctors/chat/DoctorsMessageL
 import DoctorsMobileTopBar from '@/components/medask-doctors/chat/DoctorsMobileTopBar.vue'
 import DoctorsStreamingIndicator from '@/components/medask-doctors/chat/DoctorsStreamingIndicator.vue'
 import DoctorsSidebarShell from '@/components/medask-doctors/layout/DoctorsSidebarShell.vue'
+import DoctorsFullPageMessage from '@/components/medask-doctors/shared/DoctorsFullPageMessage.vue'
+import { MedaskDoctorsApiError } from '@/api/medaskDoctorsApiClient'
 import { useClipboard } from '@/composables/useClipboard'
 import type { ChatAccessTicket } from '@/stores/medaskDoctorsChat'
 import { useMedaskDoctorsAuthStore } from '@/stores/medaskDoctorsAuth'
@@ -41,6 +43,8 @@ interface ShowRouteConversationOptions {
   readonly includeSidebar: boolean
 }
 let viewRevision: number = 0
+// Set when the conversation could not be loaded at all.
+const loadFailure = ref<'chat-missing' | 'generic' | null>(null)
 onMounted(async (): Promise<void> => {
   await showRouteConversation({ includeSidebar: true })
 })
@@ -82,7 +86,19 @@ async function showRouteConversation(
     await chatStore.loadSidebar()
     if (!isViewStepCurrent(step)) return
   }
-  await chatStore.loadConversation({ conversationId })
+  loadFailure.value = null
+  try {
+    await chatStore.loadConversation({ conversationId })
+  } catch (error: unknown) {
+    if (!isViewStepCurrent(step)) return
+    // A conversation the server does not know (deleted, or another account's link).
+    loadFailure.value =
+      error instanceof MedaskDoctorsApiError &&
+      (error.code === 'conversation_not_found' || error.status === 404)
+        ? 'chat-missing'
+        : 'generic'
+    return
+  }
   if (!isViewStepCurrent(step)) return
   await chatStore.loadConversationDocuments({ conversationId })
 }
@@ -240,7 +256,8 @@ async function copyResponse(payload: { text: string }): Promise<void> {
             @toggle-documents="onToggleDocuments"
           />
 
-          <div class="doctors-chat-active-frame">
+          <DoctorsFullPageMessage v-if="loadFailure" :kind="loadFailure" embedded />
+          <div v-else class="doctors-chat-active-frame">
             <div
               ref="messagesRegion"
               class="doctors-chat-active-body"
@@ -276,6 +293,7 @@ async function copyResponse(payload: { text: string }): Promise<void> {
           </div>
 
           <DoctorsComposer
+            v-if="!loadFailure"
             :conversation-id="props.conversation_id"
             placeholder="Ask a follow-up question…"
             :submit-question="sendQuestion"

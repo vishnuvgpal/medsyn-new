@@ -141,7 +141,12 @@ export function createDoctorsRoutes(): RouteRecordRaw[] {
     })
   }
 
-  childRoutes.push({ path: ':catchAll(.*)*', redirect: '/' })
+  // An address that matches nothing shows the "page does not exist" message.
+  childRoutes.push({
+    path: ':catchAll(.*)*',
+    name: 'doctors-not-found',
+    component: () => import('@/views/medask-doctors/DoctorNotFoundView.vue'),
+  })
 
   return [
     {

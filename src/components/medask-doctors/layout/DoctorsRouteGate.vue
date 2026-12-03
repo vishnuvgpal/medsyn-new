@@ -6,6 +6,7 @@ import { RouterView, useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 
 import DoctorsConfirmDialog from '@/components/medask-doctors/shared/DoctorsConfirmDialog.vue'
+import DoctorsConnectionBanner from '@/components/medask-doctors/shared/DoctorsConnectionBanner.vue'
 import DoctorsSearchModal from '@/components/medask-doctors/shared/DoctorsSearchModal.vue'
 import DoctorsToastHost from '@/components/medask-doctors/shared/DoctorsToastHost.vue'
 import { useMedaskDoctorsAuthStore } from '@/stores/medaskDoctorsAuth'
@@ -122,6 +123,7 @@ onUnmounted((): void => {
 
 <template>
   <RouterView />
+  <DoctorsConnectionBanner />
   <DoctorsToastHost />
   <DoctorsConfirmDialog />
   <DoctorsSearchModal />
