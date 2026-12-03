@@ -1,0 +1,206 @@
+// A stand-in for the MedSyn server. It answers the same calls the real server
+// answers, in the same envelope, so the app runs unchanged on sample data.
+import { activeScenario, demoSession, setDemoSession } from '@/demo/demoState'
+import { DEMO_ACCESS_GRANT, DEMO_DOCTOR, DEMO_STARTER_PROMPTS } from '@/demo/demoData'
+import type { DemoAnswer, DemoSession } from '@/demo/demoTypes'
+import type { DoctorIdentity } from '@/types/medaskDoctors'
+
+const API_ROOT: string = '/md/api/v1'
+const TOKENS = { access_token: 'demo-access-token', refresh_token: 'demo-refresh-token' }
+
+type Handler = (request: { body: Record<string, unknown>; url: URL }) => unknown
+
+function ok(data: unknown, status: number = 200): Response {
+  return new Response(JSON.stringify({ data, errors: null }), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+function refusal(status: number, code: string, message: string): Response {
+  return new Response(JSON.stringify({ data: null, errors: { code, msg: [message] } }), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+class DemoRefusal extends Error {
+  constructor(readonly status: number, readonly code: string, message: string) {
+    super(message)
+  }
+}
+
+function doctorFor(session: DemoSession): DoctorIdentity {
+  if (session === 'new') {
+    return {
+      ...DEMO_DOCTOR,
+      full_name: '',
+      first_name: '',
+      primary_specialty_code: '',
+      phone_number: '',
+      practice_setting: '',
+      medical_registration_number: null,
+      profile_completed: false,
+      access_granted: false,
+    }
+  }
+  if (session === 'no-access') {
+    return { ...DEMO_DOCTOR, access_granted: false }
+  }
+  return DEMO_DOCTOR
+}
+
+function bootstrap(): unknown {
+  const session: DemoSession = demoSession()
+  return {
+    doctor: doctorFor(session),
+    access_grant: session === 'active' ? DEMO_ACCESS_GRANT : null,
+    sidebar_summary: {
+      doctor_name: DEMO_DOCTOR.full_name,
+      specialty_label: 'Cardiology',
+      location_label: 'Mumbai, India',
+      initials: 'PS',
+    },
+    usage: { used_percentage: 34, resets_at_label: 'Resets at midnight' },
+    starter_prompts: DEMO_STARTER_PROMPTS,
+    next_route: '/chat',
+  }
+}
+
+/** Codes the sample server refuses, with the real server's code and message. */
+const REFUSED_ACCESS_CODES: Record<string, { code: string; message: string }> = {
+  'OLD-2025': { code: 'expired_access_code', message: 'Access code has expired' },
+  'FULL-2026': { code: 'access_code_fully_redeemed', message: 'Access code has no redemptions remaining' },
+  'OFF-2026': { code: 'inactive_access_code', message: 'Access code is inactive' },
+  'USED-2026': { code: 'duplicate_email_redemption', message: 'Email address has already redeemed this access code' },
+}
+
+const HANDLERS: Record<string, Handler> = {
+  'POST /auth/refresh': (): unknown => {
+    if (demoSession() === 'out') throw new DemoRefusal(401, 'unauthorized', 'Not signed in')
+    return TOKENS
+  },
+  'POST /auth/email-password/login': ({ body }): unknown => {
+    if (body.password === 'wrong') {
+      throw new DemoRefusal(401, 'invalid_credentials', 'Invalid email or password')
+    }
+    setDemoSession('active')
+    return TOKENS
+  },
+  'POST /auth/email-password/register': ({ body }): unknown => {
+    if (String(body.email).toLowerCase() === 'taken@hospital.com') {
+      throw new DemoRefusal(409, 'email_already_registered', 'Email address is already registered')
+    }
+    setDemoSession('new')
+    return TOKENS
+  },
+  'POST /auth/logout': (): unknown => {
+    setDemoSession('out')
+    return {}
+  },
+  'POST /auth/forgot-password-requests': (): unknown => ({ message: 'ok' }),
+  'POST /auth/forgot-password-verifications': ({ body }): unknown => {
+    if (body.token === 'expired') {
+      throw new DemoRefusal(400, 'invalid_reset_token', 'Reset link is invalid or has expired')
+    }
+    return { valid: true }
+  },
+  'POST /auth/password-resets': (): unknown => ({ message: 'ok' }),
+  'GET /onboarding/bootstrap': bootstrap,
+  'PUT /profile': ({ body }): unknown => {
+    if (demoSession() === 'new') setDemoSession('no-access')
+    return { ...DEMO_DOCTOR, ...body, status: 'active' }
+  },
+  'GET /profile': (): unknown => ({ ...doctorFor(demoSession()), status: 'active' }),
+  'POST /access/redeem': ({ body }): unknown => {
+    const code: string = String(body.access_code ?? '').toUpperCase().replace(/\s/g, '')
+    const refused = REFUSED_ACCESS_CODES[code]
+    if (refused) throw new DemoRefusal(400, refused.code, refused.message)
+    if (code === 'BADCODE' || code.length < 4 || code === 'SUNPHARMA-2062') {
+      throw new DemoRefusal(404, 'access_code_not_found', 'Access code not found')
+    }
+    setDemoSession('active')
+    return { id: 'grant-1', grant_type: 'code_redemption', access_code: code, status: 'active' }
+  },
+  'GET /doctors/me/usage': (): unknown => ({ used_percentage: 34, resets_at_label: 'Resets at midnight' }),
+  'GET /doctors/me/sidebar-summary': (): unknown => ({
+    doctor_name: DEMO_DOCTOR.full_name,
+    specialty_label: 'Cardiology',
+    location_label: 'Mumbai, India',
+    initials: 'PS',
+  }),
+  'GET /conversations': (): unknown => [],
+  'GET /search': (): unknown => ({ items: [] }),
+}
+
+/** Extra handlers registered by later parts of the sample data (chat, patients). */
+export function registerDemoHandlers(handlers: Record<string, Handler>): void {
+  Object.assign(HANDLERS, handlers)
+}
+
+function pause(ms: number): Promise<void> {
+  return new Promise((resolve: () => void): void => {
+    window.setTimeout(resolve, ms)
+  })
+}
+
+async function answer(method: string, url: URL, init: RequestInit | undefined): Promise<Response> {
+  const path: string = url.pathname.slice(API_ROOT.length)
+  const key: string = `${method} ${path}`
+  const override: DemoAnswer | undefined = activeScenario()?.answers?.[key]
+
+  if (override === 'offline') {
+    throw new TypeError('Failed to fetch')
+  }
+  if (override === 'slow') {
+    return new Promise<Response>((): void => undefined)
+  }
+  await pause(350)
+  if (override && override !== 'ok') {
+    return refusal(override.status, override.code, override.message)
+  }
+
+  const handler: Handler | undefined =
+    HANDLERS[key] ??
+    Object.entries(HANDLERS).find(([pattern]: [string, Handler]): boolean => {
+      const [patternMethod = '', patternPath = ''] = pattern.split(' ')
+      if (patternMethod !== method || !patternPath.includes(':')) return false
+      const expression: RegExp = new RegExp(`^${patternPath.replace(/:[a-z_]+/g, '[^/]+')}$`)
+      return expression.test(path)
+    })?.[1]
+  if (!handler) {
+    return refusal(404, 'not_found', `No sample answer for ${key}`)
+  }
+
+  let body: Record<string, unknown> = {}
+  if (typeof init?.body === 'string') {
+    try {
+      body = JSON.parse(init.body) as Record<string, unknown>
+    } catch {
+      body = {}
+    }
+  }
+
+  try {
+    return ok(handler({ body, url }))
+  } catch (error: unknown) {
+    if (error instanceof DemoRefusal) {
+      return refusal(error.status, error.code, error.message)
+    }
+    throw error
+  }
+}
+
+export function installDemoBackend(): void {
+  const realFetch: typeof window.fetch = window.fetch.bind(window)
+
+  window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const raw: string = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    const url: URL = new URL(raw, window.location.origin)
+    if (!url.pathname.startsWith(API_ROOT)) {
+      return realFetch(input, init)
+    }
+    const method: string = (init?.method ?? 'GET').toUpperCase()
+    return answer(method, url, init)
+  }
+}

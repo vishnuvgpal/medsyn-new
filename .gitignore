@@ -10,3 +10,4 @@ dist-ssr
 # Generated TS declaration output for the Vite config (emitted by tooling)
 vite.config.d.ts
 vite.config.d.ts.map
+!.env.demo

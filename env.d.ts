@@ -11,6 +11,8 @@ interface ImportMetaEnv {
   readonly VITE_MEDASK_DOCTORS_ENABLE_VOICE_INPUT?: string
   readonly VITE_MEDASK_DOCTORS_ENABLE_ATTACHMENTS?: string
   readonly VITE_MEDASK_GOOGLE_CLIENT_ID?: string
+  /** Review only: answers server calls with sample data and adds the /states page. */
+  readonly VITE_MEDASK_DOCTORS_DEMO?: string
 }
 
 interface ImportMeta {

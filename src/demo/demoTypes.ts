@@ -1,0 +1,42 @@
+/** Who is using the app when a state opens. */
+export type DemoSession =
+  | 'out' // not signed in
+  | 'new' // signed in, profile not filled in
+  | 'no-access' // profile done, no access code yet
+  | 'active' // full access
+
+/** How the sample server answers one call. */
+export type DemoAnswer =
+  | 'ok'
+  | 'slow' // never answers, so the "working" state stays on screen
+  | 'offline' // the call never reaches the server
+  | { status: number; code: string; message: string }
+
+/** One thing the autopilot does on the page, so a state shows without typing. */
+export type DemoStep =
+  | { fill: string; value: string }
+  | { click: string }
+  | { submit: string }
+  | { wait: number }
+
+export interface DemoScenario {
+  /** Used in the address: ?demo=<id> */
+  id: string
+  /** Register ID, for example A1 or C2. */
+  screenId: string
+  screen: string
+  label: string
+  /** Path inside the app, for example /login. */
+  path: string
+  session: DemoSession
+  /** Overrides keyed by "METHOD /path", for example "POST /auth/email-password/login". */
+  answers?: Record<string, DemoAnswer>
+  steps?: DemoStep[]
+  /** Free text shown on the states page (for example: waiting on the limits work). */
+  note?: string
+}
+
+export interface DemoScenarioGroup {
+  area: string
+  scenarios: DemoScenario[]
+}
