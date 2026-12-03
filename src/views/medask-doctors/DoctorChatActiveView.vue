@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import DoctorsChatTopBar from '@/components/medask-doctors/chat/DoctorsChatTopBar.vue'
@@ -171,6 +171,45 @@ async function onPanelUploadFiles(payload: { files: File[] }): Promise<void> {
   }
 }
 
+/** Ask the same question again after a failed or interrupted answer. */
+function onRetry(payload: DoctorsQuestionPayload): void {
+  void sendQuestion(payload)
+}
+
+/** Copy the doctor's latest question, so it can be reused or shared. */
+async function copyQuestion(): Promise<void> {
+  const latestQuestion: ReadonlyDoctorsMessage | undefined = [...chatStore.messages]
+    .reverse()
+    .find((message: ReadonlyDoctorsMessage): boolean => message.role === 'user')
+  if (!latestQuestion) {
+    return
+  }
+  const copied: boolean = await copyText(latestQuestion.content)
+  uiStore.showToast({
+    message: copied ? 'Question copied to clipboard' : 'Unable to copy question',
+  })
+}
+
+// "Jump to latest" appears when the doctor has scrolled up, away from the newest text.
+const JUMP_THRESHOLD_PX: number = 160
+const messagesRegion = ref<HTMLElement | null>(null)
+const isAwayFromLatest = ref<boolean>(false)
+
+function onMessagesScroll(): void {
+  const region: HTMLElement | null = messagesRegion.value
+  if (!region) {
+    return
+  }
+  const distanceFromBottom: number = region.scrollHeight - region.scrollTop - region.clientHeight
+  isAwayFromLatest.value = distanceFromBottom > JUMP_THRESHOLD_PX
+}
+
+async function jumpToLatest(): Promise<void> {
+  await nextTick()
+  const region: HTMLElement | null = messagesRegion.value
+  region?.scrollTo({ top: region.scrollHeight, behavior: 'smooth' })
+}
+
 /** Copy one assistant response and announce the clipboard outcome through toast. */
 async function copyResponse(payload: { text: string }): Promise<void> {
   const copied: boolean = await copyText(payload.text)
@@ -197,31 +236,48 @@ async function copyResponse(payload: { text: string }): Promise<void> {
             :document-count="documentCount"
             :is-documents-panel-open="chatStore.isDocumentsPanelOpen"
             @back="router.push('/chat')"
+            @copy="copyQuestion"
             @toggle-documents="onToggleDocuments"
           />
 
-          <div
-            class="doctors-chat-active-body"
-            tabindex="0"
-            role="region"
-            aria-label="Conversation messages"
-          >
-            <div class="doctors-chat-active-wrap">
-              <DoctorsMessageList
-                :messages="chatStore.messages"
-                @ask="onAskFollowUp"
-                @copy="copyResponse"
-              />
-              <DoctorsStreamingIndicator
-                :is-streaming="chatStore.isActiveConversationAwaitingAnswer"
-                :status-messages="chatStore.statusMessages"
-              />
+          <div class="doctors-chat-active-frame">
+            <div
+              ref="messagesRegion"
+              class="doctors-chat-active-body"
+              tabindex="0"
+              role="region"
+              aria-label="Conversation messages"
+              @scroll.passive="onMessagesScroll"
+            >
+              <div class="doctors-chat-active-wrap">
+                <DoctorsMessageList
+                  :messages="chatStore.messages"
+                  @ask="onAskFollowUp"
+                  @copy="copyResponse"
+                  @retry="onRetry"
+                />
+                <DoctorsStreamingIndicator
+                  :is-streaming="chatStore.isActiveConversationAwaitingAnswer"
+                  :status-messages="chatStore.statusMessages"
+                />
+              </div>
             </div>
+            <button
+              v-if="isAwayFromLatest"
+              type="button"
+              class="doctors-chat-jump"
+              @click="jumpToLatest"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M19 12l-7 7-7-7" />
+              </svg>
+              Jump to latest
+            </button>
           </div>
 
           <DoctorsComposer
             :conversation-id="props.conversation_id"
-            placeholder="Ask a follow-up question, or drop a report here to analyse…"
+            placeholder="Ask a follow-up question…"
             :submit-question="sendQuestion"
             @send="sendQuestion"
           />
@@ -250,8 +306,20 @@ async function copyResponse(payload: { text: string }): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/css/doctors-mixins' as m;
+
 .doctors-docs-backdrop {
   display: none;
+}
+
+// Holds the scrolling messages and the "Jump to latest" button that floats over them.
+.doctors-chat-active-frame {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 4rem;
+  min-width: 0;
 }
 
 .doctors-chat-active-body {
@@ -260,17 +328,47 @@ async function copyResponse(payload: { text: string }): Promise<void> {
   min-width: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 1.5rem 1rem 1rem;
+  padding: 32px 32px 20px;
 }
 
 .doctors-chat-active-body:focus-visible {
-  outline: 2px solid var(--medask-blue-action);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
 .doctors-chat-active-wrap {
-  max-width: 51.25rem;
+  max-width: 820px;
   margin: 0 auto;
+}
+
+.doctors-chat-jump {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-full);
+  background-color: var(--bg-primary);
+  color: var(--text-secondary);
+  box-shadow: var(--shadow-md);
+  font-weight: 600;
+  transform: translateX(-50%);
+  @include m.text-sm;
+
+  &:hover {
+    background-color: var(--bg-secondary);
+  }
+}
+
+@media (max-width: 767px) {
+  .doctors-chat-active-body {
+    padding: 20px 16px;
+  }
 }
 
 @media (max-width: 980px) {
@@ -280,7 +378,7 @@ async function copyResponse(payload: { text: string }): Promise<void> {
     inset: 0;
     display: block;
     pointer-events: none;
-    background: rgba(20, 35, 63, 0.28);
+    background: var(--bg-overlay);
     opacity: 0;
     transition: opacity 160ms ease;
   }

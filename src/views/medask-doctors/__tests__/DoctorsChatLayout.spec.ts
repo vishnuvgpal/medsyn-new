@@ -328,10 +328,11 @@ describe('DoctorsChatLayout real composition', (): void => {
     expect(wrapper.find('[aria-label="Documents and sources"]').exists()).toBe(
       true,
     )
-    await wrapper.get('.doctors-docs-close').trigger('click')
-    expect(store.isDocumentsPanelOpen).toBe(false)
+    // The panel starts closed. The top bar button opens it; its own close button closes it.
     await wrapper.get('.doctors-chat-topbar-action').trigger('click')
     expect(store.isDocumentsPanelOpen).toBe(true)
+    await wrapper.get('.doctors-docs-close').trigger('click')
+    expect(store.isDocumentsPanelOpen).toBe(false)
   })
 
   it('retains mode options and attachment actions inside bounded composition', async (): Promise<void> => {

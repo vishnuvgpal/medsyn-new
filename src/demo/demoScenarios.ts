@@ -116,8 +116,56 @@ const SIGN_IN_AND_ONBOARDING: DemoScenario[] = [
   { id: 'a5-accepted', screenId: 'A5', screen: 'Access code', label: 'Accepted', path: '/coupon', session: 'no-access', steps: redeem('SUNPHARMA-2026') },
 ]
 
+
+const QUESTION_1: string =
+  'A 58-year-old with type 2 diabetes and CKD (eGFR 38, urine ACR 420 mg/g) is on metformin 1 g twice daily and a maximum-dose ARB. What should change, according to KDIGO?'
+const QUESTION_2: string = 'Summarise the latest ESC guidelines for atrial fibrillation management'
+
+function ask(question: string): DemoStep[] {
+  return [
+    { fill: '.doctors-composer-input', value: question },
+    { click: '.doctors-composer-send' },
+  ]
+}
+
+const CHAT: DemoScenario[] = [
+  // C1 New chat
+  { id: 'c1-default', screenId: 'C1', screen: 'New chat', label: 'Default', path: '/chat', session: 'active' },
+  { id: 'c1-typing', screenId: 'C1', screen: 'New chat', label: 'Typing', path: '/chat', session: 'active', steps: [{ fill: '.doctors-composer-input', value: 'First-line treatment for hypertension in a patient with type 2 diabetes and CKD stage 3' }] },
+  { id: 'c1-modes', screenId: 'C1', screen: 'New chat', label: 'Speed modes open', path: '/chat', session: 'active', steps: [{ click: '.doctors-mode-chip' }] },
+
+  // C2 Conversation
+  { id: 'c2-live', screenId: 'C2', screen: 'Conversation', label: 'Live run (waiting, status line, streaming)', path: '/chat/chat-1', session: 'active', flags: ['question-only'], steps: ask(QUESTION_1) },
+  { id: 'c2-waiting', screenId: 'C2', screen: 'Conversation', label: 'Waiting', path: '/chat/chat-1', session: 'active', flags: ['question-only', 'stream-waiting'], steps: ask(QUESTION_1) },
+  { id: 'c2-thinking', screenId: 'C2', screen: 'Conversation', label: 'Thinking', path: '/chat/chat-1', session: 'active', flags: ['question-only', 'stream-thinking'], steps: ask(QUESTION_1) },
+  { id: 'c2-done', screenId: 'C2', screen: 'Conversation', label: 'Complete', path: '/chat/chat-1', session: 'active' },
+  { id: 'c2-failed', screenId: 'C2', screen: 'Conversation', label: 'Failed, with Retry', path: '/chat/chat-1', session: 'active', flags: ['failed'] },
+  { id: 'c2-attached', screenId: 'C2', screen: 'Conversation', label: 'Question with attached documents', path: '/chat/chat-2', session: 'active', flags: ['attached'] },
+  { id: 'c2-reading', screenId: 'C2', screen: 'Conversation', label: 'Reading attached documents', path: '/chat/chat-2', session: 'active', flags: ['question-only', 'stream-thinking', 'reading-documents'], steps: ask(QUESTION_2) },
+  { id: 'c2-table', screenId: 'C2', screen: 'Conversation', label: 'Answer with a table', path: '/chat/chat-7', session: 'active' },
+  { id: 'c2-diagram', screenId: 'C2', screen: 'Conversation', label: 'Answer with a diagram', path: '/chat/chat-8', session: 'active' },
+  { id: 'c2-non-medical', screenId: 'C2', screen: 'Conversation', label: 'Non-medical question', path: '/chat/chat-9', session: 'active' },
+  { id: 'c2-missing', screenId: 'C2', screen: 'Conversation', label: 'Chat not found', path: '/chat/does-not-exist', session: 'active', answers: { 'GET /conversations/:id': { status: 404, code: 'conversation_not_found', message: 'Conversation not found' } } },
+
+  // C9 Menu (history and usage)
+  { id: 'c9-filled', screenId: 'C9', screen: 'Menu (history and usage)', label: 'History filled', path: '/chat/chat-1', session: 'active' },
+  { id: 'c9-empty', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Empty history', path: '/chat', session: 'active', flags: ['history-empty'] },
+  { id: 'c9-loading', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Loading history', path: '/chat', session: 'active', answers: { 'GET /conversations': 'slow' } },
+  { id: 'c9-usage-low', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Usage low', path: '/chat', session: 'active', flags: ['usage-12'] },
+  { id: 'c9-usage-near', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Usage near limit', path: '/chat', session: 'active', flags: ['usage-78'], note: 'Placeholder. Waits on the usage-limits work.' },
+  { id: 'c9-usage-out', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Usage used up', path: '/chat', session: 'active', flags: ['usage-100'], note: 'Placeholder. Waits on the usage-limits work.' },
+  { id: 'c9-row-menu', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Chat row menu', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-sidebar-chat-link.is-active .doctors-sidebar-chat-menu-trigger' }] },
+  { id: 'c9-rename', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Renaming a chat', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-sidebar-chat-link.is-active .doctors-sidebar-chat-menu-trigger' }, { click: '.doctors-sidebar-chat-menu-item' }] },
+  { id: 'c9-delete', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Delete a chat: confirm', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-sidebar-chat-link.is-active .doctors-sidebar-chat-menu-trigger' }, { click: '.doctors-sidebar-chat-menu-item.is-danger' }] },
+
+  // S8 Confirm dialog / T8 Log out
+  { id: 't8-menu', screenId: 'T8', screen: 'Log out', label: 'Account menu open', path: '/chat', session: 'active', steps: [{ click: '.doctors-profile-trigger' }] },
+  { id: 't8-confirm', screenId: 'T8', screen: 'Log out', label: 'Confirm', path: '/chat', session: 'active', steps: [{ click: '.doctors-profile-trigger' }, { click: '.doctors-profile-menu-item:last-child' }] },
+]
+
 export const DEMO_SCENARIO_GROUPS: DemoScenarioGroup[] = [
   { area: 'Sign-in and onboarding', scenarios: SIGN_IN_AND_ONBOARDING },
+  { area: 'Chat', scenarios: CHAT },
 ]
 
 export const DEMO_SCENARIOS: DemoScenario[] = DEMO_SCENARIO_GROUPS.flatMap(

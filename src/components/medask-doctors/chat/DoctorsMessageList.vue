@@ -16,6 +16,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (event: 'ask', payload: { question: string }): void
   (event: 'copy', payload: { text: string }): void
+  (event: 'retry', payload: { question: string }): void
 }>()
 
 const chatStore = useMedaskDoctorsChatStore()
@@ -65,6 +66,17 @@ function onCopy(payload: { text: string }): void {
   emit('copy', payload)
 }
 
+/** Ask again with the question that this failed or interrupted answer belonged to. */
+function onRetry(params: { index: number }): void {
+  for (let cursor: number = params.index - 1; cursor >= 0; cursor -= 1) {
+    const candidate: ReadonlyDoctorsMessage | undefined = props.messages[cursor]
+    if (candidate?.role === 'user') {
+      emit('retry', { question: candidate.content })
+      return
+    }
+  }
+}
+
 function statusNote(params: MessageOptions): string {
   if (params.message.role !== 'assistant') {
     return ''
@@ -90,7 +102,7 @@ function attachedDocumentsFor(
 <template>
   <div class="doctors-message-list" data-testid="doctors-message-list">
     <div
-      v-for="message in props.messages"
+      v-for="(message, index) in props.messages"
       :key="message.id"
       class="doctors-message-row"
       :class="[
@@ -107,6 +119,7 @@ function attachedDocumentsFor(
         :is-follow-up-disabled="chatStore.isActiveConversationAwaitingAnswer"
         @ask="onAsk"
         @copy="onCopy"
+        @retry="onRetry({ index })"
       />
     </div>
   </div>
@@ -116,31 +129,42 @@ function attachedDocumentsFor(
 .doctors-message-list {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  max-width: 51.25rem;
-  margin: 0 auto;
 }
 
 .doctors-message-row {
   display: flex;
+  min-width: 0;
+}
 
-  &.is-user {
-    justify-content: flex-end;
-  }
+.doctors-message-row.is-user {
+  justify-content: flex-end;
+  margin-bottom: 28px;
+}
 
-  &.is-assistant {
-    justify-content: flex-start;
-  }
+.doctors-message-row.is-assistant {
+  margin-bottom: 36px;
+}
+
+.doctors-message-row.is-assistant:last-child {
+  margin-bottom: 12px;
 }
 
 .is-user :deep(.doctors-message-bubble) {
-  background-color: var(--medask-navy-800, #14233f);
-  color: #fff;
+  max-width: 75%;
 }
 
 .is-assistant :deep(.doctors-message-bubble) {
-  border: 1px solid var(--medask-ink-200);
-  background-color: #fff;
-  color: var(--medask-ink-900);
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .doctors-message-row.is-user {
+    margin-bottom: 24px;
+  }
+
+  .is-user :deep(.doctors-message-bubble) {
+    max-width: 85%;
+  }
 }
 </style>

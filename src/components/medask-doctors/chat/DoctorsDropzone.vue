@@ -97,44 +97,43 @@ function onInputChange(event: Event): void {
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/css/doctors-mixins' as m;
+
 .doctors-dropzone {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.375rem;
   width: 100%;
-  padding: 1.125rem 1rem;
-  border: 1.5px dashed var(--medask-ink-300, #ccd3e0);
-  border-radius: 0.875rem;
-  background-color: #fff;
-  color: var(--medask-ink-500);
+  padding: 20px 16px;
+  border: 1px dashed var(--border-primary);
+  border-radius: var(--radius-xl);
+  background-color: var(--bg-secondary);
+  color: var(--text-tertiary);
   text-align: center;
-  transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
-}
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  @include m.focus-visible-ring;
 
-.doctors-dropzone:hover,
-.doctors-dropzone.is-dragover {
-  border-color: var(--medask-teal-500);
-  background-color: var(--medask-teal-50);
-  color: var(--medask-teal-600);
+  &:hover {
+    border-color: var(--border-accent);
+  }
+
+  &.is-dragover {
+    border-color: var(--border-accent);
+    background-color: var(--bg-accent-subtle);
+  }
 }
 
 .doctors-dropzone-title {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--medask-ink-800);
-}
-
-.doctors-dropzone.is-dragover .doctors-dropzone-title,
-.doctors-dropzone:hover .doctors-dropzone-title {
-  color: var(--medask-teal-600);
+  margin-top: 8px;
+  color: var(--text-primary);
+  font-weight: 600;
+  @include m.text-sm;
 }
 
 .doctors-dropzone-hint {
-  font-size: 0.71875rem;
-  line-height: 1.45;
+  margin-top: 2px;
+  color: var(--text-tertiary);
+  @include m.text-xs;
 }
 
 .doctors-dropzone-input {

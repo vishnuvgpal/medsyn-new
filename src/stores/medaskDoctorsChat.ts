@@ -399,7 +399,7 @@ export const useMedaskDoctorsChatStore = defineStore(
       DoctorsConversationDocument[]
     >([])
     const pendingAttachmentIds: Ref<string[]> = ref<string[]>([])
-    const isDocumentsPanelOpen: Ref<boolean> = ref<boolean>(true)
+    const isDocumentsPanelOpen: Ref<boolean> = ref<boolean>(false)
     // In-flight upload bookkeeping. uploadingDocumentCount drives the
     // hasUploadsInFlight gate (the composer disables send while it is non-zero);
     // The lifecycle retains uploads so the first admitted question waits instead of

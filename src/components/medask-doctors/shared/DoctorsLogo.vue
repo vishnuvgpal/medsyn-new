@@ -4,15 +4,20 @@
 // panel on the sign-in screens.
 import medsynLogoDarkUrl from '@/assets/medask-doctors/medsyn-logo-dark.svg'
 import medsynLogoLightUrl from '@/assets/medask-doctors/medsyn-logo-light.svg'
+import medsynMarkDarkUrl from '@/assets/medask-doctors/medsyn-mark-dark.svg'
+import medsynMarkLightUrl from '@/assets/medask-doctors/medsyn-mark-light.svg'
 
 const props = withDefaults(
   defineProps<{
     height?: number
     tone?: 'auto' | 'on-dark'
+    /** 'mark' shows the symbol alone, for small round badges. */
+    variant?: 'full' | 'mark'
   }>(),
   {
     height: 28,
     tone: 'auto',
+    variant: 'full',
   },
 )
 </script>
@@ -21,13 +26,13 @@ const props = withDefaults(
   <span class="doctors-logo" :class="{ 'is-on-dark': props.tone === 'on-dark' }">
     <img
       class="doctors-logo-image is-light"
-      :src="medsynLogoLightUrl"
+      :src="props.variant === 'mark' ? medsynMarkLightUrl : medsynLogoLightUrl"
       :style="{ height: `${props.height}px` }"
       alt="MedSyn"
     />
     <img
       class="doctors-logo-image is-dark"
-      :src="medsynLogoDarkUrl"
+      :src="props.variant === 'mark' ? medsynMarkDarkUrl : medsynLogoDarkUrl"
       :style="{ height: `${props.height}px` }"
       alt="MedSyn"
     />

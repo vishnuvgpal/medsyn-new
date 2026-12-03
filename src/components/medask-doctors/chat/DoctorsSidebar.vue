@@ -406,6 +406,8 @@ async function handleOpenSearch(): Promise<void> {
 }
 
 .doctors-sidebar-nav-hint {
+  padding: 0;
+  background: none;
   color: var(--text-tertiary);
   font-family: var(--font-ui);
   font-weight: 500;

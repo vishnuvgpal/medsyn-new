@@ -34,6 +34,8 @@ export interface DemoScenario {
   steps?: DemoStep[]
   /** A different successful answer for a call, keyed the same way as `answers`. */
   payloads?: Record<string, unknown>
+  /** Switches read by the sample data, for example 'history-empty' or 'stream-thinking'. */
+  flags?: string[]
   /** Free text shown on the states page (for example: waiting on the limits work). */
   note?: string
 }

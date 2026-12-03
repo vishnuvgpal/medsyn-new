@@ -116,24 +116,14 @@ describe('DoctorsDocumentsPanel', (): void => {
     expect(wrapper.findAll('.doctors-doc-card')).toHaveLength(2)
   })
 
-  it('renders the storage path prefix in the footer', (): void => {
+  it('does not show where the files are stored', (): void => {
     const wrapper: ReturnType<typeof mountPanel> = mountPanel({
       documents: [],
     })
 
-    expect(wrapper.find('.doctors-docs-footer-path').text()).toBe(
-      'local/medask_doctors_backend/conversation_files/doctors/doc-1/conversations/conv-1/',
-    )
-  })
-
-  it('renders no bucket name in the footer path', (): void => {
-    const wrapper: ReturnType<typeof mountPanel> = mountPanel({
-      documents: [],
-    })
-
-    expect(wrapper.find('.doctors-docs-footer-path').text()).not.toContain(
-      'sentinel-',
-    )
+    expect(wrapper.find('.doctors-docs-footer').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Stored at')
+    expect(wrapper.text()).not.toContain('conversation_files')
   })
 
   it('switches between the Documents and Sources tabs', async (): Promise<void> => {

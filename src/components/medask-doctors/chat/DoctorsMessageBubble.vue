@@ -5,7 +5,9 @@ import type {
 } from '@/types/medaskDoctors'
 import { conversationDocumentFormatFamily } from '@/lib/conversationDocumentFormats'
 import DoctorsFollowUpQuestions from '@/components/medask-doctors/chat/DoctorsFollowUpQuestions.vue'
+import DoctorsAlert from '@/components/medask-doctors/shared/DoctorsAlert.vue'
 import DoctorsIcon from '@/components/medask-doctors/shared/DoctorsIcon.vue'
+import DoctorsLogo from '@/components/medask-doctors/shared/DoctorsLogo.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -26,6 +28,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   (event: 'ask', payload: { question: string }): void
   (event: 'copy', payload: { text: string }): void
+  (event: 'retry'): void
 }>()
 
 const isUser: boolean = props.message.role === 'user'
@@ -41,27 +44,19 @@ function onCopy(): void {
 </script>
 
 <template>
-  <div class="doctors-message-bubble">
+  <div class="doctors-message-bubble" :class="isUser ? 'is-user' : 'is-assistant'">
+    <div v-if="!isUser" class="doctors-message-author">
+      <span class="doctors-message-avatar"><DoctorsLogo variant="mark" :height="18" /></span>
+      <span class="doctors-message-author-name">MedSyn</span>
+    </div>
     <div
       v-if="!isUser && props.message.content"
-      class="doctors-message-prose"
+      class="doctors-message-prose medask-prose-answer"
       v-html="props.renderedContent"
     />
     <div v-else-if="props.message.content" class="doctors-message-content">
       {{ props.message.content }}
     </div>
-
-    <button
-      v-if="!isUser && props.message.content.trim().length > 0"
-      type="button"
-      class="doctors-message-copy"
-      aria-label="Copy response"
-      @click="onCopy"
-    >
-      <DoctorsIcon name="copy" :size="14" />
-      <span>Copy response</span>
-    </button>
-
     <div
       v-if="isUser && props.attachedDocuments.length"
       class="doctors-message-attachments"
@@ -82,11 +77,34 @@ function onCopy(): void {
         }}</span>
       </span>
     </div>
-
+    <DoctorsAlert
+      v-if="props.statusNote"
+      class="doctors-message-alert"
+      :tone="props.message.status === 'failed' ? 'error' : 'warning'"
+      :title="props.statusNote"
+    >
+      <template #action>
+        <button type="button" class="doctors-message-retry" @click="emit('retry')">Retry</button>
+      </template>
+    </DoctorsAlert>
+    <p v-if="props.statusNote" class="doctors-message-note visually-hidden">
+      {{ props.statusNote }}
+    </p>
+    <button
+      v-if="!isUser && props.message.content.trim().length > 0 && props.message.status !== 'streaming'"
+      type="button"
+      class="doctors-message-copy"
+      aria-label="Copy response"
+      @click="onCopy"
+    >
+      <DoctorsIcon name="copy" :size="14" />
+      <span>Copy response</span>
+    </button>
     <div
       v-if="!isUser && props.attachedDocuments.length"
       class="doctors-message-cited"
     >
+      <DoctorsIcon name="document" :size="13" />
       Answer used {{ props.attachedDocuments.length }}
       {{
         props.attachedDocuments.length === 1
@@ -94,11 +112,6 @@ function onCopy(): void {
           : 'attached documents'
       }}
     </div>
-
-    <p v-if="props.statusNote" class="doctors-message-note">
-      {{ props.statusNote }}
-    </p>
-
     <DoctorsFollowUpQuestions
       v-if="!isUser"
       :questions="props.followUpQuestions"
@@ -109,176 +122,133 @@ function onCopy(): void {
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/css/doctors-mixins' as m;
+
 .doctors-message-bubble {
-  max-width: 85%;
-  padding: 0.875rem 1rem;
-  border-radius: 0.875rem;
-  font-size: 0.9375rem;
-  line-height: 1.55;
+  min-width: 0;
 }
 
-.doctors-message-content {
-  white-space: pre-wrap;
+.doctors-message-bubble.is-user {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
 }
 
-.doctors-message-copy {
-  display: inline-flex;
+.doctors-message-author {
+  display: flex;
   align-items: center;
-  gap: 0.375rem;
-  margin-top: 0.75rem;
-  padding: 0.375rem 0.625rem;
-  border: 1px solid var(--medask-ink-200);
-  border-radius: 0.375rem;
-  background: #fff;
-  color: var(--medask-ink-700);
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.8125rem;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
-.doctors-message-copy:focus-visible {
-  outline: 2px solid var(--medask-teal-500);
-  outline-offset: 2px;
+.doctors-message-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-full);
+  background-color: var(--bg-primary);
+}
+
+.doctors-message-author-name {
+  color: var(--text-primary);
+  font-weight: 600;
+  @include m.text-sm;
+}
+
+// The question the doctor asked.
+.doctors-message-content {
+  padding: 10px 16px;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--sheet-radius);
+  border-bottom-right-radius: 4px;
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  @include m.text-md;
+}
+
+// The answer. Its text styles live in main.scss (.medask-prose-answer).
+.doctors-message-prose {
+  min-width: 0;
+  // Wide tables scroll sideways inside the answer.
+  overflow-x: auto;
+  overflow-wrap: break-word;
 }
 
 .doctors-message-attachments {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
-  margin-top: 0.625rem;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
 }
 
 .doctors-message-attachment {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 6px;
   max-width: 100%;
-  padding: 0.1875rem 0.5rem;
-  border-radius: 0.375rem;
-  background-color: rgba(255, 255, 255, 0.14);
-  font-size: 0.75rem;
+  padding: 4px 8px;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-primary);
+  color: var(--text-secondary);
+  font-weight: 500;
+  @include m.text-xs;
+}
+
+.doctors-format-badge {
+  padding: 0 4px;
+  border-radius: var(--radius-xs);
+  background-color: var(--format-txt-bg);
+  color: var(--format-txt-fg);
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+
+  &.format-pdf { background-color: var(--format-pdf-bg); color: var(--format-pdf-fg); }
+  &.format-doc { background-color: var(--format-doc-bg); color: var(--format-doc-fg); }
+  &.format-img { background-color: var(--format-img-bg); color: var(--format-img-fg); }
 }
 
 .doctors-message-attachment-name {
+  max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.doctors-message-alert {
+  margin-top: 4px;
+}
+
+.doctors-message-copy {
+  margin-top: 20px;
+  @include m.button-secondary;
+  height: 36px;
+  padding: 0 12px;
+  gap: 6px;
+}
+
 .doctors-message-cited {
-  display: inline-flex;
-  margin-top: 0.625rem;
-  padding: 0.25rem 0.5rem;
-  border-radius: 999px;
-  background-color: var(--medask-teal-50);
-  color: var(--medask-teal-700);
-  font-size: 0.75rem;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  color: var(--text-tertiary);
+  font-weight: 500;
+  @include m.text-xs;
 }
 
-.doctors-message-prose {
-  :deep(p) {
-    margin: 0 0 0.75rem;
+@media (max-width: 767px) {
+  .doctors-message-content {
+    @include m.text-sm;
   }
-  :deep(p:last-child) {
-    margin-bottom: 0;
-  }
-  :deep(h1),
-  :deep(h2),
-  :deep(h3),
-  :deep(h4) {
-    margin: 1rem 0 0.5rem;
-    font-weight: 700;
-    line-height: 1.3;
-  }
-  :deep(h1) {
-    font-size: 1.25rem;
-  }
-  :deep(h2) {
-    font-size: 1.125rem;
-  }
-  :deep(h3) {
-    font-size: 1rem;
-  }
-  :deep(ul),
-  :deep(ol) {
-    margin: 0 0 0.75rem;
-    padding-left: 1.25rem;
-  }
-  :deep(li) {
-    margin-bottom: 0.25rem;
-  }
-  :deep(li > p) {
-    margin: 0;
-  }
-  :deep(strong) {
-    font-weight: 700;
-  }
-  :deep(a) {
-    color: var(--medask-blue-action);
-    text-decoration: underline;
-    word-break: break-word;
-  }
-  :deep(code) {
-    padding: 0.1rem 0.3rem;
-    border-radius: 0.35rem;
-    background-color: var(--medask-ink-100);
-    font-size: 0.85em;
-  }
-  :deep(pre) {
-    margin: 0 0 0.75rem;
-    padding: 0.75rem;
-    border-radius: 0.5rem;
-    background-color: var(--medask-ink-100);
-    overflow-x: auto;
-  }
-  :deep(pre code) {
-    padding: 0;
-    background-color: transparent;
-  }
-  // The briefing (V3) synthesis prompt emits its Key Points summary as a
-  // blockquote precisely so it renders as a highlight box at the top of the
-  // answer — the visual anchor a scanning clinician lands on first.
-  :deep(blockquote) {
-    margin: 0 0 0.875rem;
-    padding: 0.75rem 0.875rem;
-    border: 1px solid var(--medask-teal-200, #b9dfdd);
-    border-left: 3px solid var(--medask-teal-700, #0f766e);
-    border-radius: 0.5rem;
-    background-color: var(--medask-teal-50, #f0fbfa);
-    color: var(--medask-ink-900);
-  }
-  :deep(blockquote > :last-child) {
-    margin-bottom: 0;
-  }
-  :deep(blockquote ul) {
-    margin-bottom: 0;
-  }
-  // Tables carry the comparative content in the briefing format (dose
-  // schedules, risk tables). They must scroll rather than widen the bubble.
-  :deep(table) {
-    display: block;
-    width: 100%;
-    margin: 0 0 0.75rem;
-    border-collapse: collapse;
-    overflow-x: auto;
-    font-size: 0.875rem;
-  }
-  :deep(th),
-  :deep(td) {
-    padding: 0.375rem 0.5rem;
-    border: 1px solid var(--medask-ink-200);
-    text-align: left;
-  }
-  :deep(thead th) {
-    background-color: var(--medask-ink-100);
-    font-weight: 700;
-  }
-}
-
-.doctors-message-note {
-  margin: 0.5rem 0 0;
-  color: var(--medask-ink-500);
-  font-size: 0.8125rem;
 }
 </style>

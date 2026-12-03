@@ -194,19 +194,19 @@ describe('DoctorChatActiveView documents panel', (): void => {
     vi.unstubAllGlobals()
   })
 
-  it('loads documents and opens the panel by default when the conversation has documents', async (): Promise<void> => {
+  it('loads documents and keeps the panel closed by default when the conversation has documents', async (): Promise<void> => {
     const { store }: Awaited<ReturnType<typeof mountView>> = await mountView({
       documents: [conversationDocument()],
     })
 
     expect(store.conversationDocuments[0]?.id).toBe('document-1')
-    expect(store.isDocumentsPanelOpen).toBe(true)
+    expect(store.isDocumentsPanelOpen).toBe(false)
   })
 
-  it('keeps the panel open by default when the conversation has no documents', async (): Promise<void> => {
+  it('keeps the panel closed by default when the conversation has no documents', async (): Promise<void> => {
     const { store }: Awaited<ReturnType<typeof mountView>> = await mountView()
 
-    expect(store.isDocumentsPanelOpen).toBe(true)
+    expect(store.isDocumentsPanelOpen).toBe(false)
   })
 
   it('preserves a manual panel toggle across document loads', async (): Promise<void> => {
@@ -216,10 +216,10 @@ describe('DoctorChatActiveView documents panel', (): void => {
     await wrapper
       .findComponent({ name: 'DoctorsChatTopBar' })
       .vm.$emit('toggleDocuments')
-    expect(store.isDocumentsPanelOpen).toBe(false)
+    expect(store.isDocumentsPanelOpen).toBe(true)
 
     await wrapper.find('.doctors-docs-backdrop').trigger('click')
-    expect(store.isDocumentsPanelOpen).toBe(true)
+    expect(store.isDocumentsPanelOpen).toBe(false)
   })
 
   it('reattaches an existing document when the documents panel emits attach', async (): Promise<void> => {
@@ -557,7 +557,7 @@ describe('DoctorChatActiveView documents panel', (): void => {
     expect(wrapper.find('.doctors-chat-action-icon').exists()).toBe(false)
     expect(wrapper.find('[aria-label="Copy answer"]').exists()).toBe(false)
     expect(wrapper.find('[aria-label="Copy question"]').exists()).toBe(false)
-    expect(store.isDocumentsPanelOpen).toBe(true)
+    expect(store.isDocumentsPanelOpen).toBe(false)
   })
 
   it('shows a failure toast when response copying fails', async (): Promise<void> => {

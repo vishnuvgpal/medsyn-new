@@ -754,7 +754,7 @@ describe('conversation documents', (): void => {
     expect(store.activeConversationTitle).toBeNull()
     expect(store.messages).toEqual([])
     expect(store.pendingAttachmentIds).toEqual([])
-    expect(store.isDocumentsPanelOpen).toBe(false)
+    expect(store.isDocumentsPanelOpen).toBe(true) // the doctor opened it; a new chat does not close it
   })
 
   it('retries fresh creation after a failed reservation', async (): Promise<void> => {
@@ -1312,7 +1312,7 @@ describe('conversation documents', (): void => {
     expect(store.isDocumentsPanelOpen).toBe(!initial)
   })
 
-  it('keeps the panel open after loading a zero-document conversation', async (): Promise<void> => {
+  it('keeps the panel closed after loading a zero-document conversation', async (): Promise<void> => {
     ;(chatApi.conversationDocuments.list = vi.fn(
       chatApi.conversationDocuments.list,
     )).mockResolvedValue([] as never)
@@ -1321,10 +1321,10 @@ describe('conversation documents', (): void => {
 
     await store.loadConversationDocuments({ conversationId: 'conv-1' })
 
-    expect(store.isDocumentsPanelOpen).toBe(true)
+    expect(store.isDocumentsPanelOpen).toBe(false)
   })
 
-  it('does not override a manual panel close when documents load', async (): Promise<void> => {
+  it('does not override a manual panel open when documents load', async (): Promise<void> => {
     ;(chatApi.conversationDocuments.list = vi.fn(
       chatApi.conversationDocuments.list,
     )).mockResolvedValue([apiConversationDocument()] as never)
@@ -1334,7 +1334,7 @@ describe('conversation documents', (): void => {
 
     await store.loadConversationDocuments({ conversationId: 'conv-1' })
 
-    expect(store.isDocumentsPanelOpen).toBe(false)
+    expect(store.isDocumentsPanelOpen).toBe(true)
   })
 
   it('mapMessage hydrates attachedDocumentIds from structured_payload', async (): Promise<void> => {

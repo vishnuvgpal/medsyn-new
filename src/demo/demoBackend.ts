@@ -1,6 +1,7 @@
 // A stand-in for the MedSyn server. It answers the same calls the real server
 // answers, in the same envelope, so the app runs unchanged on sample data.
 import { activeScenario, demoSession, setDemoSession } from '@/demo/demoState'
+import { DEMO_CHAT_HANDLERS, demoChatStream } from '@/demo/demoChatBackend'
 import { DEMO_ACCESS_GRANT, DEMO_DOCTOR, DEMO_STARTER_PROMPTS } from '@/demo/demoData'
 import type { DemoAnswer, DemoSession } from '@/demo/demoTypes'
 import type { DoctorIdentity } from '@/types/medaskDoctors'
@@ -50,6 +51,15 @@ function doctorFor(session: DemoSession): DoctorIdentity {
   return DEMO_DOCTOR
 }
 
+/** Today's usage. Scenarios set 'usage-12', 'usage-78' or 'usage-100' to show the levels. */
+function usage(): { used_percentage: number; resets_at_label: string } {
+  const flag: string | undefined = activeScenario()?.flags?.find((item: string): boolean => item.startsWith('usage-'))
+  return {
+    used_percentage: flag ? Number(flag.slice('usage-'.length)) : 12,
+    resets_at_label: 'Resets at 12:00 AM',
+  }
+}
+
 function bootstrap(): unknown {
   const session: DemoSession = demoSession()
   return {
@@ -61,7 +71,7 @@ function bootstrap(): unknown {
       location_label: 'Mumbai, India',
       initials: 'PS',
     },
-    usage: { used_percentage: 34, resets_at_label: 'Resets at midnight' },
+    usage: usage(),
     starter_prompts: DEMO_STARTER_PROMPTS,
     next_route: '/chat',
   }
@@ -139,14 +149,14 @@ const HANDLERS: Record<string, Handler> = {
     setDemoSession('active')
     return { id: 'grant-1', grant_type: 'code_redemption', access_code: code, status: 'active' }
   },
-  'GET /doctors/me/usage': (): unknown => ({ used_percentage: 34, resets_at_label: 'Resets at midnight' }),
+  'GET /doctors/me/usage': usage,
   'GET /doctors/me/sidebar-summary': (): unknown => ({
     doctor_name: DEMO_DOCTOR.full_name,
     specialty_label: 'Cardiology',
     location_label: 'Mumbai, India',
     initials: 'PS',
   }),
-  'GET /conversations': (): unknown => [],
+  ...DEMO_CHAT_HANDLERS,
   'GET /search': (): unknown => ({ items: [] }),
 }
 
@@ -168,6 +178,17 @@ async function answer(method: string, url: URL, init: RequestInit | undefined): 
 
   if (override === 'offline') {
     throw new TypeError('Failed to fetch')
+  }
+
+  const streamMatch: RegExpMatchArray | null = path.match(/^\/conversations\/([^/]+)\/chat\/stream$/)
+  if (streamMatch && method === 'POST') {
+    let streamBody: Record<string, unknown> = {}
+    try {
+      streamBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
+    } catch {
+      streamBody = {}
+    }
+    return demoChatStream({ conversationId: streamMatch[1] ?? '', body: streamBody })
   }
   if (override === 'slow') {
     return new Promise<Response>((): void => undefined)

@@ -62,62 +62,73 @@ function tierLabel(key: string): string {
 </template>
 
 <style scoped lang="scss">
-.doctors-drawer-group + .doctors-drawer-group {
-  margin-top: 1.5rem;
+@use '@/assets/css/doctors-mixins' as m;
+
+.doctors-drawer-group {
+  margin-bottom: 20px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
 }
 
 .doctors-drawer-group-label {
-  margin-bottom: 0.75rem;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--medask-teal-600);
+  margin-bottom: 8px;
+  color: var(--text-tertiary);
+  font-weight: 600;
+  @include m.text-xs;
 }
 
 .doctors-drawer-card {
-  padding: 0.875rem 0.9375rem;
-  border: 1px solid var(--medask-ink-200);
-  border-left: 3px solid var(--medask-teal-500);
-  border-radius: 0.75rem;
-  background-color: #fff;
-}
+  margin-bottom: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-xl);
+  background-color: var(--bg-primary);
 
-.doctors-drawer-card + .doctors-drawer-card {
-  margin-top: 0.625rem;
+  &:last-child {
+    margin-bottom: 0;
+  }
 }
 
 .doctors-drawer-card-head {
   display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 .doctors-drawer-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.2rem 0.45rem;
-  border-radius: 0.35rem;
-  background-color: var(--medask-teal-50);
-  color: var(--medask-teal-600);
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-badge-guideline);
+  color: var(--text-badge-guideline);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
-.doctors-drawer-year,
-.doctors-drawer-card-meta {
-  font-size: 0.71875rem;
-  color: var(--medask-ink-500);
+.doctors-drawer-year {
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
 }
 
 .doctors-drawer-card-title {
-  margin-bottom: 0.25rem;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--medask-ink-900);
-  line-height: 1.4;
+  color: var(--text-primary);
+  font-weight: 600;
+  @include m.text-sm;
+}
+
+.doctors-drawer-card-meta {
+  margin-top: 2px;
+  color: var(--text-secondary);
+  @include m.text-xs;
 }
 </style>

@@ -38,7 +38,6 @@ function onAsk(question: string): void {
           :disabled="props.disabled"
           @click="onAsk(question)"
         >
-          <span class="doctors-follow-up-chevron" aria-hidden="true">›</span>
           <span class="doctors-follow-up-text">{{ question }}</span>
         </button>
       </li>
@@ -47,51 +46,49 @@ function onAsk(question: string): void {
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/css/doctors-mixins' as m;
+
 .doctors-follow-ups {
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--medask-ink-200);
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-secondary);
 }
 
 .doctors-follow-ups-heading {
-  margin: 0 0 0.375rem;
-  color: var(--medask-ink-500);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  margin: 0 0 6px;
+  color: var(--text-primary);
+  font-weight: 600;
+  @include m.text-sm;
 }
 
 .doctors-follow-ups-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   margin: 0;
   padding: 0;
   list-style: none;
+
+  li {
+    max-width: 100%;
+  }
 }
 
 .doctors-follow-up {
-  display: flex;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.375rem 0;
+  padding: 6px 0;
   border: 0;
   background: none;
-  color: var(--medask-blue-action);
-  font-size: 0.875rem;
-  line-height: 1.45;
+  color: var(--text-link);
   text-align: left;
-  cursor: pointer;
+  text-underline-offset: 2px;
+  @include m.text-md;
 
-  &:hover:not(:disabled) .doctors-follow-up-text {
+  &:hover:not(:disabled) {
     text-decoration: underline;
   }
 
   &:disabled {
-    color: var(--medask-ink-500);
-    cursor: default;
+    color: var(--text-quaternary);
   }
-}
-
-.doctors-follow-up-chevron {
-  flex: 0 0 auto;
 }
 </style>
