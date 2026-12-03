@@ -21,8 +21,8 @@ const router = useRouter()
 function handleSignOut(): void {
   menuOpen.value = false
   uiStore.openConfirmDialog({
-    title: 'Log out of MedSyn?',
-    body: 'You will need to sign in again to see your chats.',
+    title: 'Log out of this device?',
+    body: 'Your chats stay saved. You will need your email and password, or Google, to sign in again.',
     confirm_label: 'Log out',
     cancel_label: 'Cancel',
     danger: false,
