@@ -1,0 +1,23 @@
+# Build-context excludes for `docker build -f Dockerfile` (the nginx image).
+# That image copies only dist/, nginx.conf.template and docker/entrypoint.sh, so
+# everything else is dead weight in the context. The dev image has its own
+# Dockerfile.dev.dockerignore, which BuildKit prefers over this file — it must,
+# because src/ is excluded here and the dev image needs it.
+node_modules
+node_modules/.pnpm
+node_modules/.vite
+# pnpm can drop a content-addressable store here (126 MB+). Never part of an image.
+.pnpm-store
+.pytest_cache
+.git
+.env
+.env.*
+!.env.example
+dist/*.map
+*.log
+.DS_Store
+src
+tests
+*.spec.ts
+vite.config.d.ts
+vite.config.d.ts.map

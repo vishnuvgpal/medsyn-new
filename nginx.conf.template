@@ -1,0 +1,53 @@
+server {
+    listen 5173;
+    server_name _;
+
+    # Docker's embedded DNS (same on bridge AND Swarm overlay networks) lives
+    # at 127.0.0.11. Telling nginx to use it explicitly here, plus assigning
+    # the upstream into a variable below, defers the DNS lookup to request
+    # time. Without this, nginx resolves all upstreams at startup; if the
+    # backend has 0 healthy replicas at that moment, nginx hits
+    # `[emerg] host not found in upstream "medask_api"` and the container
+    # exits non-zero. With the resolver + variable, requests just 502 until
+    # the backend is up — much friendlier to rolling deploys.
+    resolver 127.0.0.11 valid=5s;
+
+    # Allow large uploads (reference documents can be multi-GB textbooks).
+    # nginx's default is 1 MB; without this any proxied upload would 413.
+    client_max_body_size 1024m;
+
+    # Bare root → redirect into the SPA base path.
+    location = / {
+        return 301 /mda/;
+    }
+
+    # MedAsk doctors SPA.  Vite builds index.html referencing /mda/assets/…,
+    # but the Dockerfile copies dist/ to /usr/share/nginx/html/ (no /mda/
+    # sub-directory).  `alias` strips the /mda/ location prefix before
+    # resolving the filesystem path, so /mda/assets/main.abc.js maps to
+    # /usr/share/nginx/html/assets/main.abc.js.  The SPA fallback routes all
+    # unmatched URIs to index.html so Vue Router can handle them.
+    location /mda/ {
+        alias /usr/share/nginx/html/;
+        index index.html;
+        try_files $uri $uri/ /mda/index.html;
+    }
+
+    # OTLP browser-log proxy — injects the Authorization header from the
+    # Swarm secret via ${OTLP_AUTH_HEADER} substituted by docker/entrypoint.sh.
+    # Note: ${OTLP_AUTH_HEADER} is an envsubst placeholder resolved at
+    # container start, not an nginx runtime variable.
+    location /o11y/v1/logs {
+        set $oo_upstream "http://openobserve:5080";
+        rewrite ^/o11y/(.*)$ /api/default/$1 break;
+        proxy_pass $oo_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Authorization "${OTLP_AUTH_HEADER}";
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+
+        proxy_read_timeout 30s;
+        proxy_send_timeout 30s;
+        send_timeout       30s;
+    }
+}

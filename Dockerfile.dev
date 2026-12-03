@@ -1,0 +1,44 @@
+# medask_doctors_app/Dockerfile.dev
+#
+# Hot-reload dev container for the MedAsk doctors SPA. Unlike the production
+# Dockerfile (which copies a dist/ built on the operator host), this image
+# installs the toolchain and runs Vite in-container.
+#
+# medask_doctors_app is the ONLY pnpm project in this monorepo — web/ and
+# medask_admin_app/ are npm and keep their package-lock.json. pnpm 11.9.0 is
+# pinned by the "packageManager" field in package.json and provided by corepack,
+# which is exactly the canonical install path used on a developer machine:
+#
+#     corepack enable && pnpm install --frozen-lockfile
+#
+FROM node:22-alpine
+
+# corepack would otherwise prompt interactively before fetching the pinned pnpm
+# version, which hangs a non-TTY build.
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+
+RUN corepack enable
+
+WORKDIR /app
+
+# pnpm-workspace.yaml is NOT optional here: it carries the `allowBuilds` map.
+# pnpm 11 refuses to run dependency postinstall scripts without explicit
+# approval, and without esbuild's postinstall its platform binary is never
+# linked — vite and vitest then fail to start (ERR_PNPM_IGNORED_BUILDS).
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+
+# pnpm's node_modules is a strict symlink farm into node_modules/.pnpm — it is
+# built inside the image and must never be COPY'd in from the host.
+COPY . .
+
+# 5174, not 5173: vite.config.ts pins `server.port: 5174` for dev. Only the
+# production nginx image listens on 5173 (see nginx.conf.template). The SPA is
+# served under the `/mda/` base, so the dev URL is http://<host>:5174/mda/.
+EXPOSE 5174
+
+# No `--` separator: pnpm forwards trailing args to the script verbatim, so
+# `pnpm run dev -- --host 0.0.0.0` invokes `vite -- --host 0.0.0.0` and vite
+# silently drops the flag, leaving the server bound to localhost and
+# unreachable from outside the container.
+CMD ["pnpm", "run", "dev", "--host", "0.0.0.0"]

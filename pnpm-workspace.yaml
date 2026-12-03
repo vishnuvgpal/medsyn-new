@@ -1,0 +1,15 @@
+# pnpm 11 requires every dependency postinstall script to be explicitly
+# approved. This is the only home for the setting -- pnpm 11 no longer reads
+# the "pnpm" field in package.json.
+#
+# esbuild            -> REQUIRED. Its postinstall links the platform-specific
+#                       binary; vite and vitest cannot run without it.
+# @parcel/watcher    -> not needed. Optional dependency of sass, used only for
+#                       watch mode, and it resolves a prebuilt
+#                       @parcel/watcher-<platform> package instead of compiling.
+# vue-demi           -> not needed. Its postinstall is try/catch-wrapped and the
+#                       package ships working Vue 3 shims by default.
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: true
+  vue-demi: false

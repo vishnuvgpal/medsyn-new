@@ -1,0 +1,12 @@
+node_modules
+dist
+tsconfig.tsbuildinfo
+dist-ssr
+*.local
+.env
+.env.*
+!.env.example
+
+# Generated TS declaration output for the Vite config (emitted by tooling)
+vite.config.d.ts
+vite.config.d.ts.map

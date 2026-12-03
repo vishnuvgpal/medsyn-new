@@ -1,0 +1,293 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, watch } from 'vue'
+import { useRouter } from 'vue-router'
+
+import DoctorsChatTopBar from '@/components/medask-doctors/chat/DoctorsChatTopBar.vue'
+import DoctorsComposer from '@/components/medask-doctors/chat/DoctorsComposer.vue'
+import DoctorsDocumentsPanel from '@/components/medask-doctors/chat/DoctorsDocumentsPanel.vue'
+import DoctorsMessageList from '@/components/medask-doctors/chat/DoctorsMessageList.vue'
+import DoctorsMobileTopBar from '@/components/medask-doctors/chat/DoctorsMobileTopBar.vue'
+import DoctorsStreamingIndicator from '@/components/medask-doctors/chat/DoctorsStreamingIndicator.vue'
+import DoctorsSidebarShell from '@/components/medask-doctors/layout/DoctorsSidebarShell.vue'
+import { useClipboard } from '@/composables/useClipboard'
+import type { ChatAccessTicket } from '@/stores/medaskDoctorsChat'
+import { useMedaskDoctorsAuthStore } from '@/stores/medaskDoctorsAuth'
+import { useMedaskDoctorsChatStore } from '@/stores/medaskDoctorsChat'
+import { useMedaskDoctorsUiStore } from '@/stores/medaskDoctorsUi'
+import type {
+  AskQuestionResult,
+  ReadonlyDoctorsCitation,
+  DoctorsConversationDocument,
+  ReadonlyDoctorsMessage,
+  DoctorsQuestionPayload,
+} from '@/types/medaskDoctors'
+
+const props = defineProps<{
+  conversation_id: string
+}>()
+
+const authStore = useMedaskDoctorsAuthStore()
+const chatStore = useMedaskDoctorsChatStore()
+const uiStore = useMedaskDoctorsUiStore()
+const router = useRouter()
+const { copyText } = useClipboard()
+const deployEnv: string = import.meta.env.VITE_DEPLOY_ENV ?? 'local'
+
+interface ViewStepOptions {
+  readonly viewRevision: number
+  readonly chatAccessTicket: ChatAccessTicket
+}
+interface ShowRouteConversationOptions {
+  readonly includeSidebar: boolean
+}
+let viewRevision: number = 0
+onMounted(async (): Promise<void> => {
+  await showRouteConversation({ includeSidebar: true })
+})
+watch(
+  (): string => props.conversation_id,
+  async (): Promise<void> => {
+    await showRouteConversation({ includeSidebar: false })
+  },
+)
+watch(
+  (): boolean => chatStore.chatAccess === 'open',
+  async (isOpen: boolean): Promise<void> => {
+    if (isOpen) await showRouteConversation({ includeSidebar: true })
+  },
+)
+onUnmounted((): void => {
+  viewRevision += 1
+})
+function beginViewStep(): ViewStepOptions | null {
+  viewRevision += 1
+  const chatAccessTicket: ChatAccessTicket | null =
+    chatStore.captureChatAccessTicket()
+  return chatAccessTicket === null ? null : { viewRevision, chatAccessTicket }
+}
+function isViewStepCurrent(options: ViewStepOptions): boolean {
+  return (
+    options.viewRevision === viewRevision &&
+    chatStore.isChatAccessCurrent(options)
+  )
+}
+async function showRouteConversation(
+  options: ShowRouteConversationOptions,
+): Promise<void> {
+  const step: ViewStepOptions | null = beginViewStep()
+  if (step === null) return
+  const conversationId: string = props.conversation_id
+  chatStore.selectConversation({ conversationId })
+  if (options.includeSidebar) {
+    await chatStore.loadSidebar()
+    if (!isViewStepCurrent(step)) return
+  }
+  await chatStore.loadConversation({ conversationId })
+  if (!isViewStepCurrent(step)) return
+  await chatStore.loadConversationDocuments({ conversationId })
+}
+
+const lastAssistantMessage = computed<ReadonlyDoctorsMessage | undefined>(
+  () => {
+    return [...chatStore.messages]
+      .reverse()
+      .find(
+        (message: ReadonlyDoctorsMessage): boolean =>
+          message.role === 'assistant',
+      )
+  },
+)
+
+const latestAssistantCitations = computed<readonly ReadonlyDoctorsCitation[]>(
+  () => {
+    return lastAssistantMessage.value?.citations ?? []
+  },
+)
+
+const documentCount = computed<number>(
+  (): number =>
+    chatStore.conversationDocuments.filter(
+      (candidate: DoctorsConversationDocument): boolean =>
+        candidate.status !== 'failed',
+    ).length,
+)
+
+/** Forward intent; the transcript owns admission and lifetime. @param payload - Composer question. */
+async function sendQuestion(
+  payload: DoctorsQuestionPayload,
+): Promise<AskQuestionResult> {
+  const conversationId: string = props.conversation_id
+  const chatAccessTicket: ChatAccessTicket | null =
+    chatStore.captureChatAccessTicket()
+  const result: AskQuestionResult = await chatStore.askQuestion({
+    conversationId,
+    question: payload.question,
+  })
+  if (
+    result.kind === 'startupFailed' &&
+    chatAccessTicket !== null &&
+    props.conversation_id === conversationId &&
+    chatStore.isChatAccessCurrent({ chatAccessTicket })
+  ) {
+    uiStore.showToast({
+      message: 'Unable to send question — please try again',
+    })
+  }
+  return result
+}
+/** Forward follow-up intent through the same synchronous admission. @param payload - Suggested question. */
+function onAskFollowUp(payload: DoctorsQuestionPayload): void {
+  void sendQuestion(payload)
+}
+
+function onToggleDocuments(): void {
+  chatStore.toggleDocumentsPanel()
+}
+
+function onAttachExistingDocument(payload: {
+  conversationDocumentId: string
+}): void {
+  chatStore.attachConversationDocument(payload)
+}
+
+// The panel is a first-class upload surface on the ACTIVE route too. Without
+// this listener the panel's `upload-files` emit evaporated: a drop on the
+// right-hand sidebar never reached the store, no upload ran, and the next
+// question shipped conversation_document_ids: []. Panel uploads file into the
+// library (attachToComposer: false) — the doctor attaches via the card.
+async function onPanelUploadFiles(payload: { files: File[] }): Promise<void> {
+  const chatAccessTicket: ChatAccessTicket | null =
+    chatStore.captureChatAccessTicket()
+  if (chatAccessTicket === null) return
+  const conversationId: string = props.conversation_id
+  for (const file of payload.files) {
+    if (!chatStore.isChatAccessCurrent({ chatAccessTicket })) return
+    await chatStore.uploadConversationDocument({
+      conversationId,
+      file,
+      attachToComposer: false,
+      chatAccessTicket,
+    })
+  }
+}
+
+/** Copy one assistant response and announce the clipboard outcome through toast. */
+async function copyResponse(payload: { text: string }): Promise<void> {
+  const copied: boolean = await copyText(payload.text)
+  uiStore.showToast({
+    message: copied
+      ? 'Response copied to clipboard'
+      : 'Unable to copy response',
+  })
+}
+</script>
+
+<template>
+  <DoctorsSidebarShell viewport-bounded>
+    <div class="doctors-chat-page">
+      <DoctorsMobileTopBar
+        :title="chatStore.activeConversationTitle ?? 'Conversation'"
+      />
+      <div class="doctors-chat-region">
+        <div class="doctors-chat-column">
+          <DoctorsChatTopBar
+            :title="chatStore.activeConversationTitle ?? 'Conversation'"
+            back-to="/chat"
+            :show-summarise="false"
+            :document-count="documentCount"
+            :is-documents-panel-open="chatStore.isDocumentsPanelOpen"
+            @back="router.push('/chat')"
+            @toggle-documents="onToggleDocuments"
+          />
+
+          <div
+            class="doctors-chat-active-body"
+            tabindex="0"
+            role="region"
+            aria-label="Conversation messages"
+          >
+            <div class="doctors-chat-active-wrap">
+              <DoctorsMessageList
+                :messages="chatStore.messages"
+                @ask="onAskFollowUp"
+                @copy="copyResponse"
+              />
+              <DoctorsStreamingIndicator
+                :is-streaming="chatStore.isActiveConversationAwaitingAnswer"
+                :status-messages="chatStore.statusMessages"
+              />
+            </div>
+          </div>
+
+          <DoctorsComposer
+            :conversation-id="props.conversation_id"
+            placeholder="Ask a follow-up question, or drop a report here to analyse…"
+            :submit-question="sendQuestion"
+            @send="sendQuestion"
+          />
+        </div>
+
+        <div
+          class="doctors-docs-backdrop"
+          :class="{ 'is-visible': chatStore.isDocumentsPanelOpen }"
+          @click="onToggleDocuments"
+        ></div>
+
+        <DoctorsDocumentsPanel
+          :conversation-id="props.conversation_id"
+          :conversation-documents="chatStore.conversationDocuments"
+          :is-open="chatStore.isDocumentsPanelOpen"
+          :citations="latestAssistantCitations"
+          :doctor-id="authStore.doctor?.id ?? ''"
+          :deploy-env="deployEnv"
+          @close="onToggleDocuments"
+          @attach="onAttachExistingDocument"
+          @upload-files="onPanelUploadFiles"
+        />
+      </div>
+    </div>
+  </DoctorsSidebarShell>
+</template>
+
+<style scoped lang="scss">
+.doctors-docs-backdrop {
+  display: none;
+}
+
+.doctors-chat-active-body {
+  flex: 1 1 0;
+  min-height: 4rem;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 1.5rem 1rem 1rem;
+}
+
+.doctors-chat-active-body:focus-visible {
+  outline: 2px solid var(--medask-blue-action);
+  outline-offset: -2px;
+}
+
+.doctors-chat-active-wrap {
+  max-width: 51.25rem;
+  margin: 0 auto;
+}
+
+@media (max-width: 980px) {
+  .doctors-docs-backdrop {
+    position: fixed;
+    z-index: 20;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+    background: rgba(20, 35, 63, 0.28);
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+
+  .doctors-docs-backdrop.is-visible {
+    pointer-events: auto;
+    opacity: 1;
+  }
+}
+</style>

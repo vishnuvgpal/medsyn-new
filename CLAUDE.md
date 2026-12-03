@@ -1,0 +1,1 @@
+When asked to write, modify, or reason about code in this repository, read `AGENTS.md` first.

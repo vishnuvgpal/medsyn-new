@@ -1,0 +1,253 @@
+$font-family-sans-serif:
+  'Manrope',
+  -apple-system,
+  BlinkMacSystemFont,
+  'Segoe UI',
+  Roboto,
+  sans-serif;
+
+:root {
+  --medask-navy-900: #0b2a4a;
+  --medask-navy-800: #123a63;
+  --medask-teal-600: #1f8f87;
+  --medask-teal-500: #2ba8a0;
+  --medask-teal-400: #4dbdb5;
+  --medask-teal-100: #dff2ef;
+  --medask-teal-50: #eef8f7;
+  --medask-ink-900: #0d1626;
+  --medask-ink-800: #243145;
+  --medask-ink-700: #3d4a60;
+  --medask-ink-500: #5e6a7e;
+  --medask-ink-400: #8592a6;
+  --medask-ink-200: #dfe4ed;
+  --medask-ink-100: #eff2f7;
+  --medask-ink-50: #f5f8fb;
+  --medask-blue-action: #2e6be6;
+
+  /* ── ConversationDocument (feature 44) ─────────────────────────────── */
+  --medask-state-ready: #1f8f87;
+  --medask-state-uploading: #b76e00;
+  --medask-state-failed: #c13f3f;
+  --medask-state-failed-bg: #fdf1f1;
+  --medask-state-uploading-bg: #fdf6e9;
+
+  /* Format identity — desaturated tints of the house family, plus one
+     clay red for PDF. Scannable, but never competes with the teal. */
+  --format-pdf-bg: #fbeceb;
+  --format-pdf-fg: #b23c38;
+  --format-doc-bg: #e9eff8;
+  --format-doc-fg: #2a5896;
+  --format-txt-bg: var(--medask-ink-100);
+  --format-txt-fg: var(--medask-ink-700);
+  --format-img-bg: var(--medask-teal-50);
+  --format-img-fg: var(--medask-teal-600);
+
+  --docs-panel-width: 21.5rem;
+}
+
+@keyframes doctors-streaming-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #fff;
+  color: var(--medask-ink-900);
+  font-family: $font-family-sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+input,
+select,
+textarea {
+  &:focus-visible {
+    outline: 2px solid var(--medask-blue-action);
+    outline-offset: 2px;
+  }
+}
+
+.doctors-brand-noise::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  opacity: 0.04;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.doctors-brand-photo-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  // Same navy overlay as the admin login hero (AdminSplitHeroLayout.vue).
+  background: linear-gradient(
+    135deg,
+    rgba(15, 42, 71, 0.78) 0%,
+    rgba(8, 57, 68, 0.72) 60%,
+    rgba(6, 58, 76, 0.78) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.doctors-sidebar-gradient {
+  background: linear-gradient(180deg, #123a63 0%, #0b2a4a 55%, #0f5a55 130%);
+}
+
+.medask-prose-answer {
+  font-size: 0.90625rem;
+  line-height: 1.65;
+  color: var(--medask-ink-900);
+
+  p {
+    margin: 0 0 0.625rem;
+  }
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+
+  strong {
+    color: var(--medask-navy-900);
+    font-weight: 700;
+  }
+
+  ul {
+    margin: 0 0 0.625rem;
+    padding-left: 1.25rem;
+  }
+
+  li {
+    margin-bottom: 0.375rem;
+  }
+
+  .medask-pill-inline {
+    display: inline-block;
+    margin: 0 0.0625rem;
+    padding: 0.0625rem 0.5rem;
+    border-radius: 0.25rem;
+    background: var(--medask-ink-100);
+    color: #2c3749;
+    font-size: 0.78125rem;
+    font-weight: 600;
+  }
+
+  .medask-answer-section {
+    margin-bottom: 1.25rem;
+  }
+
+  .medask-answer-section:last-child {
+    margin-bottom: 0;
+  }
+
+  .medask-answer-section-head {
+    margin-bottom: 0.625rem;
+    color: var(--medask-navy-800);
+    font-size: 0.78125rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
+
+/* Only chat callers opt in; non-chat page height remains natural. */
+.doctors-sidebar-shell--viewport-bounded {
+  .doctors-chat-page {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .doctors-chat-region {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .doctors-chat-column {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  /* Keep intrinsic buttons inside resizer-narrowed columns, not hidden x-panning.
+     Three classes outrank the lazy SFC's class + scoped attribute padding. */
+  .doctors-chat-column .doctors-chat-topbar {
+    padding-inline: min(2rem, 2%);
+  }
+
+  .doctors-composer-card {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .doctors-composer-body {
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+
+  .doctors-mode-picker {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Outrank the lazy-loaded SFC's class + scoped attribute default. */
+  .doctors-mode-picker .doctors-mode-menu {
+    position: static;
+    min-width: 0;
+    width: min(14rem, 100%);
+    max-height: 12rem;
+    overflow-wrap: anywhere;
+    margin-top: 0.375rem;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .doctors-composer-input {
+    min-width: 0;
+  }
+}

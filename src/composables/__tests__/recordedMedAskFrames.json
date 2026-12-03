@@ -1,0 +1,24 @@
+{
+  "empty_model_response": [
+    "event: status\ndata: {\"type\": \"status\", \"request_id\": \"<uuid>\", \"message\": \"PubMed search started.\", \"state\": \"TaskState.working\"}\n\n",
+    "event: control\ndata: {\"type\": \"error\", \"code\": \"empty_model_response\", \"request_id\": \"<uuid>\", \"message\": \"The research service finished without a visible answer.\"}\n\n",
+    "event: control\ndata: {\"type\": \"done\", \"request_id\": \"<uuid>\"}\n\n"
+  ],
+  "legacy_success": [
+    "event: status\ndata: {\"type\": \"status\", \"request_id\": \"<uuid>\", \"message\": \"PubMed search started.\", \"state\": \"TaskState.working\"}\n\n",
+    "event: delta\ndata: {\"type\": \"delta\", \"request_id\": \"<uuid>\", \"text\": \"A low-FODMAP diet may help.\"}\n\n",
+    "event: control\ndata: {\"type\": \"completed\", \"data\": {\"request_id\": \"<uuid>\", \"medask_conversation_id\": \"<uuid>\", \"medask_user_message_id\": \"<uuid>\", \"medask_assistant_message_id\": \"<uuid>\", \"lattice_conversation_id\": \"<uuid>\", \"lattice_user_message_id\": \"<uuid>\", \"lattice_assistant_message_id\": \"<uuid>\", \"response\": \"A low-FODMAP diet may help.\", \"model_name\": \"gpt-5.6-terra\", \"tokens_in\": 10, \"tokens_out\": 9, \"latency_ms\": 0}}\n\n",
+    "event: control\ndata: {\"type\": \"done\", \"request_id\": \"<uuid>\"}\n\n"
+  ],
+  "no_delta_success": [
+    "event: status\ndata: {\"type\": \"status\", \"request_id\": \"<uuid>\", \"message\": \"PubMed search started.\", \"state\": \"TaskState.working\"}\n\n",
+    "event: control\ndata: {\"type\": \"completed\", \"data\": {\"request_id\": \"<uuid>\", \"medask_conversation_id\": \"<uuid>\", \"medask_user_message_id\": \"<uuid>\", \"medask_assistant_message_id\": \"<uuid>\", \"lattice_conversation_id\": \"<uuid>\", \"lattice_user_message_id\": \"<uuid>\", \"lattice_assistant_message_id\": \"<uuid>\", \"response\": \"A low-FODMAP diet may help.\", \"model_name\": \"gpt-5.6-terra\", \"tokens_in\": 10, \"tokens_out\": 9, \"latency_ms\": 0}}\n\n",
+    "event: control\ndata: {\"type\": \"done\", \"request_id\": \"<uuid>\"}\n\n"
+  ],
+  "typed_success": [
+    "event: status\ndata: {\"type\": \"status\", \"request_id\": \"<uuid>\", \"message\": \"PubMed search started.\", \"state\": \"TaskState.working\"}\n\n",
+    "event: delta\ndata: {\"type\": \"delta\", \"request_id\": \"<uuid>\", \"text\": \"A low-FODMAP diet may help.\"}\n\n",
+    "event: control\ndata: {\"type\": \"completed\", \"data\": {\"request_id\": \"<uuid>\", \"medask_conversation_id\": \"<uuid>\", \"medask_user_message_id\": \"<uuid>\", \"medask_assistant_message_id\": \"<uuid>\", \"lattice_conversation_id\": \"<uuid>\", \"lattice_user_message_id\": \"<uuid>\", \"lattice_assistant_message_id\": \"<uuid>\", \"response\": \"A low-FODMAP diet may help.\", \"model_name\": \"gpt-5.6-terra\", \"tokens_in\": 10, \"tokens_out\": 9, \"latency_ms\": 0}}\n\n",
+    "event: control\ndata: {\"type\": \"done\", \"request_id\": \"<uuid>\"}\n\n"
+  ]
+}

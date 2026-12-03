@@ -1,0 +1,33 @@
+# Build-context excludes for `docker build -f Dockerfile.dev`.
+#
+# BuildKit prefers <dockerfile>.dockerignore over the plain .dockerignore, so
+# this file applies to the dev image ONLY. It exists because the production
+# .dockerignore excludes src/ and tests/ — correct for the nginx image, which
+# copies nothing but dist/, but fatal for the dev image, whose whole purpose is
+# to run Vite over src/.
+node_modules
+# pnpm can drop a content-addressable store here (126 MB+). The image installs
+# its own tree via `pnpm install`, so never ship the host's store.
+.pnpm-store
+dist
+.git
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.pytest_cache
+tsconfig.tsbuildinfo
+vite.config.d.ts
+vite.config.d.ts.map
+
+# Private runtime inputs at any depth; keep last so example exceptions cannot override.
+**/environments/
+**/.env
+**/.env.*
+**/*.env
+**/*.env.*
+**/secrets/
+**/*.pgpass
+**/*.pem
+**/*.key
