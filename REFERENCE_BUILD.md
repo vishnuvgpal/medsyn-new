@@ -45,6 +45,9 @@ Everything for it is in `src/demo/` and is loaded only when `VITE_MEDASK_DOCTORS
 - Each answer sits in a bordered block, as in production.
 - Signed-in screens are fetched ahead of time once the app is idle (`router/index.ts`), so the first click on a screen does not wait on the network.
 
+**Menu scroll (3 Dec, night)**
+- Both menu sections and the chat history scroll together in `.doctors-sidebar-scroll`, as in Claude. The logo stays at the top; usage and the profile stay at the bottom. The chat history no longer scrolls on its own.
+
 **Recent patients and the empty chat line (3 Dec, night)**
 - The Patients section lists the 5 most recently opened patients (3 on a phone) under a "Recent" label. It never grows or scrolls; every other patient is reached through "See all" or "Search patients". The state "More patients than the menu shows" has 12 patients to show the cap. "Most recently opened" needs the server to send the list in that order.
 - The empty evidence chat reads "Ask a clinical question" with the MedSyn mark before it. The empty patient chat ("Ask about this patient") has the same mark.

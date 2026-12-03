@@ -224,157 +224,164 @@ function handleSearchEvidence(): void {
       >{{ chatStore.sidebarSummary?.initials ?? 'PS' }}</span>
     </nav>
     <!--
-      Navigation only, in two sections that look the same on every screen.
-      Patients lists patients, never chats. Evidence lists evidence chats,
-      never a patient chat. The "new" rows are outlined, not filled: the one
-      filled button on a screen sits in the page itself. With the patient layer
-      switched off, the Patients section is left out and nothing else moves.
+      Both sections scroll together as one panel, as in Claude's menu, so a
+      long chat history is not squeezed into a small box. The logo stays at
+      the top and usage and the profile stay at the bottom.
     -->
-    <nav
-      v-if="MEDASK_DOCTORS_FLAGS.patientManagement"
-      class="doctors-sidebar-section doctors-sidebar-patients"
-      aria-label="Patients"
-    >
-      <div class="doctors-sidebar-section-head">
-        <!-- Folds the patient list only. Search and New patient always stay. -->
-        <button
-          type="button"
-          class="doctors-sidebar-section-toggle"
-          :aria-expanded="!uiStore.isPatientsSectionCollapsed"
-          @click="uiStore.toggleMenuSection('patients')"
-        >
-          <span class="doctors-sidebar-section-label">Patients</span>
-          <DoctorsIcon name="chevron-down" :size="12" class="doctors-sidebar-section-chevron" />
-        </button>
-        <button type="button" class="doctors-sidebar-see-all" @click="handleSeeAllPatients">See all</button>
-      </div>
-      <button type="button" class="doctors-sidebar-search" @click="handleSearchPatients">
-        <DoctorsIcon name="search" :size="14" />
-        <span>Search patients</span>
-      </button>
-      <button type="button" class="doctors-sidebar-quiet-row doctors-sidebar-new-patient" @click="handleNewPatient">
-        <span class="doctors-sidebar-quiet-plus"><DoctorsIcon name="plus" :size="12" /></span>
-        New patient
-      </button>
+    <div class="doctors-sidebar-scroll">
       <!--
-        Recent is a short, fixed slice: the 5 patients the doctor opened most
-        recently (3 on a phone). It never grows or scrolls. Every other patient
-        is reached through "See all" or "Search patients".
+        Navigation only, in two sections that look the same on every screen.
+        Patients lists patients, never chats. Evidence lists evidence chats,
+        never a patient chat. The "new" rows are outlined, not filled: the one
+        filled button on a screen sits in the page itself. With the patient layer
+        switched off, the Patients section is left out and nothing else moves.
       -->
-      <p
-        v-if="!uiStore.isPatientsSectionCollapsed && recentPatients.length > 0"
-        class="doctors-sidebar-list-label doctors-sidebar-recent-label"
+      <nav
+        v-if="MEDASK_DOCTORS_FLAGS.patientManagement"
+        class="doctors-sidebar-section doctors-sidebar-patients"
+        aria-label="Patients"
       >
-        Recent
-      </p>
-      <button
-        v-for="(patient, index) in uiStore.isPatientsSectionCollapsed ? [] : recentPatients"
-        :key="patient.id"
-        type="button"
-        class="doctors-sidebar-patient"
-        :class="{ 'is-active': patient.id === openPatientId, 'is-wide-only': index >= RECENT_PATIENTS_PHONE }"
-        :aria-current="patient.id === openPatientId ? 'true' : undefined"
-        @click="handleOpenPatient(patient.id)"
-      >
-        <span class="doctors-sidebar-patient-initials">{{ patient.initials }}</span>
-        <span class="doctors-sidebar-patient-copy">
-          <span class="doctors-sidebar-patient-name">{{ patient.name }}</span>
-          <span class="doctors-sidebar-patient-summary">{{ patient.oneLineSummary }}</span>
-        </span>
-      </button>
-    </nav>
-    <nav class="doctors-sidebar-section doctors-sidebar-evidence" aria-label="Evidence">
-      <div class="doctors-sidebar-section-head">
-        <!-- Folds the chat list only. Search and New evidence chat always stay. -->
+        <div class="doctors-sidebar-section-head">
+          <!-- Folds the patient list only. Search and New patient always stay. -->
+          <button
+            type="button"
+            class="doctors-sidebar-section-toggle"
+            :aria-expanded="!uiStore.isPatientsSectionCollapsed"
+            @click="uiStore.toggleMenuSection('patients')"
+          >
+            <span class="doctors-sidebar-section-label">Patients</span>
+            <DoctorsIcon name="chevron-down" :size="12" class="doctors-sidebar-section-chevron" />
+          </button>
+          <button type="button" class="doctors-sidebar-see-all" @click="handleSeeAllPatients">See all</button>
+        </div>
+        <button type="button" class="doctors-sidebar-search" @click="handleSearchPatients">
+          <DoctorsIcon name="search" :size="14" />
+          <span>Search patients</span>
+        </button>
+        <button type="button" class="doctors-sidebar-quiet-row doctors-sidebar-new-patient" @click="handleNewPatient">
+          <span class="doctors-sidebar-quiet-plus"><DoctorsIcon name="plus" :size="12" /></span>
+          New patient
+        </button>
+        <!--
+          Recent is a short, fixed slice: the 5 patients the doctor opened most
+          recently (3 on a phone). It never grows or scrolls. Every other patient
+          is reached through "See all" or "Search patients".
+        -->
+        <p
+          v-if="!uiStore.isPatientsSectionCollapsed && recentPatients.length > 0"
+          class="doctors-sidebar-list-label doctors-sidebar-recent-label"
+        >
+          Recent
+        </p>
+        <button
+          v-for="(patient, index) in uiStore.isPatientsSectionCollapsed ? [] : recentPatients"
+          :key="patient.id"
+          type="button"
+          class="doctors-sidebar-patient"
+          :class="{ 'is-active': patient.id === openPatientId, 'is-wide-only': index >= RECENT_PATIENTS_PHONE }"
+          :aria-current="patient.id === openPatientId ? 'true' : undefined"
+          @click="handleOpenPatient(patient.id)"
+        >
+          <span class="doctors-sidebar-patient-initials">{{ patient.initials }}</span>
+          <span class="doctors-sidebar-patient-copy">
+            <span class="doctors-sidebar-patient-name">{{ patient.name }}</span>
+            <span class="doctors-sidebar-patient-summary">{{ patient.oneLineSummary }}</span>
+          </span>
+        </button>
+      </nav>
+      <nav class="doctors-sidebar-section doctors-sidebar-evidence" aria-label="Evidence">
+        <div class="doctors-sidebar-section-head">
+          <!-- Folds the chat list only. Search and New evidence chat always stay. -->
+          <button
+            type="button"
+            class="doctors-sidebar-section-toggle"
+            :aria-expanded="!uiStore.isEvidenceSectionCollapsed"
+            @click="uiStore.toggleMenuSection('evidence')"
+          >
+            <span class="doctors-sidebar-section-label">Evidence</span>
+            <DoctorsIcon name="chevron-down" :size="12" class="doctors-sidebar-section-chevron" />
+          </button>
+        </div>
         <button
           type="button"
-          class="doctors-sidebar-section-toggle"
-          :aria-expanded="!uiStore.isEvidenceSectionCollapsed"
-          @click="uiStore.toggleMenuSection('evidence')"
+          class="doctors-sidebar-search doctors-sidebar-icon-action"
+          aria-label="Search evidence"
+          @click="handleSearchEvidence"
         >
-          <span class="doctors-sidebar-section-label">Evidence</span>
-          <DoctorsIcon name="chevron-down" :size="12" class="doctors-sidebar-section-chevron" />
+          <DoctorsIcon name="search" :size="14" />
+          <span>Search evidence</span>
         </button>
-      </div>
-      <button
-        type="button"
-        class="doctors-sidebar-search doctors-sidebar-icon-action"
-        aria-label="Search evidence"
-        @click="handleSearchEvidence"
-      >
-        <DoctorsIcon name="search" :size="14" />
-        <span>Search evidence</span>
-      </button>
-      <button type="button" class="doctors-sidebar-quiet-row doctors-sidebar-new-chat" @click="handleNewChat">
-        <span class="doctors-sidebar-quiet-plus"><DoctorsIcon name="plus" :size="12" /></span>
-        New evidence chat
-      </button>
-    </nav>
-    <!-- Keeps usage and the profile at the bottom while the chat list is folded. -->
-    <div v-if="uiStore.isEvidenceSectionCollapsed" class="doctors-sidebar-list-folded" />
-    <div
-      v-else
-      class="doctors-sidebar-list"
-      tabindex="0"
-      role="region"
-      aria-label="Conversation history"
-    >
-      <section
-        v-for="group in groups"
-        :key="group.id"
-        :aria-labelledby="`${historyHeadingId}-${group.id}`"
-        class="doctors-sidebar-history-group"
-      >
-        <h2
-          :id="`${historyHeadingId}-${group.id}`"
-          class="doctors-sidebar-list-label"
-        >
-          {{ group.label }}
-        </h2>
-        <DoctorsSidebarChatItem
-          v-for="row in group.rows"
-          :key="row.conversation.id"
-          :conversation="row.conversation"
-          :history-date="row.historyDate"
-          :active="row.conversation.id === props.activeConversationId"
-          :is-awaiting-answer="
-            chatStore.isConversationAwaitingAnswer({
-              conversationId: row.conversation.id,
-            })
-          "
-          @select="handleSelectConversation(row.conversation.id)"
-          @rename="
-            handleRenameConversation({
-              conversationId: row.conversation.id,
-              title: $event,
-            })
-          "
-          @delete="handleDeleteConversation(row.conversation)"
-        />
-      </section>
-
+        <button type="button" class="doctors-sidebar-quiet-row doctors-sidebar-new-chat" @click="handleNewChat">
+          <span class="doctors-sidebar-quiet-plus"><DoctorsIcon name="plus" :size="12" /></span>
+          New evidence chat
+        </button>
+      </nav>
+      <!-- Keeps usage and the profile at the bottom while the chat list is folded. -->
+      <div v-if="uiStore.isEvidenceSectionCollapsed" class="doctors-sidebar-list-folded" />
       <div
-        v-if="groups.length === 0 && isHistoryLoading"
-        class="doctors-sidebar-history-loading"
-        role="status"
-        aria-label="Loading your chats"
+        v-else
+        class="doctors-sidebar-list"
+        tabindex="0"
+        role="region"
+        aria-label="Conversation history"
       >
-        <span class="doctors-sidebar-skeleton is-label" />
-        <span
-          v-for="width in [92, 78, 86, 64, 80]"
-          :key="width"
-          class="doctors-sidebar-skeleton"
-          :style="{ width: `${width}%` }"
-        />
-      </div>
-      <div v-else-if="groups.length === 0" class="doctors-sidebar-history-empty">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        </svg>
-        <p class="doctors-sidebar-history-empty-title">No evidence chats yet</p>
-        <p class="doctors-sidebar-history-empty-copy">
-          Your questions and answers appear here, so you can come back to them.
-        </p>
+        <section
+          v-for="group in groups"
+          :key="group.id"
+          :aria-labelledby="`${historyHeadingId}-${group.id}`"
+          class="doctors-sidebar-history-group"
+        >
+          <h2
+            :id="`${historyHeadingId}-${group.id}`"
+            class="doctors-sidebar-list-label"
+          >
+            {{ group.label }}
+          </h2>
+          <DoctorsSidebarChatItem
+            v-for="row in group.rows"
+            :key="row.conversation.id"
+            :conversation="row.conversation"
+            :history-date="row.historyDate"
+            :active="row.conversation.id === props.activeConversationId"
+            :is-awaiting-answer="
+              chatStore.isConversationAwaitingAnswer({
+                conversationId: row.conversation.id,
+              })
+            "
+            @select="handleSelectConversation(row.conversation.id)"
+            @rename="
+              handleRenameConversation({
+                conversationId: row.conversation.id,
+                title: $event,
+              })
+            "
+            @delete="handleDeleteConversation(row.conversation)"
+          />
+        </section>
+
+        <div
+          v-if="groups.length === 0 && isHistoryLoading"
+          class="doctors-sidebar-history-loading"
+          role="status"
+          aria-label="Loading your chats"
+        >
+          <span class="doctors-sidebar-skeleton is-label" />
+          <span
+            v-for="width in [92, 78, 86, 64, 80]"
+            :key="width"
+            class="doctors-sidebar-skeleton"
+            :style="{ width: `${width}%` }"
+          />
+        </div>
+        <div v-else-if="groups.length === 0" class="doctors-sidebar-history-empty">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          <p class="doctors-sidebar-history-empty-title">No evidence chats yet</p>
+          <p class="doctors-sidebar-history-empty-copy">
+            Your questions and answers appear here, so you can come back to them.
+          </p>
+        </div>
       </div>
     </div>
     <DoctorsUsageCard :usage="usage" />
@@ -402,6 +409,7 @@ function handleSearchEvidence(): void {
    surface in light and dark. Include the short-height escape and account-menu scrollers. */
 .doctors-sidebar,
 .doctors-sidebar-list,
+.doctors-sidebar-scroll,
 :deep(.doctors-profile-menu) {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--text-quaternary) 32%, transparent) transparent;
@@ -437,6 +445,7 @@ function handleSearchEvidence(): void {
 @media (forced-colors: active) {
   .doctors-sidebar,
   .doctors-sidebar-list,
+  .doctors-sidebar-scroll,
   :deep(.doctors-profile-menu) {
     &,
     &:hover,
@@ -472,7 +481,7 @@ function handleSearchEvidence(): void {
     flex-shrink: 0;
   }
 
-  .doctors-sidebar-list {
+  .doctors-sidebar-scroll {
     flex: 1 1 0;
     min-height: 4rem;
     overflow-y: auto;
@@ -825,11 +834,18 @@ function handleSearchEvidence(): void {
   @include m.text-xs;
 }
 
-.doctors-sidebar-list {
+// The one scrolling area of the menu: both sections and the chat history.
+.doctors-sidebar-scroll {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-height: 0;
-  padding: 4px 12px 12px;
   overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.doctors-sidebar-list {
+  padding: 4px 12px 12px;
 }
 
 .doctors-sidebar-history-group {

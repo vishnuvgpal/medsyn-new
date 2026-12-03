@@ -33,7 +33,7 @@ const wrappers: VueWrapper[] = []
 describe('DoctorsSidebar scrollbar styling', (): void => {
   it('shares thin token-coloured scrollbars across sidebar-owned scrollers', (): void => {
     expect(sidebarSource).toMatch(
-      /\.doctors-sidebar,\s*\.doctors-sidebar-list,\s*:deep\(\.doctors-profile-menu\) \{[^}]*scrollbar-width: thin;[^}]*scrollbar-color: color-mix\(in srgb, var\(--text-quaternary\) 32%, transparent\) transparent;/s,
+      /\.doctors-sidebar,\s*\.doctors-sidebar-list,\s*\.doctors-sidebar-scroll,\s*:deep\(\.doctors-profile-menu\) \{[^}]*scrollbar-width: thin;[^}]*scrollbar-color: color-mix\(in srgb, var\(--text-quaternary\) 32%, transparent\) transparent;/s,
     )
     expect(sidebarSource).toContain('&::-webkit-scrollbar-track')
     expect(sidebarSource).toContain('&::-webkit-scrollbar-thumb')
