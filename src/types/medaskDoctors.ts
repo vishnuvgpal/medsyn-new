@@ -212,9 +212,18 @@ export interface DoctorBootstrapResponse {
   next_route: string
 }
 
+export interface DoctorsToastAction {
+  label: string
+  run: () => void | Promise<void>
+}
+
 export interface DoctorsToast {
   id: number
   message: string
+  /** 'error' marks something that did not work. Default 'success'. */
+  tone?: 'success' | 'error'
+  /** One button inside the toast, for example Retry. */
+  action?: DoctorsToastAction
 }
 
 export interface DoctorsConfirmDialogState {

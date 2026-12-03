@@ -101,6 +101,40 @@ describe('useMedaskDoctorsAuthStore', (): void => {
     expect(store.doctor?.email).toBe('priya@example.com')
     expect(store.isSignedIn).toBe(true)
   })
+  it('flags an expired session when a signed-in request is refused and cannot be renewed', async (): Promise<void> => {
+    recordAuthHttp()
+    const store: ReturnType<typeof useMedaskDoctorsAuthStore> =
+      useMedaskDoctorsAuthStore()
+    await store.login({ email: 'priya@example.com', password: 'pass-12345678' })
+    expect(store.isSessionExpired).toBe(false)
+
+    // From here the server refuses everything, including the renewal.
+    vi.stubGlobal('fetch', async (): Promise<Response> => new Response('{}', { status: 401 }))
+    await expect(medaskDoctorsApiClient.doctorsMe.usage()).rejects.toThrow('Session expired')
+    expect(store.isSessionExpired).toBe(true)
+
+    await store.signOut()
+    expect(store.isSessionExpired).toBe(false)
+    expect(store.isSignedIn).toBe(false)
+  })
+  it('tells "the server is down" apart from "signed out" when the page loads', async (): Promise<void> => {
+    vi.stubGlobal('fetch', async (): Promise<Response> => {
+      throw new TypeError('Failed to fetch')
+    })
+    const store: ReturnType<typeof useMedaskDoctorsAuthStore> =
+      useMedaskDoctorsAuthStore()
+    await store.hydrate()
+    expect(store.isServerUnavailable).toBe(true)
+    expect(store.isSignedIn).toBe(false)
+  })
+  it('treats a refused renewal on page load as plain signed out', async (): Promise<void> => {
+    vi.stubGlobal('fetch', async (): Promise<Response> => new Response('{}', { status: 401 }))
+    const store: ReturnType<typeof useMedaskDoctorsAuthStore> =
+      useMedaskDoctorsAuthStore()
+    await store.hydrate()
+    expect(store.isServerUnavailable).toBe(false)
+    expect(store.isSessionExpired).toBe(false)
+  })
   it('login() propagates the error when credentials are wrong — no silent fallback', async (): Promise<void> => {
     const requests: AuthRequest[] = recordAuthHttp({
       failingPath: '/auth/email-password/login',

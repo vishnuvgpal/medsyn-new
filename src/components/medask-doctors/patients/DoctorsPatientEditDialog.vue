@@ -2,6 +2,7 @@
 import { reactive, ref } from 'vue'
 
 import DoctorsPatientDialog from '@/components/medask-doctors/patients/DoctorsPatientDialog.vue'
+import DoctorsAlert from '@/components/medask-doctors/shared/DoctorsAlert.vue'
 import DoctorsFieldError from '@/components/medask-doctors/shared/DoctorsFieldError.vue'
 import DoctorsIcon from '@/components/medask-doctors/shared/DoctorsIcon.vue'
 import {
@@ -18,6 +19,8 @@ const SEX_OPTIONS: readonly DoctorsPatientSex[] = ['M', 'F', 'O']
 const props = defineProps<{
   patient: DoctorsPatient
   isSaving: boolean
+  /** Shown at the top of the form when the last save did not go through. */
+  errorMessage?: string
 }>()
 
 const emit = defineEmits<{
@@ -59,6 +62,7 @@ function handleSave(): void {
 <template>
   <DoctorsPatientDialog title="Edit patient" @close="emit('close')">
     <div class="doctors-patient-form">
+      <DoctorsAlert v-if="props.errorMessage" tone="error" :title="props.errorMessage" />
       <div>
         <label class="doctors-patient-field-label" for="edit-patient-name">Full name</label>
         <input

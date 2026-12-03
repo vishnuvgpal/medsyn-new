@@ -7,6 +7,7 @@ import type {
   DoctorsConfirmDialogState,
   DoctorsSearchResult,
   DoctorsToast,
+  DoctorsToastAction,
 } from '@/types/medaskDoctors'
 
 export const useMedaskDoctorsUiStore = defineStore('medaskDoctorsUi', () => {
@@ -80,17 +81,24 @@ export const useMedaskDoctorsUiStore = defineStore('medaskDoctorsUi', () => {
     }
   }
 
-  function showToast(params: { message: string }): void {
+  function showToast(params: {
+    message: string
+    tone?: DoctorsToast['tone']
+    action?: DoctorsToastAction
+  }): void {
     const toast: DoctorsToast = {
       id: nextToastId.value + 1,
       message: params.message,
+      ...(params.tone ? { tone: params.tone } : {}),
+      ...(params.action ? { action: params.action } : {}),
     }
     nextToastId.value = toast.id
     toastQueue.value = [...toastQueue.value, toast]
 
+    // A toast with a button stays longer, so there is time to press it.
     window.setTimeout((): void => {
       dismissToast({ id: toast.id })
-    }, 2200)
+    }, params.action ? 5000 : 2200)
   }
 
   function dismissToast(params: { id: number }): void {

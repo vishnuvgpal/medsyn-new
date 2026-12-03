@@ -110,6 +110,13 @@ function clearAccessToken(): void {
   _memoryAccessToken = null
 }
 
+// Called when a signed-in request is refused and the session cannot be renewed.
+const sessionExpiredListeners: Set<() => void> = new Set<() => void>()
+
+function notifySessionExpired(): void {
+  sessionExpiredListeners.forEach((listener: () => void): void => listener())
+}
+
 function buildAuthHeaders(): Record<string, string> {
   if (!_memoryAccessToken) {
     return {}
@@ -205,6 +212,7 @@ async function request<T>({ path, options = {}, retry = true }: RequestOptions):
       return request<T>({ path, options, retry: false })
     }
     clearAccessToken()
+    notifySessionExpired()
     throw new Error('Session expired. Please sign in again.')
   }
 
@@ -299,6 +307,14 @@ export const medaskDoctorsApiClient = {
 
   clearTokens(): void {
     clearAccessToken()
+  },
+
+  /** Be told when the session has ended and could not be renewed. Returns a function that stops listening. */
+  onSessionExpired(listener: () => void): () => void {
+    sessionExpiredListeners.add(listener)
+    return (): void => {
+      sessionExpiredListeners.delete(listener)
+    }
   },
 
   hasTokens(): boolean {

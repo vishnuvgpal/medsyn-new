@@ -1,5 +1,6 @@
 import type { Router } from 'vue-router'
 
+import { medaskDoctorsApiClient } from '@/api/medaskDoctorsApiClient'
 import { runDemoSteps } from '@/demo/demoAutopilot'
 import { installDemoBackend } from '@/demo/demoBackend'
 import { installDemoGoogle } from '@/demo/demoGoogle'
@@ -33,6 +34,12 @@ export function installDemo(router: Router): void {
         window.dispatchEvent(new Event('online'))
       }, 2600)
     }
+  }
+  if (scenario?.flags?.includes('session-expires')) {
+    // The next thing the app asks the server for is refused, as it would be after a long idle spell.
+    window.setTimeout((): void => {
+      void medaskDoctorsApiClient.doctorsMe.usage().catch((): void => undefined)
+    }, 3200)
   }
   const hasDemoParam: boolean = new URLSearchParams(window.location.search).has('demo')
   if (scenario?.steps && hasDemoParam) {

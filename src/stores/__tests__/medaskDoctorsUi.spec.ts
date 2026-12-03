@@ -19,6 +19,22 @@ describe('useMedaskDoctorsUiStore', (): void => {
     vi.restoreAllMocks()
   })
 
+  it('keeps a toast with a button on screen longer, and carries its tone', (): void => {
+    vi.useFakeTimers()
+    const store = useMedaskDoctorsUiStore()
+    const retry = vi.fn()
+
+    store.showToast({ message: 'Copied' })
+    store.showToast({ message: 'Could not delete', tone: 'error', action: { label: 'Retry', run: retry } })
+    expect(store.toastQueue[1]).toMatchObject({ tone: 'error', action: { label: 'Retry' } })
+
+    vi.advanceTimersByTime(2300)
+    expect(store.toastQueue.map((toast): string => toast.message)).toEqual(['Could not delete'])
+    vi.advanceTimersByTime(3000)
+    expect(store.toastQueue).toEqual([])
+    vi.useRealTimers()
+  })
+
   it('opens and closes the mobile sidebar', (): void => {
     const store = useMedaskDoctorsUiStore()
 

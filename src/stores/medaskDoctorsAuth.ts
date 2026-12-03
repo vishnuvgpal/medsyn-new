@@ -31,6 +31,13 @@ export const useMedaskDoctorsAuthStore = defineStore(
       ref<DoctorsUsageSnapshot | null>(null)
     const isHydrated: Ref<boolean> = ref<boolean>(false)
     const isLoading: Ref<boolean> = ref<boolean>(false)
+    /** The session ended while the doctor was working. The app shows "You have been signed out". */
+    const isSessionExpired: Ref<boolean> = ref<boolean>(false)
+    /** The server could not be reached when the page loaded, so the app could not tell who is signed in. */
+    const isServerUnavailable: Ref<boolean> = ref<boolean>(false)
+    medaskDoctorsApiClient.onSessionExpired((): void => {
+      if (session.value !== null) isSessionExpired.value = true
+    })
     const googleStep = ref<GoogleSignInStep | null>(null)
     let pendingGoogleCredential: string | null = null
     let googleAttempt: AbortController | null = null
@@ -93,7 +100,11 @@ export const useMedaskDoctorsAuthStore = defineStore(
           syncSessionFromTokens()
           openChatAccessWhenSignedIn()
         }
-      } catch {
+      } catch (error: unknown) {
+        // No answer at all, or a server error: this is not "signed out".
+        isServerUnavailable.value =
+          error instanceof TypeError ||
+          (error instanceof MedaskDoctorsApiError && error.status >= 500)
         medaskDoctorsApiClient.clearTokens()
         session.value = null
       } finally {
@@ -323,6 +334,7 @@ export const useMedaskDoctorsAuthStore = defineStore(
       starterPrompts.value = []
       usage.value = null
       passwordResetEmail.value = null
+      isSessionExpired.value = false
       isHydrated.value = false
     }
 
@@ -346,6 +358,8 @@ export const useMedaskDoctorsAuthStore = defineStore(
       usage,
       isHydrated,
       isLoading,
+      isSessionExpired,
+      isServerUnavailable,
       passwordResetEmail,
       isSignedIn,
       profileCompleted,

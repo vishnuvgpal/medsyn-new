@@ -8,7 +8,7 @@ import { useConversationDocumentUploads } from '@/composables/useConversationDoc
 import type { RejectedConversationDocumentFile } from '@/composables/useConversationDocumentUploads'
 import { useOnlineStatus } from '@/composables/useOnlineStatus'
 import { MEDASK_DOCTORS_FLAGS } from '@/lib/medaskDoctorsFlags'
-import { TERMS_AND_CONDITIONS_PATH } from '@/lib/medaskDoctorsLegal'
+import { CLINICAL_DISCLAIMER_PATH } from '@/lib/medaskDoctorsLegal'
 import { useMedaskDoctorsChatStore } from '@/stores/medaskDoctorsChat'
 import type {
   AskQuestionResult,
@@ -596,7 +596,7 @@ onBeforeUnmount((): void => {
     <p class="doctors-composer-disclaimer">
       Answers are AI-generated for licensed professionals only. Always verify
       before clinical use.
-      <RouterLink :to="TERMS_AND_CONDITIONS_PATH" target="_blank" rel="noopener">Full disclaimer</RouterLink>.
+      <RouterLink :to="CLINICAL_DISCLAIMER_PATH" target="_blank" rel="noopener">Full disclaimer</RouterLink>.
     </p>
   </div>
 </template>

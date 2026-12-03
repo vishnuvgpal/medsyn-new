@@ -86,6 +86,25 @@ function reload(): void {
     <main class="doctors-page-message-main">
       <div class="doctors-page-message-card">
         <p v-if="copy.code" class="doctors-page-message-code">{{ copy.code }} error</p>
+        <div
+          v-else
+          class="doctors-page-message-icon"
+          :class="{ 'is-error': props.kind === 'generic' || props.kind === 'server' }"
+        >
+          <svg v-if="props.kind === 'server'" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="7" rx="2" />
+            <rect x="3" y="13" width="18" height="7" rx="2" />
+            <path d="M7 7.5h.01M7 16.5h.01" />
+          </svg>
+          <svg v-else-if="props.kind === 'generic'" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 8v4M12 16h.01" />
+          </svg>
+          <svg v-else width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            <path d="M9.5 8.5l5 5M14.5 8.5l-5 5" />
+          </svg>
+        </div>
         <h1 class="doctors-page-message-title">{{ copy.title }}</h1>
         <p class="doctors-page-message-body">{{ copy.body }}</p>
         <div class="doctors-page-message-actions">
@@ -105,6 +124,23 @@ function reload(): void {
 
 <style scoped lang="scss">
 @use '@/assets/css/doctors-mixins' as m;
+
+.doctors-page-message-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 20px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-tertiary);
+  color: var(--text-tertiary);
+
+  &.is-error {
+    background-color: var(--bg-error-primary);
+    color: var(--fg-error-primary);
+  }
+}
 
 .doctors-page-message {
   display: flex;

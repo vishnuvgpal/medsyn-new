@@ -10,7 +10,7 @@ import DoctorsIcon from '@/components/medask-doctors/shared/DoctorsIcon.vue'
 import DoctorsSpinner from '@/components/medask-doctors/shared/DoctorsSpinner.vue'
 import { applyDoctorsAppearance, readDoctorsAppearance } from '@/lib/medaskDoctorsAppearance'
 import type { DoctorsAppearance } from '@/lib/medaskDoctorsAppearance'
-import { PRIVACY_POLICY_PATH, TERMS_AND_CONDITIONS_PATH } from '@/lib/medaskDoctorsLegal'
+import { CLINICAL_DISCLAIMER_PATH, PRIVACY_POLICY_PATH, TERMS_AND_CONDITIONS_PATH } from '@/lib/medaskDoctorsLegal'
 import {
   DOCTOR_COUNTRIES,
   DOCTOR_PRACTICE_SETTINGS,
@@ -398,6 +398,10 @@ async function handleSave(): Promise<void> {
                 <p>Policies and support for MedSyn.</p>
               </div>
               <div class="doctors-settings-links">
+                <RouterLink class="doctors-settings-link" :to="CLINICAL_DISCLAIMER_PATH" target="_blank" rel="noopener">
+                  <span>Clinical disclaimer</span>
+                  <DoctorsIcon name="arrow-right" :size="14" />
+                </RouterLink>
                 <RouterLink class="doctors-settings-link" :to="TERMS_AND_CONDITIONS_PATH" target="_blank" rel="noopener">
                   <span>Terms of use</span>
                   <DoctorsIcon name="arrow-right" :size="14" />

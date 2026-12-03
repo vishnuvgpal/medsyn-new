@@ -57,7 +57,16 @@ export async function runDemoSteps(steps: DemoStep[]): Promise<void> {
       element?.dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true }))
     } else if ('scrollTo' in step) {
       const element: Element | null = await waitFor(step.scrollTo)
-      if (element) element.scrollTop = step.top
+      if (element) {
+        element.scrollTop =
+          step.fraction !== undefined
+            ? (element.scrollHeight - element.clientHeight) * step.fraction
+            : (step.top ?? 0)
+      }
+    } else if ('key' in step) {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: step.key, ctrlKey: step.ctrl === true, bubbles: true, cancelable: true }),
+      )
     } else if ('click' in step) {
       const element: Element | null = await waitFor(step.click)
       if (element) (element as HTMLElement).click()

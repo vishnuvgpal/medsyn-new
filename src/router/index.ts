@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 
 import { MEDASK_DOCTORS_FLAGS } from '@/lib/medaskDoctorsFlags'
-import { PRIVACY_POLICY_PATH, TERMS_AND_CONDITIONS_PATH } from '@/lib/medaskDoctorsLegal'
+import { CLINICAL_DISCLAIMER_PATH, PRIVACY_POLICY_PATH, TERMS_AND_CONDITIONS_PATH } from '@/lib/medaskDoctorsLegal'
 
 function doctorsRouteMeta(meta: Record<string, boolean>): Record<string, boolean> {
   return {
@@ -50,6 +50,11 @@ export function createDoctorsRoutes(): RouteRecordRaw[] {
       path: PRIVACY_POLICY_PATH.slice(1),
       name: 'doctors-privacy-policy',
       component: () => import('@/views/medask-doctors/DoctorPrivacyView.vue'),
+    },
+    {
+      path: CLINICAL_DISCLAIMER_PATH.slice(1),
+      name: 'doctors-clinical-disclaimer',
+      component: () => import('@/views/medask-doctors/DoctorDisclaimerView.vue'),
     },
     {
       path: 'profile',

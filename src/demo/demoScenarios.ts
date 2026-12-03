@@ -175,6 +175,15 @@ const CHAT_MORE: DemoScenario[] = [
   { id: 'c1-offline', screenId: 'C1', screen: 'New chat', label: 'Offline', path: '/chat', session: 'active', flags: ['offline'] },
   { id: 'c2-jump', screenId: 'C2', screen: 'Conversation', label: 'Scrolled up, jump to latest', path: '/chat/chat-1', session: 'active', steps: [{ wait: 600 }, { scrollTo: '.doctors-chat-active-body', top: 0 }] },
 
+  { id: 'c2-followup', screenId: 'C2', screen: 'Conversation', label: 'Follow-up turn', path: '/chat/chat-1', session: 'active', steps: [{ wait: 600 }, { scrollTo: '.doctors-chat-active-body', fraction: 1 }] },
+  { id: 'c2-mobile-1', screenId: 'C2', screen: 'Conversation', label: 'Mobile: scrolled to the answer and key points', path: '/chat/chat-2', session: 'active', steps: [{ wait: 600 }, { scrollTo: '.doctors-chat-active-body', fraction: 0.2 }], note: 'Open at phone width.' },
+  { id: 'c2-mobile-2', screenId: 'C2', screen: 'Conversation', label: 'Mobile: scrolled to the key points and table', path: '/chat/chat-2', session: 'active', steps: [{ wait: 600 }, { scrollTo: '.doctors-chat-active-body', fraction: 0.5 }], note: 'Open at phone width.' },
+  { id: 'c2-mobile-3', screenId: 'C2', screen: 'Conversation', label: 'Mobile: scrolled to the table and cautions', path: '/chat/chat-2', session: 'active', steps: [{ wait: 600 }, { scrollTo: '.doctors-chat-active-body', fraction: 0.8 }], note: 'Open at phone width.' },
+  { id: 'c2-mobile-4', screenId: 'C2', screen: 'Conversation', label: 'Mobile: scrolled to the end, sources and follow-ups', path: '/chat/chat-2', session: 'active', steps: [{ wait: 600 }, { scrollTo: '.doctors-chat-active-body', fraction: 1 }], note: 'Open at phone width.' },
+
+  // C14 Disclaimer
+  { id: 'c14-disclaimer', screenId: 'C14', screen: 'Disclaimer', label: 'Full text', path: '/disclaimer', session: 'active', note: 'Draft wording from the design. Needs the approved legal text.' },
+
   // C3 Conversation files panel
   { id: 'c3-docs', screenId: 'C3', screen: 'Conversation files panel', label: 'Documents', path: '/chat/chat-2', session: 'active', flags: ['attached'], steps: [OPEN_FILES] },
   { id: 'c3-uploading', screenId: 'C3', screen: 'Conversation files panel', label: 'Uploading and failed', path: '/chat/chat-2', session: 'active', flags: ['attached', 'upload-fail-1', 'upload-stall-2'], steps: [OPEN_FILES, { attach: '.doctors-dropzone-input', files: [{ name: 'Clinic_notes.txt', size: 14_000 }] }, { wait: 1600 }, { attach: '.doctors-dropzone-input', files: [PDF] }] },
@@ -228,8 +237,20 @@ const SETTINGS_AND_SHELL: DemoScenario[] = [
   { id: 's4-chat', screenId: 'S4', screen: 'Error pages', label: 'Conversation not found', path: '/chat/does-not-exist', session: 'active', answers: { 'GET /conversations/does-not-exist': { status: 404, code: 'conversation_not_found', message: 'Conversation not found' } } },
   { id: 's4-generic', screenId: 'S4', screen: 'Error pages', label: 'Something went wrong (conversation could not load)', path: '/chat/chat-1', session: 'active', answers: { 'GET /conversations/chat-1': { status: 500, code: 'server_error', message: 'Server error' } } },
 
+  { id: 's4-server', screenId: 'S4', screen: 'Error pages', label: 'Server unavailable', path: '/chat', session: 'active', answers: { 'GET /onboarding/bootstrap': { status: 503, code: 'service_unavailable', message: 'Service unavailable' } } },
+  { id: 's4-patient', screenId: 'S4', screen: 'Error pages', label: 'Patient not found', path: '/patients/nobody', session: 'active' },
+
+  // S5 Session expired
+  { id: 's5-expired', screenId: 'S5', screen: 'Session expired', label: 'Signed out dialog', path: '/chat/chat-1', session: 'active', flags: ['session-expires'] },
+
+  // S8 Confirm dialog
+  { id: 's8-logout', screenId: 'S8', screen: 'Confirm dialog', label: 'Normal (log out)', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-profile-trigger' }, { click: 'button.doctors-profile-menu-item:last-of-type' }] },
+  { id: 's8-delete-report', screenId: 'S8', screen: 'Confirm dialog', label: 'Destructive (delete a report)', path: '/patients/ravi-kumar', session: 'active', steps: [{ click: '#patient-tab-reports' }, { click: '.doctors-report-row-delete' }] },
+  { id: 's8-reload', screenId: 'S8', screen: 'Confirm dialog', label: 'Reload while an answer is being written', path: '/chat/chat-1', session: 'active', flags: ['question-only', 'stream-waiting'], steps: [...ask(QUESTION_1), { wait: 700 }, { key: 'r', ctrl: true }] },
+
   // S7 Toast
   { id: 's7-success', screenId: 'S7', screen: 'Toast', label: 'Success', path: '/chat/chat-1', session: 'active', steps: [{ wait: 400 }, { click: '.doctors-message-copy' }] },
+  { id: 's7-error', screenId: 'S7', screen: 'Toast', label: 'Error, with Retry', path: '/patients/ravi-kumar', session: 'active', answers: { 'DELETE /patients/ravi-kumar/reports/r1': { status: 500, code: 'server_error', message: 'Server error' } }, steps: [{ click: '#patient-tab-reports' }, { click: '.doctors-report-row-delete' }, { wait: 300 }, { click: '.doctors-confirm-accept' }] },
 ]
 
 // ── Patients ───────────────────────────────────────────────────────────

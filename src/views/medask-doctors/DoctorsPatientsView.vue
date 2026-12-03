@@ -179,6 +179,11 @@ async function openSearch(): Promise<void> {
   padding: 0;
 }
 
+// This header carries a second line, so it gets a little more room.
+.doctors-page-header {
+  padding-block: 16px;
+}
+
 .doctors-patients-wrap {
   max-width: 1120px;
   margin: 0 auto;

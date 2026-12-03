@@ -56,6 +56,11 @@ const viewingReport = ref<DoctorsPatientReport | null>(null)
 const refusedFileName = ref<string>('')
 const reportInput = ref<HTMLInputElement | null>(null)
 const isStartingChat = ref<boolean>(false)
+/** Why the open form's last save did not go through. Cleared when a form opens or saves. */
+const saveError = ref<string>('')
+watch([isEditOpen, isAddVisitOpen, editingVisit], (): void => {
+  saveError.value = ''
+})
 
 const tabCounts = computed<Record<PatientTab, number>>((): Record<PatientTab, number> => ({
   reports: patient.value?.reports.length ?? 0,
@@ -152,7 +157,7 @@ function confirmDeleteReport(report: DoctorsPatientReport): void {
         await patientsStore.removeReport({ patientId: props.patient_id, reportId: report.id })
         uiStore.showToast({ message: 'Report deleted' })
       } catch {
-        uiStore.showToast({ message: 'The report could not be deleted. Try again.' })
+        uiStore.showToast({ message: 'The report could not be deleted. Try again.', tone: 'error', action: { label: 'Retry', run: (): void => confirmDeleteReport(report) } })
       }
     },
   })
@@ -161,13 +166,14 @@ function confirmDeleteReport(report: DoctorsPatientReport): void {
 // ── Visit notes ──────────────────────────────────────────────────────
 async function saveVisit(form: DoctorsPatientVisitForm): Promise<void> {
   const editing: DoctorsPatientVisit | null = editingVisit.value
+  saveError.value = ''
   try {
     await patientsStore.saveVisit({ patientId: props.patient_id, visitId: editing?.id, form })
     isAddVisitOpen.value = false
     editingVisit.value = null
     uiStore.showToast({ message: editing ? 'Visit note updated' : 'Visit note added' })
   } catch {
-    uiStore.showToast({ message: 'The visit note could not be saved. Try again.' })
+    saveError.value = 'The visit note could not be saved. Check your connection and try again.'
   }
 }
 
@@ -184,7 +190,7 @@ function confirmDeleteVisit(visit: DoctorsPatientVisit): void {
         await patientsStore.removeVisit({ patientId: props.patient_id, visitId: visit.id })
         uiStore.showToast({ message: 'Visit note deleted' })
       } catch {
-        uiStore.showToast({ message: 'The visit note could not be deleted. Try again.' })
+        uiStore.showToast({ message: 'The visit note could not be deleted. Try again.', tone: 'error', action: { label: 'Retry', run: (): void => confirmDeleteVisit(visit) } })
       }
     },
   })
@@ -200,7 +206,7 @@ async function startChat(): Promise<void> {
     const conversationId: string = await patientsStore.createChat({ patientId: props.patient_id })
     await router.push(`/patients/${props.patient_id}/chat/${conversationId}`)
   } catch {
-    uiStore.showToast({ message: 'A new chat could not be started. Try again.' })
+    uiStore.showToast({ message: 'A new chat could not be started. Try again.', tone: 'error' })
   } finally {
     isStartingChat.value = false
   }
@@ -218,7 +224,7 @@ function confirmDeleteChat(chat: DoctorsPatientChat): void {
         await patientsStore.removeChat({ patientId: props.patient_id, chatId: chat.id })
         uiStore.showToast({ message: 'Chat deleted' })
       } catch {
-        uiStore.showToast({ message: 'The chat could not be deleted. Try again.' })
+        uiStore.showToast({ message: 'The chat could not be deleted. Try again.', tone: 'error', action: { label: 'Retry', run: (): void => confirmDeleteChat(chat) } })
       }
     },
   })
@@ -226,12 +232,13 @@ function confirmDeleteChat(chat: DoctorsPatientChat): void {
 
 // ── The patient ──────────────────────────────────────────────────────
 async function savePatient(form: DoctorsPatientForm): Promise<void> {
+  saveError.value = ''
   try {
     await patientsStore.updatePatient({ patientId: props.patient_id, form })
     isEditOpen.value = false
     uiStore.showToast({ message: 'Patient details updated' })
   } catch {
-    uiStore.showToast({ message: 'The changes could not be saved. Try again.' })
+    saveError.value = 'Could not save your changes. Check your connection and try again.'
   }
 }
 
@@ -249,7 +256,7 @@ function confirmDeletePatient(): void {
         uiStore.showToast({ message: 'Patient deleted' })
         await router.push('/patients')
       } catch {
-        uiStore.showToast({ message: 'The patient could not be deleted. Try again.' })
+        uiStore.showToast({ message: 'The patient could not be deleted. Try again.', tone: 'error' })
       }
     },
   })
@@ -549,6 +556,7 @@ function confirmDeletePatient(): void {
       v-if="isEditOpen && patient"
       :patient="patient"
       :is-saving="isSaving"
+      :error-message="saveError"
       @close="isEditOpen = false"
       @save="savePatient"
       @delete="confirmDeletePatient"
@@ -556,6 +564,7 @@ function confirmDeletePatient(): void {
     <DoctorsPatientVisitDialog
       v-if="isAddVisitOpen"
       :is-saving="isSaving"
+      :error-message="saveError"
       @close="isAddVisitOpen = false"
       @save="saveVisit"
     />
@@ -564,6 +573,7 @@ function confirmDeletePatient(): void {
       :key="editingVisit.id"
       :visit="editingVisit"
       :is-saving="isSaving"
+      :error-message="saveError"
       @close="editingVisit = null"
       @save="saveVisit"
       @delete="confirmDeleteVisit(editingVisit)"

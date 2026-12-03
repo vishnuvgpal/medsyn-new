@@ -9,6 +9,7 @@ import type { DemoAnswer, DemoSession } from '@/demo/demoTypes'
 import type { DoctorIdentity } from '@/types/medaskDoctors'
 
 const API_ROOT: string = '/md/api/v1'
+const SESSION_LIFE_MS: number = 2800
 const TOKENS = { access_token: 'demo-access-token', refresh_token: 'demo-refresh-token' }
 
 type Handler = (request: { body: Record<string, unknown>; url: URL }) => unknown
@@ -180,6 +181,14 @@ async function answer(method: string, url: URL, init: RequestInit | undefined): 
 
   if (override === 'offline') {
     throw new TypeError('Failed to fetch')
+  }
+  // 'session-expires': a few seconds after the page opens, the server stops accepting the session.
+  if (
+    activeScenario()?.flags?.includes('session-expires') &&
+    performance.now() > SESSION_LIFE_MS &&
+    path !== '/auth/logout'
+  ) {
+    return refusal(401, 'unauthorized', 'Not signed in')
   }
 
   const streamMatch: RegExpMatchArray | null = path.match(/^\/conversations\/([^/]+)\/chat\/stream$/)

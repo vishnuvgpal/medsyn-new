@@ -22,8 +22,10 @@ export type DemoStep =
   | { attach: string; files: Array<{ name: string; size: number }> }
   /** Hold a file over a drop area. */
   | { dragOver: string }
-  /** Scroll an area to a position, in pixels from its top. */
-  | { scrollTo: string; top: number }
+  /** Scroll an area to a position: pixels from its top, or a share of its full height (0 to 1). */
+  | { scrollTo: string; top?: number; fraction?: number }
+  /** Press a key on the page, for example Ctrl+R. */
+  | { key: string; ctrl?: boolean }
 
 export interface DemoScenario {
   /** Used in the address: ?demo=<id> */

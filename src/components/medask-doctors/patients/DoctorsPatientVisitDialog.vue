@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue'
 
+import DoctorsAlert from '@/components/medask-doctors/shared/DoctorsAlert.vue'
 import DoctorsPatientDialog from '@/components/medask-doctors/patients/DoctorsPatientDialog.vue'
 import { todayForDateInput } from '@/lib/doctorsPatientForm'
 import type { DoctorsPatientVisit, DoctorsPatientVisitForm } from '@/types/medaskDoctorsPatients'
@@ -10,6 +11,8 @@ const props = defineProps<{
   /** When set, the form edits this note instead of adding one. */
   visit?: DoctorsPatientVisit | null
   isSaving: boolean
+  /** Shown at the top of the form when the last save did not go through. */
+  errorMessage?: string
 }>()
 
 const emit = defineEmits<{
@@ -38,6 +41,7 @@ function handleSave(): void {
 <template>
   <DoctorsPatientDialog :title="isEditing ? 'Edit visit note' : 'Add visit note'" @close="emit('close')">
     <div class="doctors-patient-form">
+      <DoctorsAlert v-if="props.errorMessage" tone="error" :title="props.errorMessage" />
       <div>
         <label class="doctors-patient-field-label" for="visit-date">Date</label>
         <input id="visit-date" v-model="form.date" class="doctors-patient-field-input" type="date" />
