@@ -119,6 +119,9 @@ const SIGN_IN_AND_ONBOARDING: DemoScenario[] = [
 
 const QUESTION_1: string =
   'A 58-year-old with type 2 diabetes and CKD (eGFR 38, urine ACR 420 mg/g) is on metformin 1 g twice daily and a maximum-dose ARB. What should change, according to KDIGO?'
+const SUMMARY_CALL: string = 'POST /conversations/chat-1/summaries'
+const SUMMARY_NOTE: string =
+  'The server calls for summaries are a working assumption. The summary work on the server sits on its own branch and has not been matched yet.'
 const QUESTION_2: string = 'Summarise the latest ESC guidelines for atrial fibrillation management'
 
 function ask(question: string): DemoStep[] {
@@ -146,6 +149,14 @@ const CHAT: DemoScenario[] = [
   { id: 'c2-table', screenId: 'C2', screen: 'Conversation', label: 'Answer with a table', path: '/chat/chat-7', session: 'active' },
   { id: 'c2-diagram', screenId: 'C2', screen: 'Conversation', label: 'Answer with a diagram', path: '/chat/chat-8', session: 'active' },
   { id: 'c2-non-medical', screenId: 'C2', screen: 'Conversation', label: 'Non-medical question', path: '/chat/chat-9', session: 'active' },
+
+  // C15 Summarise this chat (behind the "summarise" switch; on in the sample build)
+  { id: 'c15-formats', screenId: 'C15', screen: 'Summarise this chat', label: 'Pick a format', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }], note: SUMMARY_NOTE },
+  { id: 'c15-writing', screenId: 'C15', screen: 'Summarise this chat', label: 'Being written', path: '/chat/chat-1', session: 'active', answers: { [SUMMARY_CALL]: 'slow' }, steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }, { click: '.doctors-summarise-option' }] },
+  { id: 'c15-note', screenId: 'C15', screen: 'Summarise this chat', label: 'Note', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }, { click: '.doctors-summarise-option' }] },
+  { id: 'c15-blog', screenId: 'C15', screen: 'Summarise this chat', label: 'Blog post', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }, { click: '.doctors-summarise-option:nth-child(2)' }] },
+  { id: 'c15-slides', screenId: 'C15', screen: 'Summarise this chat', label: 'Slides ready', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }, { click: '.doctors-summarise-option:nth-child(3)' }] },
+  { id: 'c15-failed', screenId: 'C15', screen: 'Summarise this chat', label: 'Could not be written', path: '/chat/chat-1', session: 'active', flags: ['summary-failed'], steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }, { click: '.doctors-summarise-option' }] },
 
   // C9 Menu (history and usage)
   { id: 'c9-filled', screenId: 'C9', screen: 'Menu (history and usage)', label: 'History filled', path: '/chat/chat-1', session: 'active' },
@@ -329,6 +340,9 @@ const PATIENTS: DemoScenario[] = [
   // P16 Patient context
   { id: 'p16-context', screenId: 'P16', screen: 'Patient context', label: 'Default', path: RAVI_CHAT, session: 'active', steps: [{ click: '.doctors-patient-strip-view' }] },
   { id: 'p16-empty', screenId: 'P16', screen: 'Patient context', label: 'Empty patient', path: RAVI_CHAT, session: 'active', flags: ['patient-bare'], steps: [{ click: '.doctors-patient-strip-view' }] },
+
+  { id: 'p16-note', screenId: 'P16', screen: 'Patient context', label: 'Visit note opened over the chat', path: RAVI_CHAT, session: 'active', steps: [{ click: '.doctors-patient-strip-view' }, { click: '.doctors-patient-context-visit .doctors-patient-context-link' }] },
+  { id: 'p16-report', screenId: 'P16', screen: 'Patient context', label: 'Report opened over the chat', path: RAVI_CHAT, session: 'active', steps: [{ click: '.doctors-patient-strip-view' }, { click: '.doctors-patient-context-reports button' }] },
 
   // P17 to P19 Patient chat states
   { id: 'p17-empty', screenId: 'P17', screen: 'Patient chat empty', label: 'New chat', path: `${RAVI}/chat/pchat-ravi-kumar-new`, session: 'active' },

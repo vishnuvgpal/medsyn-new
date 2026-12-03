@@ -674,3 +674,20 @@ export type GoogleSignInStep =
   | { readonly kind: 'password'; readonly email: string }
   | { readonly kind: 'link_confirm'; readonly email: string }
   | { readonly kind: 'link_password'; readonly email: string }
+
+/**
+ * Summarise a chat. The server side is still to be agreed, so these shapes are
+ * the screen's working assumption, not a contract.
+ */
+export type DoctorsSummaryFormat = 'note' | 'blog' | 'ppt'
+export type DoctorsSummaryLanguage = 'en' | 'hi' | 'de' | 'fr' | 'es' | 'it'
+
+export interface DoctorsSummary {
+  id: string
+  format: DoctorsSummaryFormat
+  language: DoctorsSummaryLanguage
+  /** Markdown of the note or the blog post. Slides have no text to show, only a file. */
+  content_md: string | null
+  word_count: number | null
+  slide_count: number | null
+}

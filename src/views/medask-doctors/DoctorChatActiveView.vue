@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 
 import DoctorsChatTopBar from '@/components/medask-doctors/chat/DoctorsChatTopBar.vue'
 import DoctorsComposer from '@/components/medask-doctors/chat/DoctorsComposer.vue'
@@ -8,10 +7,13 @@ import DoctorsDocumentsPanel from '@/components/medask-doctors/chat/DoctorsDocum
 import DoctorsMessageList from '@/components/medask-doctors/chat/DoctorsMessageList.vue'
 import DoctorsMobileTopBar from '@/components/medask-doctors/chat/DoctorsMobileTopBar.vue'
 import DoctorsStreamingIndicator from '@/components/medask-doctors/chat/DoctorsStreamingIndicator.vue'
+import DoctorsSummariseDialog from '@/components/medask-doctors/chat/DoctorsSummariseDialog.vue'
 import DoctorsSidebarShell from '@/components/medask-doctors/layout/DoctorsSidebarShell.vue'
 import DoctorsFullPageMessage from '@/components/medask-doctors/shared/DoctorsFullPageMessage.vue'
 import { MedaskDoctorsApiError } from '@/api/medaskDoctorsApiClient'
 import { useClipboard } from '@/composables/useClipboard'
+import { MEDASK_DOCTORS_FLAGS } from '@/lib/medaskDoctorsFlags'
+import { printAsPdf } from '@/lib/printAsPdf'
 import type { ChatAccessTicket } from '@/stores/medaskDoctorsChat'
 import { useMedaskDoctorsAuthStore } from '@/stores/medaskDoctorsAuth'
 import { useMedaskDoctorsChatStore } from '@/stores/medaskDoctorsChat'
@@ -31,7 +33,6 @@ const props = defineProps<{
 const authStore = useMedaskDoctorsAuthStore()
 const chatStore = useMedaskDoctorsChatStore()
 const uiStore = useMedaskDoctorsUiStore()
-const router = useRouter()
 const { copyText } = useClipboard()
 const deployEnv: string = import.meta.env.VITE_DEPLOY_ENV ?? 'local'
 
@@ -193,6 +194,18 @@ function onRetry(payload: DoctorsQuestionPayload): void {
 }
 
 /** Copy the doctor's latest question, so it can be reused or shared. */
+// Summarise and "PDF" need a finished answer to work from.
+const hasFinishedAnswer = computed<boolean>((): boolean =>
+  chatStore.messages.some(
+    (message): boolean => message.role === 'assistant' && message.content.trim() !== '',
+  ) && !chatStore.isActiveConversationAwaitingAnswer,
+)
+const isSummariseOpen = ref<boolean>(false)
+
+function savePdf(): void {
+  printAsPdf({ part: 'chat', title: chatStore.activeConversationTitle ?? 'Conversation' })
+}
+
 async function copyQuestion(): Promise<void> {
   const latestQuestion: ReadonlyDoctorsMessage | undefined = [...chatStore.messages]
     .reverse()
@@ -252,12 +265,13 @@ async function copyResponse(payload: { text: string }): Promise<void> {
         <div class="doctors-chat-column">
           <DoctorsChatTopBar
             :title="chatStore.activeConversationTitle ?? 'Conversation'"
-            back-to="/chat"
-            :show-summarise="false"
+            :show-summarise="MEDASK_DOCTORS_FLAGS.summarise && hasFinishedAnswer"
+            :show-save-pdf="hasFinishedAnswer"
             :document-count="documentCount"
             :is-documents-panel-open="chatStore.isDocumentsPanelOpen"
             :hide-actions="loadFailure !== null"
-            @back="router.push('/chat')"
+            @summarise="isSummariseOpen = true"
+            @save-pdf="savePdf"
             @copy="copyQuestion"
             @toggle-documents="onToggleDocuments"
           />
@@ -326,6 +340,11 @@ async function copyResponse(payload: { text: string }): Promise<void> {
         />
       </div>
     </div>
+    <DoctorsSummariseDialog
+      v-if="isSummariseOpen"
+      :conversation-id="props.conversation_id"
+      @close="isSummariseOpen = false"
+    />
   </DoctorsSidebarShell>
 </template>
 

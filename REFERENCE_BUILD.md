@@ -12,10 +12,10 @@ Use pnpm (11.9.0). npm install fails on this project.
 |---|---|
 | Install | `pnpm install --frozen-lockfile` |
 | See every state on sample data, no server needed | `pnpm demo`, then open `/mda/states` |
-| Tests | `pnpm test` (62 files, 678 tests) |
+| Tests | `pnpm test` (64 files, 691 tests) |
 | Type check and production build | `pnpm build` |
 
-`/mda/states` lists 166 states with a link to each. Add `&theme=dark` to any link for dark mode.
+`/mda/states` lists 174 states with a link to each. Add `&theme=dark` to any link for dark mode.
 
 ## How sample data works
 
@@ -44,6 +44,14 @@ Everything for it is in `src/demo/` and is loaded only when `VITE_MEDASK_DOCTORS
 - With `patientManagement` off, the Patients section is left out and nothing else moves.
 - Each answer sits in a bordered block, as in production.
 - Signed-in screens are fetched ahead of time once the app is idle (`router/index.ts`), so the first click on a screen does not wait on the network.
+
+**Chat top bars, Summarise and PDF (3 Dec, evening)**
+- Summarise is back on the chat top bar (evidence and patient chats), behind the existing `summarise` switch, which is on in the sample build only. `chat/DoctorsSummariseDialog.vue` covers: pick a format, being written, note, blog post, slides, translation warning, could not be written. The server calls (`summaries.create`, `summaries.getSlides` in the API client) are a working assumption and have not been matched to the summary work on the server. The design's "uses about N% of today's budget" lines are left out until the limits work says what a summary costs.
+- "PDF" on the chat top bar saves the conversation through the browser's print dialog (`lib/printAsPdf.ts` and the print rules at the end of `main.scss`). No server call. It prints in the light theme, without buttons or follow-up links. The same route saves a note or blog summary.
+- No back arrow in the chat top bars: the menu is always there, and in a patient chat the name chip opens the record. A patient chat's top bar has "New chat", which starts another chat about the same patient.
+- Patient context panel: "View note" and a report open over the chat (`patients/DoctorsPatientNoteDialog.vue`, the existing report viewer). The doctor is not taken to the patient's record. "Edit patient" still goes to the record.
+- The "New patient" and "New evidence chat" rows in the menu are outlined with a filled plus, so they read as the main action of their section. Still no filled button in the menu.
+- Not done on phones yet: Summarise and PDF in a patient chat (the phone bar has Copy and New chat only).
 
 **Patients (behind `patientManagement`, as before)**
 - `types/medaskDoctorsPatients.ts`, `stores/medaskDoctorsPatients.ts`, `stores/medaskDoctorsTranscribe.ts`, `lib/doctorsPatientForm.ts`.

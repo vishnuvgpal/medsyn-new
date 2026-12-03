@@ -434,3 +434,69 @@ table {
     min-width: 0;
   }
 }
+
+// ── Save as PDF ─────────────────────────────────────────────────────
+// lib/printAsPdf.ts copies the chat (or a summary) into this sheet. It is
+// never seen on screen; on paper it is the only thing shown.
+.doctors-print-sheet {
+  display: none;
+}
+
+@media print {
+  html[data-print] body > *:not(.doctors-print-sheet) {
+    display: none !important;
+  }
+
+  html[data-print] .doctors-print-sheet {
+    display: block;
+    padding: 0;
+    color: var(--text-primary);
+  }
+
+  .doctors-print-sheet-head {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-secondary);
+    color: var(--text-tertiary);
+    font-size: var(--text-xs-size);
+    font-weight: 600;
+  }
+
+  .doctors-print-sheet-title {
+    margin: 16px 0 20px;
+    font-size: var(--text-xl-size);
+    font-weight: 600;
+    line-height: var(--text-xl-line);
+  }
+
+  .doctors-print-sheet-foot {
+    margin: 24px 0 0;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-secondary);
+    color: var(--text-tertiary);
+    font-size: var(--text-xs-size);
+  }
+
+  // Wide tables and diagrams scroll on screen; on paper they must fit the page.
+  .doctors-print-sheet table {
+    width: 100%;
+    font-size: var(--text-xs-size);
+  }
+
+  .doctors-print-sheet tr,
+  .doctors-print-sheet blockquote,
+  .doctors-print-sheet .answer-diagram {
+    break-inside: avoid;
+  }
+
+  .doctors-print-sheet h2,
+  .doctors-print-sheet h3,
+  .doctors-print-sheet h4 {
+    break-after: avoid;
+  }
+
+  @page {
+    margin: 16mm;
+  }
+}

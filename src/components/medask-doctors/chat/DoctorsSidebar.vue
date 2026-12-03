@@ -172,8 +172,8 @@ function handleSearchEvidence(): void {
     <!--
       Navigation only, in two sections that look the same on every screen.
       Patients lists patients, never chats. Evidence lists evidence chats,
-      never a patient chat. There is no filled button here: the one filled
-      button on a screen sits in the page itself. With the patient layer
+      never a patient chat. The "new" rows are outlined, not filled: the one
+      filled button on a screen sits in the page itself. With the patient layer
       switched off, the Patients section is left out and nothing else moves.
     -->
     <nav
@@ -486,27 +486,31 @@ function handleSearchEvidence(): void {
   }
 }
 
-// A quiet "new" row. The menu has no filled button.
+// The "new" row of a section. It reads as a button (outline, primary text, a
+// filled plus) so it stands out from the search field above it, but it is not
+// a filled button: the one filled button on a screen sits in the page itself.
 .doctors-sidebar-quiet-row {
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 36px;
+  height: 38px;
+  margin-top: 4px;
   padding: 0 10px;
-  border: 0;
+  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
-  background-color: transparent;
-  color: var(--text-secondary);
+  background-color: var(--bg-primary);
+  box-shadow: var(--shadow-xs);
+  color: var(--text-primary);
   font-weight: 600;
   text-align: left;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
   @include m.text-sm;
   @include m.focus-visible-ring;
 
   &:hover {
-    background-color: var(--bg-tertiary);
-    color: var(--text-primary);
+    border-color: var(--button-primary-bg);
+    background-color: var(--bg-secondary);
   }
 }
 
@@ -517,10 +521,9 @@ function handleSearchEvidence(): void {
   justify-content: center;
   width: 20px;
   height: 20px;
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-md);
-  background-color: var(--bg-primary);
-  color: var(--text-secondary);
+  border-radius: var(--radius-full);
+  background-color: var(--button-primary-bg);
+  color: var(--button-primary-fg);
 }
 
 .doctors-sidebar-patient {

@@ -1,19 +1,25 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 
 import DoctorsComposer from '@/components/medask-doctors/chat/DoctorsComposer.vue'
 import DoctorsMessageList from '@/components/medask-doctors/chat/DoctorsMessageList.vue'
 import DoctorsMobileTopBar from '@/components/medask-doctors/chat/DoctorsMobileTopBar.vue'
 import DoctorsStreamingIndicator from '@/components/medask-doctors/chat/DoctorsStreamingIndicator.vue'
+import DoctorsSummariseDialog from '@/components/medask-doctors/chat/DoctorsSummariseDialog.vue'
 import DoctorsSidebarShell from '@/components/medask-doctors/layout/DoctorsSidebarShell.vue'
 import DoctorsPatientContextDrawer from '@/components/medask-doctors/patients/DoctorsPatientContextDrawer.vue'
 import DoctorsPatientContextStrip from '@/components/medask-doctors/patients/DoctorsPatientContextStrip.vue'
+import DoctorsPatientNoteDialog from '@/components/medask-doctors/patients/DoctorsPatientNoteDialog.vue'
+import DoctorsPatientReportViewer from '@/components/medask-doctors/patients/DoctorsPatientReportViewer.vue'
 import DoctorsTranscribeButton from '@/components/medask-doctors/patients/DoctorsTranscribeButton.vue'
 import DoctorsFullPageMessage from '@/components/medask-doctors/shared/DoctorsFullPageMessage.vue'
 import DoctorsIcon from '@/components/medask-doctors/shared/DoctorsIcon.vue'
 import { MedaskDoctorsApiError } from '@/api/medaskDoctorsApiClient'
 import { useClipboard } from '@/composables/useClipboard'
+import { MEDASK_DOCTORS_FLAGS } from '@/lib/medaskDoctorsFlags'
+import { printAsPdf } from '@/lib/printAsPdf'
 import type { ChatAccessTicket } from '@/stores/medaskDoctorsChat'
 import { useMedaskDoctorsChatStore } from '@/stores/medaskDoctorsChat'
 import { useMedaskDoctorsPatientsStore } from '@/stores/medaskDoctorsPatients'
@@ -23,7 +29,11 @@ import type {
   DoctorsQuestionPayload,
   ReadonlyDoctorsMessage,
 } from '@/types/medaskDoctors'
-import type { DoctorsPatientChat } from '@/types/medaskDoctorsPatients'
+import type {
+  DoctorsPatientChat,
+  DoctorsPatientReport,
+  DoctorsPatientVisit,
+} from '@/types/medaskDoctorsPatients'
 
 // A chat about one patient. It is an ordinary conversation: the same message
 // list, the same question box and the same live answer as the general chat.
@@ -43,6 +53,13 @@ const { activePatient: patient, activePatientState } = storeToRefs(patientsStore
 const loadFailure = ref<'chat-missing' | 'patient-missing' | 'generic' | null>(null)
 const isConversationLoaded = ref<boolean>(false)
 const isContextOpen = ref<boolean>(false)
+// A note or a report from the context panel opens over the chat, so the doctor
+// reads it without leaving the conversation.
+const viewingVisit = ref<DoctorsPatientVisit | null>(null)
+const viewingReport = ref<DoctorsPatientReport | null>(null)
+const isSummariseOpen = ref<boolean>(false)
+const isStartingChat = ref<boolean>(false)
+const router = useRouter()
 let viewRevision: number = 0
 
 async function showRouteConversation(): Promise<void> {
@@ -109,6 +126,33 @@ const isEmpty = computed<boolean>(
 const chatTitle = computed<string>((): string =>
   isEmpty.value ? 'New chat' : (chatStore.activeConversationTitle ?? 'Conversation'),
 )
+
+// Summarise and "PDF" need a finished answer to work from.
+const hasFinishedAnswer = computed<boolean>((): boolean =>
+  chatStore.messages.some(
+    (message: ReadonlyDoctorsMessage): boolean => message.role === 'assistant' && message.content.trim() !== '',
+  ) && !chatStore.isActiveConversationAwaitingAnswer,
+)
+
+function savePdf(): void {
+  printAsPdf({ part: 'chat', title: chatTitle.value })
+}
+
+/** Another chat about the same patient, straight from the chat the doctor is in. */
+async function startNewChat(): Promise<void> {
+  if (isStartingChat.value) {
+    return
+  }
+  isStartingChat.value = true
+  try {
+    const conversationId: string = await patientsStore.createChat({ patientId: props.patient_id })
+    await router.push(`/patients/${props.patient_id}/chat/${conversationId}`)
+  } catch {
+    uiStore.showToast({ message: 'A new chat could not be started. Try again.', tone: 'error' })
+  } finally {
+    isStartingChat.value = false
+  }
+}
 
 async function sendQuestion(payload: DoctorsQuestionPayload): Promise<AskQuestionResult> {
   const conversationId: string = props.conversation_id
@@ -194,40 +238,86 @@ async function jumpToLatest(): Promise<void> {
         >
           <DoctorsIcon name="copy" :size="14" />
         </button>
+        <!-- Phones only: one tap to another chat about this patient. -->
+        <button
+          v-if="!loadFailure && !isEmpty"
+          type="button"
+          class="doctors-patient-chat-copy"
+          aria-label="New chat for this patient"
+          :disabled="isStartingChat"
+          @click="startNewChat"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+          </svg>
+        </button>
       </DoctorsMobileTopBar>
 
       <div class="doctors-chat-region">
         <div class="doctors-chat-column" :class="{ 'is-empty': isEmpty }">
           <header class="doctors-patient-chat-topbar">
             <!--
-              Back to the patient, the patient's name chip, then the chat title.
-              The chip comes from the link between the chat and the patient, not
-              from the chat's title, so it is right whatever the chat is called.
-              Evidence chats never carry one.
+              The patient's name chip, then the chat title. The chip opens the
+              patient's record, so there is no separate back arrow. It comes from
+              the link between the chat and the patient, not from the chat's
+              title, so it is right whatever the chat is called. Evidence chats
+              never carry one.
             -->
             <div class="doctors-patient-chat-heading">
               <RouterLink
-                class="doctors-patient-chat-back"
-                :to="`/patients/${props.patient_id}`"
-                :aria-label="`Back to ${patient?.name ?? 'the patient'}`"
+                v-if="patient"
+                class="doctors-patient-chip-link"
+                :to="`/patients/${patient.id}`"
+                :title="`Open ${patient.name}'s record`"
               >
-                <DoctorsIcon name="chevron-left" :size="16" />
-              </RouterLink>
-              <RouterLink v-if="patient" class="doctors-patient-chip-link" :to="`/patients/${patient.id}`">
                 {{ patient.name }} · {{ patient.age }}{{ patient.sex }}
               </RouterLink>
               <strong>{{ chatTitle }}</strong>
             </div>
-            <button
-              v-if="!loadFailure && !isEmpty"
-              type="button"
-              class="doctors-patient-chat-copy"
-              aria-label="Copy question"
-              title="Copy question"
-              @click="copyQuestion"
-            >
-              <DoctorsIcon name="copy" :size="14" />
-            </button>
+            <div v-if="!loadFailure && !isEmpty" class="doctors-patient-chat-actions">
+              <button
+                v-if="MEDASK_DOCTORS_FLAGS.summarise && hasFinishedAnswer"
+                type="button"
+                class="doctors-patient-chat-action"
+                title="Summarise this chat"
+                @click="isSummariseOpen = true"
+              >
+                <DoctorsIcon name="list" :size="14" />
+                <span>Summarise</span>
+              </button>
+              <button
+                v-if="hasFinishedAnswer"
+                type="button"
+                class="doctors-patient-chat-action"
+                aria-label="Save this chat as a PDF"
+                title="Save this chat as a PDF"
+                @click="savePdf"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+                </svg>
+                <span>PDF</span>
+              </button>
+              <button
+                type="button"
+                class="doctors-patient-chat-copy"
+                aria-label="Copy question"
+                title="Copy question"
+                @click="copyQuestion"
+              >
+                <DoctorsIcon name="copy" :size="14" />
+              </button>
+              <button
+                type="button"
+                class="doctors-patient-chat-action is-new"
+                :disabled="isStartingChat"
+                :title="patient ? `New chat about ${patient.name}` : 'New chat for this patient'"
+                @click="startNewChat"
+              >
+                <DoctorsIcon name="plus" :size="14" />
+                <span>New chat</span>
+              </button>
+            </div>
           </header>
 
           <DoctorsFullPageMessage v-if="loadFailure" :kind="loadFailure" embedded />
@@ -296,7 +386,24 @@ async function jumpToLatest(): Promise<void> {
       v-if="patient"
       :is-open="isContextOpen"
       :patient="patient"
+      :is-covered="viewingVisit !== null || viewingReport !== null"
       @close="isContextOpen = false"
+      @view-visit="viewingVisit = $event"
+      @view-report="viewingReport = $event"
+    />
+    <DoctorsPatientNoteDialog v-if="viewingVisit" :visit="viewingVisit" @close="viewingVisit = null" />
+    <DoctorsPatientReportViewer
+      v-if="viewingReport && patient"
+      :key="viewingReport.id"
+      :patient-id="patient.id"
+      :patient-name="patient.name"
+      :report="viewingReport"
+      @close="viewingReport = null"
+    />
+    <DoctorsSummariseDialog
+      v-if="isSummariseOpen"
+      :conversation-id="props.conversation_id"
+      @close="isSummariseOpen = false"
     />
   </DoctorsSidebarShell>
 </template>
@@ -331,23 +438,6 @@ async function jumpToLatest(): Promise<void> {
   }
 }
 
-.doctors-patient-chat-back {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-md);
-  color: var(--text-tertiary);
-  transition: background-color 0.15s ease, color 0.15s ease;
-
-  &:hover {
-    background-color: var(--bg-tertiary);
-    color: var(--text-primary);
-  }
-}
-
 // The patient's name before the chat title. It opens the patient's record.
 .doctors-patient-chip-link {
   display: inline-flex;
@@ -374,6 +464,45 @@ async function jumpToLatest(): Promise<void> {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+}
+
+.doctors-patient-chat-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+// Same look as the evidence chat's top bar actions.
+.doctors-patient-chat-action {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-primary);
+  color: var(--text-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  @include m.text-sm;
+  @include m.focus-visible-ring;
+
+  &:hover:not(:disabled) {
+    border-color: var(--border-primary);
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
+  }
+
+  // "New chat" is the one action that starts something, so it reads a step stronger.
+  &.is-new {
+    border-color: var(--border-primary);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-xs);
   }
 }
 

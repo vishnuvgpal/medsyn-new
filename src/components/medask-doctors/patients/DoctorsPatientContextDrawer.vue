@@ -3,17 +3,27 @@ import { computed, onMounted, onUnmounted } from 'vue'
 
 import DoctorsIcon from '@/components/medask-doctors/shared/DoctorsIcon.vue'
 import { DOCTORS_PATIENT_SEX_LABELS } from '@/types/medaskDoctorsPatients'
-import type { DoctorsPatient, DoctorsPatientVisit } from '@/types/medaskDoctorsPatients'
+import type { DoctorsPatient, DoctorsPatientReport, DoctorsPatientVisit } from '@/types/medaskDoctorsPatients'
 
 // What answers in a patient chat are based on. The patient's name and record
 // number are never sent with a question, so neither is listed here.
-const props = defineProps<{
-  isOpen: boolean
-  patient: DoctorsPatient
-}>()
+//
+// A note or a report opens over the chat (the chat page shows it), so the
+// doctor reads it without leaving the conversation.
+const props = withDefaults(
+  defineProps<{
+    isOpen: boolean
+    patient: DoctorsPatient
+    /** A note or report is open on top of this panel; Escape then belongs to it. */
+    isCovered?: boolean
+  }>(),
+  { isCovered: false },
+)
 
 const emit = defineEmits<{
   close: []
+  viewVisit: [visit: DoctorsPatientVisit]
+  viewReport: [report: DoctorsPatientReport]
 }>()
 
 const conditions = computed<string[]>((): string[] => [
@@ -37,7 +47,7 @@ function shortDate(uploadedLabel: string): string {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && props.isOpen) emit('close')
+  if (event.key === 'Escape' && props.isOpen && !props.isCovered) emit('close')
 }
 
 onMounted((): void => {
@@ -100,29 +110,25 @@ onUnmounted((): void => {
           <div class="doctors-patient-context-visit">
             <div class="doctors-patient-context-visit-date">{{ latestVisit.dateLabel }}</div>
             <div class="doctors-patient-context-visit-notes">{{ latestVisit.notes }}</div>
-            <RouterLink
-              class="doctors-patient-context-link"
-              :to="{ path: `/patients/${props.patient.id}`, query: { tab: 'visits' } }"
-              @click="emit('close')"
-            >
+            <button type="button" class="doctors-patient-context-link" @click="emit('viewVisit', latestVisit)">
               View note
-            </RouterLink>
+            </button>
           </div>
         </section>
 
         <section v-if="props.patient.reports.length > 0" class="doctors-patient-context-section">
           <div class="doctors-patient-context-label">Reports</div>
           <div class="doctors-patient-context-reports">
-            <RouterLink
+            <button
               v-for="report in props.patient.reports"
               :key="report.id"
-              :to="{ path: `/patients/${props.patient.id}`, query: { tab: 'reports', report: report.id } }"
-              @click="emit('close')"
+              type="button"
+              @click="emit('viewReport', report)"
             >
               <DoctorsIcon name="document" :size="14" />
               <span class="doctors-patient-context-report-title">{{ report.title }}</span>
               <span class="doctors-patient-context-report-date">{{ shortDate(report.uploadedLabel) }}</span>
-            </RouterLink>
+            </button>
           </div>
         </section>
       </template>
@@ -279,6 +285,9 @@ onUnmounted((): void => {
 
 .doctors-patient-context-link {
   display: inline-block;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--text-accent);
   font-weight: 600;
   text-decoration: none;
@@ -298,14 +307,18 @@ onUnmounted((): void => {
   border: 1px solid var(--border-secondary);
   border-radius: var(--radius-md);
 
-  a {
+  button {
     display: flex;
     align-items: center;
     gap: 10px;
+    width: 100%;
     padding: 10px 14px;
+    border: 0;
+    background-color: transparent;
     color: var(--text-primary);
-    text-decoration: none;
+    text-align: left;
     @include m.text-sm;
+    @include m.focus-visible-ring;
 
     svg {
       flex-shrink: 0;
@@ -316,7 +329,7 @@ onUnmounted((): void => {
       background-color: var(--bg-secondary);
     }
 
-    & + a {
+    & + button {
       border-top: 1px solid var(--border-tertiary);
     }
   }

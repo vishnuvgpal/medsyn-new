@@ -6,6 +6,8 @@ const props = withDefaults(
     title: string
     backTo?: string
     showSummarise?: boolean
+    /** Offer "PDF": save the conversation through the browser's print dialog. */
+    showSavePdf?: boolean
     documentCount?: number
     isDocumentsPanelOpen?: boolean
     /** A new conversation has nothing to copy and no documents yet, so its bar shows the title only. */
@@ -14,6 +16,7 @@ const props = withDefaults(
   {
     backTo: '',
     showSummarise: false,
+    showSavePdf: false,
     documentCount: 0,
     isDocumentsPanelOpen: false,
     hideActions: false,
@@ -23,6 +26,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   back: []
   summarise: []
+  savePdf: []
   copy: []
   toggleDocuments: []
 }>()
@@ -63,6 +67,19 @@ const emit = defineEmits<{
       >
         <DoctorsIcon name="list" :size="14" />
         <span class="doctors-chat-topbar-action-label">Summarise</span>
+      </button>
+      <button
+        v-if="props.showSavePdf"
+        type="button"
+        class="doctors-chat-topbar-action"
+        aria-label="Save this chat as a PDF"
+        title="Save this chat as a PDF"
+        @click="emit('savePdf')"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+        </svg>
+        <span class="doctors-chat-topbar-action-label">PDF</span>
       </button>
       <button
         type="button"

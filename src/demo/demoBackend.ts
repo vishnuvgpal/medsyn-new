@@ -4,6 +4,7 @@ import { activeScenario, demoSession, setDemoSession } from '@/demo/demoState'
 import { DEMO_CHAT_HANDLERS, demoChatStream } from '@/demo/demoChatBackend'
 import { DEMO_PATIENT_HANDLERS, DEMO_PATIENT_MISSING } from '@/demo/demoPatientBackend'
 import { demoReportFile } from '@/demo/demoPatientFiles'
+import { demoSlidesFile, demoSummary } from '@/demo/demoSummaries'
 import { DEMO_ACCESS_GRANT, DEMO_DOCTOR, DEMO_STARTER_PROMPTS } from '@/demo/demoData'
 import type { DemoAnswer, DemoSession } from '@/demo/demoTypes'
 import type { DoctorIdentity } from '@/types/medaskDoctors'
@@ -207,6 +208,23 @@ async function answer(method: string, url: URL, init: RequestInit | undefined): 
   const reportFileMatch: RegExpMatchArray | null = path.match(/^\/patients\/([^/]+)\/reports\/([^/]+)\/file$/)
   if (reportFileMatch && method === 'GET') {
     return demoReportFile({ patientId: reportFileMatch[1] ?? '', reportId: reportFileMatch[2] ?? '' })
+  }
+  if (/^\/conversations\/[^/]+\/summaries\/[^/]+\/file$/.test(path) && method === 'GET') {
+    return demoSlidesFile()
+  }
+  if (/^\/conversations\/[^/]+\/summaries$/.test(path) && method === 'POST') {
+    // Writing a summary takes a moment on the real server; show the wait.
+    await pause(1600)
+    if (activeScenario()?.flags?.includes('summary-failed')) {
+      return refusal(502, 'upstream_error', 'The summary could not be written.')
+    }
+    let summaryBody: Record<string, unknown> = {}
+    try {
+      summaryBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
+    } catch {
+      summaryBody = {}
+    }
+    return ok(demoSummary(summaryBody))
   }
   // A short wait, so loading states can be seen without the app feeling slow.
   await pause(120)
