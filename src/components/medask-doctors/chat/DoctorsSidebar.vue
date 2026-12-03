@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { useId, watch } from 'vue'
+import { ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 
 import { useMedaskDoctorsConversationHistory } from '@/composables/useMedaskDoctorsConversationHistory'
-import medsynLogoUrl from '@/assets/medask-doctors/medsyn-logo-dark.svg'
 import DoctorsProfileFooter from '@/components/medask-doctors/chat/DoctorsProfileFooter.vue'
 import DoctorsSidebarChatItem from '@/components/medask-doctors/chat/DoctorsSidebarChatItem.vue'
 import DoctorsUsageCard from '@/components/medask-doctors/chat/DoctorsUsageCard.vue'
 import DoctorsIcon from '@/components/medask-doctors/shared/DoctorsIcon.vue'
+import DoctorsLogo from '@/components/medask-doctors/shared/DoctorsLogo.vue'
 import { MEDASK_DOCTORS_FLAGS } from '@/lib/medaskDoctorsFlags'
 import { useMedaskDoctorsAuthStore } from '@/stores/medaskDoctorsAuth'
 import { useMedaskDoctorsChatStore } from '@/stores/medaskDoctorsChat'
@@ -28,6 +28,8 @@ const { usage, conversations } = storeToRefs(chatStore)
 const { groups } = useMedaskDoctorsConversationHistory({ conversations })
 const historyHeadingId: string = useId()
 let hasStartedSidebarLoad: boolean = false
+// True until the first history load finishes, so the list can show placeholder bars.
+const isHistoryLoading = ref<boolean>(chatStore.conversations.length === 0)
 
 // On a hard refresh the sidebar mounts before DoctorsRouteGate has restored the
 // access token from the HttpOnly refresh cookie. Wait for that hydration to
@@ -46,7 +48,11 @@ watch(
     }
 
     hasStartedSidebarLoad = true
-    await chatStore.loadSidebar()
+    try {
+      await chatStore.loadSidebar()
+    } finally {
+      isHistoryLoading.value = false
+    }
   },
   { immediate: true },
 )
@@ -116,7 +122,7 @@ async function handleOpenSearch(): Promise<void> {
       </button>
     </div>
     <div class="doctors-sidebar-logo-card">
-      <img :src="medsynLogoUrl" alt="MedSyn" />
+      <DoctorsLogo :height="28" />
     </div>
     <div class="doctors-sidebar-actions">
       <button
@@ -127,29 +133,36 @@ async function handleOpenSearch(): Promise<void> {
         <DoctorsIcon name="plus" :size="14" />
         <span>New chat</span>
       </button>
+    </div>
+    <nav class="doctors-sidebar-nav" aria-label="Main">
       <button
         type="button"
-        class="doctors-sidebar-icon-action"
+        class="doctors-sidebar-icon-action doctors-sidebar-nav-item"
         aria-label="Search"
         @click="handleOpenSearch"
       >
         <DoctorsIcon name="search" :size="15" />
+        <span class="doctors-sidebar-nav-label">Search</span>
+        <kbd class="doctors-sidebar-nav-hint">Ctrl K</kbd>
       </button>
-    </div>
-
-    <div
-      v-if="MEDASK_DOCTORS_FLAGS.patientManagement"
-      class="doctors-sidebar-link-row"
-    >
-      <button
-        type="button"
-        class="doctors-sidebar-inline-link"
-        @click="handleOpenPatients"
+      <div
+        v-if="MEDASK_DOCTORS_FLAGS.patientManagement"
+        class="doctors-sidebar-link-row"
       >
-        View patients
-      </button>
-    </div>
-
+        <button
+          type="button"
+          class="doctors-sidebar-inline-link doctors-sidebar-nav-item"
+          @click="handleOpenPatients"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M19 8v6M22 11h-6" />
+          </svg>
+          <span class="doctors-sidebar-nav-label">Patients</span>
+        </button>
+      </div>
+    </nav>
     <div
       class="doctors-sidebar-list"
       tabindex="0"
@@ -189,31 +202,59 @@ async function handleOpenSearch(): Promise<void> {
           @delete="handleDeleteConversation(row.conversation)"
         />
       </section>
-    </div>
 
+      <div
+        v-if="groups.length === 0 && isHistoryLoading"
+        class="doctors-sidebar-history-loading"
+        role="status"
+        aria-label="Loading your chats"
+      >
+        <span class="doctors-sidebar-skeleton is-label" />
+        <span
+          v-for="width in [92, 78, 86, 64, 80]"
+          :key="width"
+          class="doctors-sidebar-skeleton"
+          :style="{ width: `${width}%` }"
+        />
+      </div>
+      <div v-else-if="groups.length === 0" class="doctors-sidebar-history-empty">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+        <p class="doctors-sidebar-history-empty-title">No chats yet</p>
+        <p class="doctors-sidebar-history-empty-copy">
+          Your questions and answers appear here, so you can come back to them.
+        </p>
+      </div>
+    </div>
     <DoctorsUsageCard :usage="usage" />
     <DoctorsProfileFooter :summary="chatStore.sidebarSummary" />
   </aside>
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/css/doctors-mixins' as m;
+
 .doctors-sidebar {
   position: relative;
   display: flex;
   flex-direction: column;
-  width: 100%;
   min-width: 0;
-  color: #fff;
+  height: 100vh;
+  height: 100dvh;
+  border-right: 1px solid var(--border-secondary);
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
   overflow: hidden;
 }
 
-/* Translucent thumbs leave the navy/teal gradient visible instead of adding
-   a separate rail. Include the short-height escape and account-menu scrollers. */
+/* Thin, quiet scrollbars that take the text colour, so they read on the menu
+   surface in light and dark. Include the short-height escape and account-menu scrollers. */
 .doctors-sidebar,
 .doctors-sidebar-list,
 :deep(.doctors-profile-menu) {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.32) transparent;
+  scrollbar-color: color-mix(in srgb, var(--text-quaternary) 32%, transparent) transparent;
 
   &::-webkit-scrollbar {
     width: 8px;
@@ -228,16 +269,16 @@ async function handleOpenSearch(): Promise<void> {
   &::-webkit-scrollbar-thumb {
     border: 2px solid transparent;
     border-radius: 999px;
-    background-color: rgba(255, 255, 255, 0.32);
+    background-color: color-mix(in srgb, var(--text-quaternary) 32%, transparent);
     background-clip: padding-box;
   }
 
   &:hover,
   &:focus-within {
-    scrollbar-color: rgba(255, 255, 255, 0.5) transparent;
+    scrollbar-color: color-mix(in srgb, var(--text-quaternary) 60%, transparent) transparent;
 
     &::-webkit-scrollbar-thumb {
-      background-color: rgba(255, 255, 255, 0.5);
+      background-color: color-mix(in srgb, var(--text-quaternary) 60%, transparent);
     }
   }
 }
@@ -263,85 +304,8 @@ async function handleOpenSearch(): Promise<void> {
   }
 }
 
-.doctors-sidebar-overlay-close {
-  display: none;
-}
-
-.doctors-sidebar-logo-card {
-  position: relative;
-  z-index: 1;
-  padding: 1.25rem 1.25rem 1rem;
-
-  // White + teal logo sits directly on the dark sidebar gradient.
-  img {
-    display: block;
-    height: 2rem;
-    width: auto;
-    max-width: 100%;
-  }
-}
-
-.doctors-sidebar-actions {
-  display: flex;
-  gap: 0.5rem;
-  padding: 0 1rem 1rem;
-}
-
-.doctors-sidebar-primary-action,
-.doctors-sidebar-icon-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  height: 2.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0.75rem;
-  background-color: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.doctors-sidebar-primary-action {
-  flex: 1;
-}
-
-.doctors-sidebar-icon-action {
-  width: 2.5rem;
-}
-
-.doctors-sidebar-link-row {
-  padding: 0 1rem 0.75rem;
-}
-
-.doctors-sidebar-inline-link {
-  border: 0;
-  background-color: transparent;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 0.8125rem;
-  font-weight: 500;
-}
-
-.doctors-sidebar-list {
-  position: relative;
-  z-index: 1;
-  flex: 1;
-  overflow-y: auto;
-  padding: 0.5rem;
-}
-
-.doctors-sidebar-list-label {
-  margin: 0;
-  padding: 0.375rem 0.75rem 0.5rem;
-  font-size: 0.65625rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.45);
-}
-
 .doctors-sidebar-list:focus-visible {
-  outline: 2px solid var(--medask-blue-action);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -353,6 +317,7 @@ async function handleOpenSearch(): Promise<void> {
 
   .doctors-sidebar-logo-card,
   .doctors-sidebar-actions,
+  .doctors-sidebar-nav,
   .doctors-sidebar-link-row {
     flex-shrink: 0;
   }
@@ -381,6 +346,136 @@ async function handleOpenSearch(): Promise<void> {
   }
 }
 
+.doctors-sidebar-overlay-close {
+  display: none;
+}
+
+.doctors-sidebar-logo-card {
+  display: flex;
+  align-items: center;
+  padding: 20px 20px 16px;
+}
+
+.doctors-sidebar-actions {
+  padding: 0 12px 8px;
+}
+
+.doctors-sidebar-primary-action {
+  @include m.button-primary;
+  width: 100%;
+  box-shadow: var(--shadow-xs);
+}
+
+.doctors-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 12px 8px;
+}
+
+.doctors-sidebar-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-align: left;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  @include m.text-sm;
+  @include m.focus-visible-ring;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--text-tertiary);
+  }
+
+  &:hover {
+    background-color: var(--bg-tertiary);
+    color: var(--text-primary);
+  }
+}
+
+.doctors-sidebar-nav-label {
+  flex: 1;
+}
+
+.doctors-sidebar-nav-hint {
+  color: var(--text-tertiary);
+  font-family: var(--font-ui);
+  font-weight: 500;
+  @include m.text-xs;
+}
+
+.doctors-sidebar-list {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.doctors-sidebar-history-group {
+  margin-bottom: 16px;
+}
+
+.doctors-sidebar-list-label {
+  margin: 0;
+  padding: 4px 10px 6px;
+  color: var(--text-tertiary);
+  font-weight: 600;
+  @include m.text-xs;
+}
+
+.doctors-sidebar-history-loading {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 10px 0;
+}
+
+.doctors-sidebar-skeleton {
+  display: block;
+  height: 16px;
+  margin-bottom: 14px;
+  @include m.skeleton;
+
+  &.is-label {
+    width: 64px;
+    height: 12px;
+    margin-bottom: 12px;
+  }
+}
+
+.doctors-sidebar-history-empty {
+  margin: 4px 4px 0;
+  padding: 24px 16px;
+  border: 1px dashed var(--border-primary);
+  border-radius: var(--radius-xl);
+  text-align: center;
+
+  svg {
+    margin: 0 auto 8px;
+    color: var(--text-tertiary);
+  }
+}
+
+.doctors-sidebar-history-empty-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: 600;
+  @include m.text-sm;
+}
+
+.doctors-sidebar-history-empty-copy {
+  margin: 4px 0 0;
+  color: var(--text-tertiary);
+  @include m.text-xs;
+}
+
 @media (max-width: 767px) {
   /* The mobile shell is block and this sidebar is fixed, not a desktop grid
      allocation. Explicit viewport units define its bound; dvh follows toolbar
@@ -394,33 +489,26 @@ async function handleOpenSearch(): Promise<void> {
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 1100;
-    width: min(17.5rem, 84vw);
-    min-width: min(17.5rem, 84vw);
+    width: min(280px, 84vw);
+    min-width: min(280px, 84vw);
     transform: translateX(-100%);
     transition: transform 0.2s ease-out;
 
     &.is-open {
       transform: translateX(0);
+      box-shadow: var(--shadow-xl);
     }
   }
 
   .doctors-sidebar-overlay-close {
-    display: block;
     position: absolute;
-    top: 0.75rem;
-    right: 0.75rem;
+    top: 12px;
+    right: 12px;
     z-index: 2;
+    display: block;
 
     button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 2.25rem;
-      height: 2.25rem;
-      border: 0;
-      border-radius: 0.625rem;
-      background-color: rgba(255, 255, 255, 0.1);
-      color: #fff;
+      @include m.button-icon(36px);
     }
   }
 }

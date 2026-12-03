@@ -68,8 +68,8 @@ const shellStyle = computed<Record<string, string>>(
   position: relative;
   display: grid;
   min-height: 100vh;
-  grid-template-columns: 17.5rem 1fr;
-  background-color: #fff;
+  grid-template-columns: var(--doctors-sidebar-width) 1fr;
+  background-color: var(--bg-primary);
 
   &.is-resizing {
     cursor: col-resize;
@@ -79,7 +79,7 @@ const shellStyle = computed<Record<string, string>>(
 
 .doctors-sidebar-shell-main {
   min-width: 0;
-  background-color: #fff;
+  background-color: var(--bg-primary);
 }
 
 .doctors-sidebar-shell--viewport-bounded {
@@ -114,7 +114,7 @@ const shellStyle = computed<Record<string, string>>(
     bottom: 0;
     left: 50%;
     width: 1px;
-    background-color: var(--medask-ink-200);
+    background-color: var(--border-secondary);
     transform: translateX(-50%);
     transition:
       background-color 0.15s ease,
@@ -124,7 +124,7 @@ const shellStyle = computed<Record<string, string>>(
   &:hover::after,
   .is-resizing &::after {
     width: 3px;
-    background-color: var(--medask-teal-500, #2ba8a0);
+    background-color: var(--bg-accent);
   }
 }
 
@@ -146,7 +146,7 @@ const shellStyle = computed<Record<string, string>>(
     position: fixed;
     inset: 0;
     z-index: 1050;
-    background-color: rgba(13, 22, 38, 0.55);
+    background-color: var(--bg-overlay);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s ease;

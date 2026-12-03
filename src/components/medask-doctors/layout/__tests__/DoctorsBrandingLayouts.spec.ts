@@ -92,10 +92,9 @@ describe('DoctorsCenteredFlowLayout MedSyn branding', (): void => {
   })
 })
 
-describe('DoctorsSidebar MedSyn logo size', (): void => {
-  it('uses the dark logo at 32px with no background behind it', (): void => {
-    expect(sidebarSource).toContain("@/assets/medask-doctors/medsyn-logo-dark.svg")
-    expect(sidebarSource).toMatch(/\.doctors-sidebar-logo-card \{[^}]*img \{[^}]*height: 2rem;[^}]*width: auto;/s)
+describe('DoctorsSidebar MedSyn logo', (): void => {
+  it('shows the logo through the shared logo component, with no card behind it', (): void => {
+    expect(sidebarSource).toContain('<DoctorsLogo :height="28" />')
     expect(sidebarSource).not.toMatch(/\.doctors-sidebar-logo-card \{[^{}]*background/s)
   })
 })

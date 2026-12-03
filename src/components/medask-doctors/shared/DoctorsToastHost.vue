@@ -16,41 +16,60 @@ const { toastQueue } = storeToRefs(uiStore)
       role="status"
       aria-live="polite"
     >
-      <span class="doctors-toast-icon">✓</span>
+      <svg class="doctors-toast-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
       <span>{{ toast.message }}</span>
     </div>
   </div>
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/css/doctors-mixins' as m;
+
 .doctors-toast-host {
   position: fixed;
+  bottom: 24px;
   left: 50%;
-  bottom: 1.5rem;
-  z-index: 1200;
+  z-index: 1400;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  transform: translateX(-50%);
+  align-items: center;
+  gap: 8px;
   pointer-events: none;
+  transform: translateX(-50%);
 }
 
 .doctors-toast-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  max-width: calc(100vw - 3rem);
-  padding: 0.7rem 1rem;
-  border-radius: 0.75rem;
-  background-color: var(--medask-ink-900);
-  color: #fff;
-  font-size: 0.8125rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 420px;
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-inverse);
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-lg);
   font-weight: 500;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+  pointer-events: auto;
+  @include m.text-sm;
 }
 
 .doctors-toast-icon {
-  color: var(--medask-teal-400);
-  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 3px;
+  opacity: 0.7;
+}
+
+@include m.below-md {
+  .doctors-toast-host {
+    right: 16px;
+    left: 16px;
+    transform: none;
+  }
+
+  .doctors-toast-item {
+    width: 100%;
+  }
 }
 </style>

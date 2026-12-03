@@ -31,9 +31,9 @@ function buildRouter(): Router {
 const wrappers: VueWrapper[] = []
 
 describe('DoctorsSidebar scrollbar styling', (): void => {
-  it('shares thin translucent scrollbars across sidebar-owned scrollers', (): void => {
+  it('shares thin token-coloured scrollbars across sidebar-owned scrollers', (): void => {
     expect(sidebarSource).toMatch(
-      /\.doctors-sidebar,\s*\.doctors-sidebar-list,\s*:deep\(\.doctors-profile-menu\) \{[^}]*scrollbar-width: thin;[^}]*scrollbar-color: rgba\(255, 255, 255, 0\.32\) transparent;/s,
+      /\.doctors-sidebar,\s*\.doctors-sidebar-list,\s*:deep\(\.doctors-profile-menu\) \{[^}]*scrollbar-width: thin;[^}]*scrollbar-color: color-mix\(in srgb, var\(--text-quaternary\) 32%, transparent\) transparent;/s,
     )
     expect(sidebarSource).toContain('&::-webkit-scrollbar-track')
     expect(sidebarSource).toContain('&::-webkit-scrollbar-thumb')
@@ -43,7 +43,7 @@ describe('DoctorsSidebar scrollbar styling', (): void => {
 
   it('increases thumb visibility on hover and keyboard focus', (): void => {
     expect(sidebarSource).toMatch(
-      /&:hover,\s*&:focus-within \{[^}]*scrollbar-color: rgba\(255, 255, 255, 0\.5\) transparent;/s,
+      /&:hover,\s*&:focus-within \{[^}]*scrollbar-color: color-mix\(in srgb, var\(--text-quaternary\) 60%, transparent\) transparent;/s,
     )
   })
 

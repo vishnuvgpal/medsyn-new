@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import DoctorsIcon from '@/components/medask-doctors/shared/DoctorsIcon.vue'
 import { MEDASK_DOCTORS_FLAGS } from '@/lib/medaskDoctorsFlags'
 import { useMedaskDoctorsAuthStore } from '@/stores/medaskDoctorsAuth'
+import { useMedaskDoctorsUiStore } from '@/stores/medaskDoctorsUi'
 import type { DoctorSidebarSummary } from '@/types/medaskDoctors'
 
 const props = defineProps<{
@@ -12,13 +13,24 @@ const props = defineProps<{
 }>()
 
 const authStore = useMedaskDoctorsAuthStore()
+const uiStore = useMedaskDoctorsUiStore()
 const menuOpen = ref<boolean>(false)
 const router = useRouter()
 
-async function handleSignOut(): Promise<void> {
+/** Ask first, so a slip of the finger does not sign the doctor out mid-answer. */
+function handleSignOut(): void {
   menuOpen.value = false
-  await authStore.signOut()
-  // Navigation is handled by the isSignedIn watcher in DoctorsRouteGate.
+  uiStore.openConfirmDialog({
+    title: 'Log out of MedSyn?',
+    body: 'You will need to sign in again to see your chats.',
+    confirm_label: 'Log out',
+    cancel_label: 'Cancel',
+    danger: false,
+    on_confirm: async (): Promise<void> => {
+      await authStore.signOut()
+      // Navigation is handled by the isSignedIn watcher in DoctorsRouteGate.
+    },
+  })
 }
 
 async function handleAccountSettings(): Promise<void> {
@@ -33,6 +45,8 @@ async function handleAccountSettings(): Promise<void> {
       type="button"
       class="doctors-profile-trigger"
       :class="{ 'is-open': menuOpen }"
+      aria-haspopup="menu"
+      :aria-expanded="menuOpen"
       @click="menuOpen = !menuOpen"
     >
       <div class="doctors-profile-avatar">{{ props.summary?.initials ?? 'PS' }}</div>
@@ -40,9 +54,8 @@ async function handleAccountSettings(): Promise<void> {
         <div class="doctors-profile-name">{{ props.summary?.doctor_name ?? 'Dr. Priya Sharma' }}</div>
         <div class="doctors-profile-meta">{{ props.summary?.specialty_label ?? 'Cardiology' }} · {{ props.summary?.location_label ?? 'Mumbai' }}</div>
       </div>
-      <DoctorsIcon name="more-vertical" :size="14" />
+      <span class="doctors-profile-more"><DoctorsIcon name="more-vertical" :size="14" /></span>
     </button>
-
     <div v-if="menuOpen" class="doctors-profile-menu" role="menu">
       <button
         v-if="MEDASK_DOCTORS_FLAGS.settings"
@@ -51,14 +64,24 @@ async function handleAccountSettings(): Promise<void> {
         role="menuitem"
         @click="handleAccountSettings"
       >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+        </svg>
         <span>Account settings</span>
       </button>
+      <div v-if="MEDASK_DOCTORS_FLAGS.settings" class="doctors-profile-menu-divider" />
       <button
         type="button"
         class="doctors-profile-menu-item"
         role="menuitem"
         @click="handleSignOut"
       >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <polyline points="16 17 21 12 16 7" />
+          <line x1="21" y1="12" x2="9" y2="12" />
+        </svg>
         <span>Log out</span>
       </button>
     </div>
@@ -66,38 +89,43 @@ async function handleAccountSettings(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/css/doctors-mixins' as m;
+
 .doctors-profile-footer {
   position: relative;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .doctors-profile-trigger {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 10px;
   width: 100%;
-  padding: 0.875rem 1rem;
+  padding: 12px 20px;
   border: 0;
   background-color: transparent;
-  color: #fff;
+  color: var(--text-primary);
   text-align: left;
+  transition: background-color 0.15s ease;
 
-  &.is-open,
-  &:hover {
-    background-color: rgba(255, 255, 255, 0.08);
+  &:hover,
+  &.is-open {
+    background-color: var(--bg-tertiary);
   }
 }
 
 .doctors-profile-avatar {
-  display: inline-flex;
+  display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 2.125rem;
-  height: 2.125rem;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #2ba8a0, #1f8f87);
-  font-size: 0.75rem;
-  font-weight: 700;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-full);
+  background-color: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-weight: 600;
+  @include m.text-xs;
 }
 
 .doctors-profile-copy {
@@ -106,50 +134,70 @@ async function handleAccountSettings(): Promise<void> {
 }
 
 .doctors-profile-name {
+  color: var(--text-primary);
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.84375rem;
-  font-weight: 600;
+  @include m.text-sm;
 }
 
 .doctors-profile-meta {
+  color: var(--text-tertiary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin-top: 0.125rem;
-  font-size: 0.71875rem;
-  color: rgba(255, 255, 255, 0.55);
+  @include m.text-xs;
+}
+
+.doctors-profile-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: var(--text-tertiary);
 }
 
 .doctors-profile-menu {
   position: absolute;
-  right: 0.75rem;
-  bottom: calc(100% + 0.25rem);
+  right: 12px;
+  bottom: calc(100% - 4px);
+  left: 12px;
   z-index: 20;
-  min-width: 12rem;
-  padding: 0.375rem;
-  border: 1px solid var(--medask-ink-200);
-  border-radius: 0.75rem;
-  background-color: #fff;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  padding: 6px 0;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-primary);
+  box-shadow: var(--shadow-lg);
 }
 
 .doctors-profile-menu-item {
   display: flex;
   align-items: center;
+  gap: 10px;
   width: 100%;
-  padding: 0.625rem 0.75rem;
+  padding: 10px 12px;
   border: 0;
-  border-radius: 0.625rem;
   background-color: transparent;
-  color: var(--medask-ink-800);
-  font-size: 0.8125rem;
+  color: var(--text-primary);
   font-weight: 500;
   text-align: left;
+  @include m.text-sm;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--text-tertiary);
+  }
 
   &:hover {
-    background-color: var(--medask-ink-100);
+    background-color: var(--bg-tertiary);
   }
+}
+
+.doctors-profile-menu-divider {
+  height: 1px;
+  margin: 4px 8px;
+  background-color: var(--bg-quaternary);
 }
 </style>

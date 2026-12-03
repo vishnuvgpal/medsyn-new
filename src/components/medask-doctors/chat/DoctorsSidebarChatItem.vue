@@ -52,6 +52,11 @@ function cancelRename(): void {
   renameValue.value = props.conversation.title
 }
 
+function handleDelete(): void {
+  isMenuOpen.value = false
+  emit('delete')
+}
+
 function commitRename(): void {
   const nextTitle: string = renameValue.value.trim()
   if (!nextTitle) {
@@ -69,14 +74,13 @@ function commitRename(): void {
     <div
       v-if="!isRenaming"
       class="doctors-sidebar-chat-link"
-      :class="{ 'is-active': props.active }"
+      :class="{ 'is-active': props.active, 'is-menu-open': isMenuOpen }"
       :title="props.historyDate.fullDateLabel"
       role="button"
       tabindex="0"
       @click="emit('select')"
       @keydown.enter.prevent="emit('select')"
     >
-      <span class="doctors-sidebar-chat-icon">💬</span>
       <span class="doctors-sidebar-chat-copy">
         <span class="doctors-sidebar-chat-title">{{
           props.conversation.title
@@ -117,36 +121,42 @@ function commitRename(): void {
         <DoctorsIcon name="more-vertical" :size="13" />
       </button>
     </div>
-
     <div
       v-else
-      class="doctors-sidebar-chat-link is-active"
+      class="doctors-sidebar-chat-link is-active is-renaming"
       :title="props.historyDate.fullDateLabel"
     >
-      <span class="doctors-sidebar-chat-icon">💬</span>
       <input
         ref="renameInput"
         v-model="renameValue"
         class="doctors-sidebar-chat-input"
+        aria-label="Chat name"
         @blur="commitRename"
         @keydown.enter.prevent="commitRename"
         @keydown.esc.prevent="cancelRename"
       />
     </div>
-
     <div v-if="isMenuOpen" class="doctors-sidebar-chat-menu">
       <button
         type="button"
         class="doctors-sidebar-chat-menu-item"
         @click="startRename"
       >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+        </svg>
         Rename
       </button>
+      <div class="doctors-sidebar-chat-menu-divider" />
       <button
         type="button"
         class="doctors-sidebar-chat-menu-item is-danger"
-        @click="emit('delete')"
+        @click="handleDelete"
       >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14" />
+        </svg>
         Delete
       </button>
     </div>
@@ -154,6 +164,8 @@ function commitRename(): void {
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/css/doctors-mixins' as m;
+
 .doctors-sidebar-chat-item {
   position: relative;
 }
@@ -161,24 +173,28 @@ function commitRename(): void {
 .doctors-sidebar-chat-link {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  width: 100%;
-  padding: 0.625rem 0.75rem;
-  border: 0;
-  border-radius: 0.75rem;
-  background-color: transparent;
-  color: rgba(255, 255, 255, 0.8);
-  text-align: left;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  @include m.text-sm;
+  @include m.focus-visible-ring;
 
-  &:hover,
-  &.is-active {
-    background-color: rgba(43, 168, 160, 0.2);
-    color: #fff;
+  &:hover {
+    background-color: var(--bg-tertiary);
+    color: var(--text-primary);
   }
-}
 
-.doctors-sidebar-chat-icon {
-  opacity: 0.68;
+  &.is-active {
+    border-color: var(--border-secondary);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-xs);
+  }
 }
 
 .doctors-sidebar-chat-copy {
@@ -186,101 +202,143 @@ function commitRename(): void {
   min-width: 0;
 }
 
-.doctors-sidebar-chat-date {
-  display: block;
-  font-size: 0.6875rem;
-  margin-top: 0.25rem;
-  color: var(--medask-ink-200);
-}
-
 .doctors-sidebar-chat-title {
   display: block;
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.84375rem;
+}
+
+.doctors-sidebar-chat-date {
+  display: block;
+  color: var(--text-tertiary);
+  font-weight: 400;
+  @include m.text-xs;
+}
+
+.doctors-sidebar-chat-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-accent);
   font-weight: 500;
+  @include m.text-xs;
+}
+
+.doctors-sidebar-chat-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-accent);
+  animation: doctors-streaming-pulse 1.2s ease-in-out infinite;
 }
 
 .doctors-sidebar-chat-menu-trigger {
-  display: inline-flex;
+  display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 1.375rem;
-  height: 1.375rem;
+  width: 22px;
+  height: 22px;
+  margin-right: -4px;
+  padding: 0;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   background-color: transparent;
-  color: rgba(255, 255, 255, 0.64);
+  color: var(--text-tertiary);
+  opacity: 0;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    background-color: var(--bg-quaternary);
+    color: var(--text-primary);
+  }
+}
+
+.doctors-sidebar-chat-link:hover .doctors-sidebar-chat-menu-trigger,
+.doctors-sidebar-chat-link:focus-within .doctors-sidebar-chat-menu-trigger,
+.doctors-sidebar-chat-link.is-menu-open .doctors-sidebar-chat-menu-trigger {
+  opacity: 1;
+}
+
+.doctors-sidebar-chat-link.is-menu-open .doctors-sidebar-chat-menu-trigger {
+  background-color: var(--bg-quaternary);
+}
+
+.doctors-sidebar-chat-input {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 8px;
+  border: 1.5px solid var(--border-accent);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  outline: none;
+  @include m.text-sm;
+  @include m.focus-shadow;
 }
 
 .doctors-sidebar-chat-menu {
   position: absolute;
-  top: calc(100% + 0.25rem);
-  right: 0.25rem;
-  z-index: 12;
-  min-width: 9rem;
-  padding: 0.25rem;
-  border: 1px solid var(--medask-ink-200);
-  border-radius: 0.75rem;
-  background-color: #fff;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+  top: calc(100% + 4px);
+  right: 4px;
+  z-index: 5;
+  min-width: 160px;
+  padding: 4px;
+  @include m.menu-panel;
 }
 
 .doctors-sidebar-chat-menu-item {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 100%;
-  padding: 0.625rem 0.75rem;
+  padding: 8px 10px;
   border: 0;
-  border-radius: 0.625rem;
+  border-radius: var(--radius-md);
   background-color: transparent;
-  color: var(--medask-ink-800);
-  font-size: 0.8125rem;
+  color: var(--text-primary);
   font-weight: 500;
   text-align: left;
+  @include m.text-sm;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--text-tertiary);
+  }
 
   &:hover {
-    background-color: var(--medask-ink-100);
+    background-color: var(--bg-tertiary);
   }
 
   &.is-danger {
-    color: #c13f3f;
+    color: var(--text-error-primary);
+
+    svg {
+      color: inherit;
+    }
+
+    &:hover {
+      background-color: var(--bg-error-primary);
+    }
   }
 }
 
-.doctors-sidebar-chat-input {
-  width: 100%;
-  min-width: 0;
-  padding: 0.25rem 0.5rem;
-  border: 1.5px solid var(--medask-teal-500);
-  border-radius: 0.5rem;
-  font-size: 0.8125rem;
-  color: var(--medask-ink-900);
+.doctors-sidebar-chat-menu-divider {
+  height: 1px;
+  margin: 4px 0;
+  background-color: var(--bg-quaternary);
 }
-.doctors-sidebar-chat-status {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 0.6875rem;
-  margin-top: 0.25rem;
-  color: var(--medask-ink-200);
-}
-.doctors-sidebar-chat-status-dot {
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 50%;
-  background: currentColor;
-  animation: doctors-sidebar-chat-pulse 1.2s ease-in-out infinite;
-}
-@keyframes doctors-sidebar-chat-pulse {
-  50% {
-    opacity: 0.3;
-  }
-}
+
 @media (prefers-reduced-motion: reduce) {
   .doctors-sidebar-chat-status-dot {
     animation: none;
+  }
+}
+
+@media (hover: none) {
+  .doctors-sidebar-chat-menu-trigger {
+    opacity: 1;
   }
 }
 </style>

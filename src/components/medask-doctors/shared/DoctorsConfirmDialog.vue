@@ -28,8 +28,12 @@ function handleCancel(): void {
 <template>
   <div v-if="confirmDialog" class="doctors-confirm-root">
     <div class="doctors-confirm-backdrop" @click="handleCancel" />
-    <div class="doctors-confirm-card" role="dialog" :aria-label="confirmDialog.title">
-      <div v-if="confirmDialog.danger" class="doctors-confirm-danger">!</div>
+    <div class="doctors-confirm-card" role="dialog" aria-modal="true" :aria-label="confirmDialog.title">
+      <div v-if="confirmDialog.danger" class="doctors-confirm-danger">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14" />
+        </svg>
+      </div>
       <h2 class="doctors-confirm-title">{{ confirmDialog.title }}</h2>
       <p class="doctors-confirm-body">{{ confirmDialog.body }}</p>
       <div class="doctors-confirm-actions">
@@ -50,84 +54,70 @@ function handleCancel(): void {
 </template>
 
 <style scoped lang="scss">
-.doctors-confirm-root {
-  position: fixed;
-  inset: 0;
-  z-index: 1300;
-}
+@use '@/assets/css/doctors-mixins' as m;
 
 .doctors-confirm-backdrop {
-  position: absolute;
-  inset: 0;
-  background-color: rgba(13, 22, 38, 0.45);
+  z-index: 1350;
+  @include m.overlay;
 }
 
 .doctors-confirm-card {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: min(27.5rem, calc(100vw - 2rem));
-  padding: 1.5rem;
-  border-radius: 0.875rem;
-  background-color: #fff;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24);
+  z-index: 1351;
+  @include m.dialog-panel(440px);
 }
 
 .doctors-confirm-danger {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  margin-bottom: 0.875rem;
-  border-radius: 0.75rem;
-  background-color: #fff1f1;
-  color: #c13f3f;
-  font-weight: 700;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-error-primary);
+  color: var(--text-error-primary);
 }
 
 .doctors-confirm-title {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--medask-ink-900);
+  margin: 0 0 6px;
+  color: var(--text-primary);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  @include m.text-md;
 }
 
 .doctors-confirm-body {
-  margin: 0 0 1.25rem;
-  font-size: 0.875rem;
-  line-height: 1.55;
-  color: var(--medask-ink-500);
+  margin: 0 0 32px;
+  color: var(--text-tertiary);
+  @include m.text-sm;
 }
 
 .doctors-confirm-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.5rem;
-}
-
-.doctors-confirm-cancel,
-.doctors-confirm-accept {
-  height: 2.25rem;
-  padding: 0 0.875rem;
-  border: 1px solid transparent;
-  border-radius: 0.625rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
+  gap: 12px;
 }
 
 .doctors-confirm-cancel {
-  background-color: transparent;
-  color: var(--medask-ink-700);
+  @include m.button-secondary(true);
 }
 
 .doctors-confirm-accept {
-  background-color: var(--medask-navy-800);
-  color: #fff;
+  @include m.button-primary(true);
 
   &.is-danger {
-    background-color: #c13f3f;
+    background-color: var(--bg-error-solid);
+    color: var(--white);
+
+    &:hover:not(:disabled) {
+      background-color: var(--bg-error-solid_hover);
+    }
+  }
+}
+
+@include m.below-md {
+  .doctors-confirm-actions {
+    flex-direction: column-reverse;
   }
 }
 </style>
