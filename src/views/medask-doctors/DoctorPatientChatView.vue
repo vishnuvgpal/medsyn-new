@@ -1,18 +1,451 @@
 <script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
+
+import DoctorsComposer from '@/components/medask-doctors/chat/DoctorsComposer.vue'
+import DoctorsMessageList from '@/components/medask-doctors/chat/DoctorsMessageList.vue'
+import DoctorsMobileTopBar from '@/components/medask-doctors/chat/DoctorsMobileTopBar.vue'
+import DoctorsStreamingIndicator from '@/components/medask-doctors/chat/DoctorsStreamingIndicator.vue'
 import DoctorsSidebarShell from '@/components/medask-doctors/layout/DoctorsSidebarShell.vue'
+import DoctorsPatientContextDrawer from '@/components/medask-doctors/patients/DoctorsPatientContextDrawer.vue'
+import DoctorsPatientContextStrip from '@/components/medask-doctors/patients/DoctorsPatientContextStrip.vue'
+import DoctorsTranscribeButton from '@/components/medask-doctors/patients/DoctorsTranscribeButton.vue'
+import DoctorsFullPageMessage from '@/components/medask-doctors/shared/DoctorsFullPageMessage.vue'
+import DoctorsIcon from '@/components/medask-doctors/shared/DoctorsIcon.vue'
+import { MedaskDoctorsApiError } from '@/api/medaskDoctorsApiClient'
+import { useClipboard } from '@/composables/useClipboard'
+import type { ChatAccessTicket } from '@/stores/medaskDoctorsChat'
+import { useMedaskDoctorsChatStore } from '@/stores/medaskDoctorsChat'
+import { useMedaskDoctorsPatientsStore } from '@/stores/medaskDoctorsPatients'
+import { useMedaskDoctorsUiStore } from '@/stores/medaskDoctorsUi'
+import type {
+  AskQuestionResult,
+  DoctorsQuestionPayload,
+  ReadonlyDoctorsMessage,
+} from '@/types/medaskDoctors'
+import type { DoctorsPatientChat } from '@/types/medaskDoctorsPatients'
+
+// A chat about one patient. It is an ordinary conversation: the same message
+// list, the same question box and the same live answer as the general chat.
+// What differs is the band above the question box, which says whose details
+// the answer uses, and the panel that lists them.
+const props = defineProps<{
+  patient_id: string
+  conversation_id: string
+}>()
+
+const chatStore = useMedaskDoctorsChatStore()
+const patientsStore = useMedaskDoctorsPatientsStore()
+const uiStore = useMedaskDoctorsUiStore()
+const { copyText } = useClipboard()
+const { activePatient: patient, activePatientState } = storeToRefs(patientsStore)
+
+const loadFailure = ref<'chat-missing' | 'patient-missing' | 'generic' | null>(null)
+const isConversationLoaded = ref<boolean>(false)
+const isContextOpen = ref<boolean>(false)
+let viewRevision: number = 0
+
+async function showRouteConversation(): Promise<void> {
+  viewRevision += 1
+  const revision: number = viewRevision
+  const chatAccessTicket: ChatAccessTicket | null = chatStore.captureChatAccessTicket()
+  if (chatAccessTicket === null) {
+    return
+  }
+  const conversationId: string = props.conversation_id
+  loadFailure.value = null
+  isConversationLoaded.value = false
+  // A conversation opened under a patient belongs to that patient, not to the general history.
+  patientsStore.markPatientChat({ conversationId })
+  chatStore.selectConversation({ conversationId })
+
+  const patientLoad: Promise<void> = patientsStore.loadPatient({ patientId: props.patient_id })
+  void chatStore.loadSidebar()
+  try {
+    await chatStore.loadConversation({ conversationId })
+  } catch (error: unknown) {
+    if (revision !== viewRevision) return
+    loadFailure.value =
+      error instanceof MedaskDoctorsApiError &&
+      (error.code === 'conversation_not_found' || error.status === 404)
+        ? 'chat-missing'
+        : 'generic'
+    return
+  }
+  await patientLoad
+  if (revision !== viewRevision) return
+  if (activePatientState.value === 'missing') {
+    loadFailure.value = 'patient-missing'
+    return
+  }
+  if (activePatientState.value === 'failed') {
+    loadFailure.value = 'generic'
+    return
+  }
+  isConversationLoaded.value = true
+  await chatStore.loadConversationDocuments({ conversationId })
+}
+
+onMounted(showRouteConversation)
+watch((): string => `${props.patient_id}/${props.conversation_id}`, showRouteConversation)
+watch(
+  (): boolean => chatStore.chatAccess === 'open',
+  async (isOpen: boolean): Promise<void> => {
+    if (isOpen) await showRouteConversation()
+  },
+)
+onUnmounted((): void => {
+  viewRevision += 1
+})
+
+/** Nothing asked yet: the page invites the first question about this patient. */
+const isEmpty = computed<boolean>(
+  (): boolean =>
+    isConversationLoaded.value &&
+    chatStore.messages.length === 0 &&
+    !chatStore.isActiveConversationAwaitingAnswer,
+)
+
+const chatTitle = computed<string>((): string =>
+  isEmpty.value ? 'New chat' : (chatStore.activeConversationTitle ?? 'Conversation'),
+)
+
+async function sendQuestion(payload: DoctorsQuestionPayload): Promise<AskQuestionResult> {
+  const conversationId: string = props.conversation_id
+  const chatAccessTicket: ChatAccessTicket | null = chatStore.captureChatAccessTicket()
+  const result: AskQuestionResult = await chatStore.askQuestion({
+    conversationId,
+    question: payload.question,
+  })
+  if (
+    result.kind === 'startupFailed' &&
+    chatAccessTicket !== null &&
+    props.conversation_id === conversationId &&
+    chatStore.isChatAccessCurrent({ chatAccessTicket })
+  ) {
+    uiStore.showToast({ message: 'Unable to send question — please try again' })
+  }
+  // The first question gives a new chat its title; fetch the patient again so the chat is listed.
+  const isListed: boolean =
+    patient.value?.chats.some((chat: DoctorsPatientChat): boolean => chat.id === conversationId) ?? false
+  if (!isListed && props.conversation_id === conversationId) {
+    void patientsStore.loadPatient({ patientId: props.patient_id })
+  }
+  return result
+}
+
+function onAskFollowUp(payload: DoctorsQuestionPayload): void {
+  void sendQuestion(payload)
+}
+
+async function copyResponse(payload: { text: string }): Promise<void> {
+  const copied: boolean = await copyText(payload.text)
+  uiStore.showToast({ message: copied ? 'Response copied to clipboard' : 'Unable to copy response' })
+}
+
+/** Copy the doctor's latest question, as in the general chat. */
+async function copyQuestion(): Promise<void> {
+  const latestQuestion: ReadonlyDoctorsMessage | undefined = [...chatStore.messages]
+    .reverse()
+    .find((message: ReadonlyDoctorsMessage): boolean => message.role === 'user')
+  if (!latestQuestion) {
+    return
+  }
+  const copied: boolean = await copyText(latestQuestion.content)
+  uiStore.showToast({ message: copied ? 'Question copied to clipboard' : 'Unable to copy question' })
+}
+
+// "Jump to latest" appears when the doctor has scrolled up, away from the newest text.
+const JUMP_THRESHOLD_PX: number = 160
+const messagesRegion = ref<HTMLElement | null>(null)
+const isAwayFromLatest = ref<boolean>(false)
+
+function onMessagesScroll(): void {
+  const region: HTMLElement | null = messagesRegion.value
+  if (!region) {
+    return
+  }
+  isAwayFromLatest.value = region.scrollHeight - region.scrollTop - region.clientHeight > JUMP_THRESHOLD_PX
+}
+
+async function jumpToLatest(): Promise<void> {
+  await nextTick()
+  const region: HTMLElement | null = messagesRegion.value
+  region?.scrollTo({ top: region.scrollHeight, behavior: 'smooth' })
+}
 </script>
 
 <template>
-  <DoctorsSidebarShell>
-    <div class="doctors-placeholder-page">
-      <h1>Patient chat</h1>
-      <p>This post-MVP surface remains present behind a feature flag.</p>
+  <DoctorsSidebarShell viewport-bounded>
+    <div class="doctors-chat-page">
+      <DoctorsMobileTopBar :title="chatTitle">
+        <button
+          v-if="!loadFailure && !isEmpty"
+          type="button"
+          class="doctors-patient-chat-copy"
+          aria-label="Copy question"
+          @click="copyQuestion"
+        >
+          <DoctorsIcon name="copy" :size="14" />
+        </button>
+      </DoctorsMobileTopBar>
+
+      <div class="doctors-chat-region">
+        <div class="doctors-chat-column" :class="{ 'is-empty': isEmpty }">
+          <header class="doctors-patient-chat-topbar">
+            <nav class="doctors-patient-chat-breadcrumb" aria-label="Breadcrumb">
+              <RouterLink to="/patients">Patients</RouterLink>
+              <span aria-hidden="true">/</span>
+              <RouterLink :to="`/patients/${props.patient_id}`">{{ patient?.name ?? 'Patient' }}</RouterLink>
+              <span aria-hidden="true">/</span>
+              <strong>{{ chatTitle }}</strong>
+            </nav>
+            <button
+              v-if="!loadFailure && !isEmpty"
+              type="button"
+              class="doctors-patient-chat-copy"
+              aria-label="Copy question"
+              title="Copy question"
+              @click="copyQuestion"
+            >
+              <DoctorsIcon name="copy" :size="14" />
+            </button>
+          </header>
+
+          <DoctorsFullPageMessage v-if="loadFailure" :kind="loadFailure" embedded />
+
+          <template v-else-if="isEmpty">
+            <div class="doctors-patient-chat-empty" tabindex="0" role="region" aria-label="New patient chat">
+              <div class="doctors-patient-chat-empty-content">
+                <h1 class="doctors-patient-chat-empty-title">Ask about this patient</h1>
+                <p class="doctors-patient-chat-empty-copy">
+                  Answers use this patient's details and reports, together with the guidelines.
+                </p>
+              </div>
+            </div>
+          </template>
+
+          <div v-else class="doctors-chat-active-frame">
+            <div
+              ref="messagesRegion"
+              class="doctors-chat-active-body"
+              tabindex="0"
+              role="region"
+              aria-label="Conversation messages"
+              @scroll.passive="onMessagesScroll"
+            >
+              <div class="doctors-chat-active-wrap">
+                <DoctorsMessageList
+                  :messages="chatStore.messages"
+                  @ask="onAskFollowUp"
+                  @copy="copyResponse"
+                  @retry="onAskFollowUp"
+                />
+                <DoctorsStreamingIndicator
+                  :is-streaming="chatStore.isActiveConversationAwaitingAnswer"
+                  :status-messages="chatStore.statusMessages"
+                />
+              </div>
+            </div>
+            <button v-if="isAwayFromLatest" type="button" class="doctors-chat-jump" @click="jumpToLatest">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M19 12l-7 7-7-7" />
+              </svg>
+              Jump to latest
+            </button>
+          </div>
+
+          <DoctorsComposer
+            v-if="!loadFailure"
+            :conversation-id="props.conversation_id"
+            :placeholder="isEmpty ? 'Ask about this patient…' : 'Ask a follow-up question…'"
+            :submit-question="sendQuestion"
+            @send="sendQuestion"
+          >
+            <template v-if="patient" #context>
+              <DoctorsPatientContextStrip :patient="patient" @view="isContextOpen = true" />
+            </template>
+            <template v-if="patient" #tools>
+              <DoctorsTranscribeButton :patient-id="patient.id" source="patient" :label="patient.name" variant="icon" />
+            </template>
+          </DoctorsComposer>
+          <div v-if="isEmpty" class="doctors-patient-chat-empty-spacer" aria-hidden="true" />
+        </div>
+      </div>
     </div>
+
+    <DoctorsPatientContextDrawer
+      v-if="patient"
+      :is-open="isContextOpen"
+      :patient="patient"
+      @close="isContextOpen = false"
+    />
   </DoctorsSidebarShell>
 </template>
 
 <style scoped lang="scss">
-.doctors-placeholder-page {
-  padding: 2rem;
+@use '@/assets/css/doctors-mixins' as m;
+
+.doctors-patient-chat-topbar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 65px;
+  padding: 14px 32px;
+  border-bottom: 1px solid var(--border-secondary);
+}
+
+.doctors-patient-chat-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-tertiary);
+  font-weight: 500;
+  @include m.text-sm;
+
+  a {
+    color: var(--text-tertiary);
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--text-primary);
+    }
+  }
+
+  span {
+    color: var(--text-quaternary);
+  }
+
+  strong {
+    color: var(--text-primary);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.doctors-patient-chat-copy {
+  @include m.button-icon(36px);
+  flex-shrink: 0;
+  border: 1px solid var(--border-secondary);
+  background-color: var(--bg-primary);
+  color: var(--text-secondary);
+}
+
+// New chat: the invitation and the question box sit together in the middle.
+.doctors-patient-chat-empty {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 4rem;
+  min-width: 0;
+  padding: 32px 20px 24px;
+  overflow-y: auto;
+  text-align: center;
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+}
+
+.doctors-patient-chat-empty-title {
+  margin: 0 0 8px;
+  color: var(--text-primary);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  @include m.display-xs;
+}
+
+.doctors-patient-chat-empty-copy {
+  margin: 0;
+  color: var(--text-tertiary);
+  @include m.text-sm;
+}
+
+.doctors-patient-chat-empty-spacer {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+// The first question box is a little narrower than the follow-up one.
+.doctors-chat-column.is-empty :deep(.doctors-composer-frame) {
+  max-width: 696px;
+}
+
+.doctors-chat-active-frame {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 4rem;
+  min-width: 0;
+}
+
+.doctors-chat-active-body {
+  flex: 1 1 0;
+  min-height: 4rem;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 32px 32px 20px;
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+}
+
+.doctors-chat-active-wrap {
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.doctors-chat-jump {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-full);
+  background-color: var(--bg-primary);
+  color: var(--text-secondary);
+  box-shadow: var(--shadow-md);
+  font-weight: 600;
+  transform: translateX(-50%);
+  @include m.text-sm;
+
+  &:hover {
+    background-color: var(--bg-secondary);
+  }
+}
+
+@media (max-width: 767px) {
+  .doctors-patient-chat-topbar {
+    display: none;
+  }
+
+  .doctors-patient-chat-empty {
+    align-items: center;
+  }
+
+  .doctors-patient-chat-empty-spacer {
+    display: none;
+  }
+
+  .doctors-chat-active-body {
+    padding: 20px 16px;
+  }
 }
 </style>

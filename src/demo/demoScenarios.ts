@@ -232,9 +232,97 @@ const SETTINGS_AND_SHELL: DemoScenario[] = [
   { id: 's7-success', screenId: 'S7', screen: 'Toast', label: 'Success', path: '/chat/chat-1', session: 'active', steps: [{ wait: 400 }, { click: '.doctors-message-copy' }] },
 ]
 
+// ── Patients ───────────────────────────────────────────────────────────
+const RAVI: string = '/patients/ravi-kumar'
+const RAVI_CHAT: string = `${RAVI}/chat/pchat-ravi-kumar-c1`
+const REPORTS_TAB: DemoStep = { click: '#patient-tab-reports' }
+const VISITS_TAB: DemoStep = { click: '#patient-tab-visits' }
+const REPORT_INPUT: string = '.doctors-patient-file-input'
+const ECHO: { name: string; size: number } = { name: 'Echocardiogram_2026-11-20.pdf', size: 2_400_000 }
+const START_RECORDING: DemoStep[] = [{ click: '.doctors-transcribe-button' }, { wait: 200 }, { click: '.doctors-transcribe-primary' }]
+const TRANSCRIBE_CALL: string = 'POST /patients/ravi-kumar/transcriptions'
+const LIVE_TEXT_NOTE: string =
+  'The text shown while recording is sample text. The real build shows it only if the server sends text while listening; otherwise the panel says "Listening…".'
+const PATIENT_QUESTION: string =
+  "Ravi's HbA1c has jumped from 7.3% to 7.8% in the last 3 months. Should I escalate therapy now, or wait and try lifestyle first given he's been on holiday?"
+
+const PATIENTS: DemoScenario[] = [
+  // P1 Patients list
+  { id: 'p1-list', screenId: 'P1', screen: 'Patients list', label: 'List', path: '/patients', session: 'active' },
+  { id: 'p1-empty', screenId: 'P1', screen: 'Patients list', label: 'No patients yet', path: '/patients', session: 'active', flags: ['patients-empty'] },
+  { id: 'p1-loading', screenId: 'P1', screen: 'Patients list', label: 'Loading', path: '/patients', session: 'active', answers: { 'GET /patients': 'slow' } },
+  { id: 'p1-search-none', screenId: 'P1', screen: 'Patients list', label: 'Search with no match', path: '/patients', session: 'active', steps: [{ click: '.doctors-patients-search' }, { fill: '.doctors-search-input', value: 'zzz' }] },
+
+  // P2 New patient
+  { id: 'p2-form', screenId: 'P2', screen: 'New patient', label: 'Form', path: '/patients/new', session: 'active' },
+  { id: 'p2-errors', screenId: 'P2', screen: 'New patient', label: 'Field errors', path: '/patients/new', session: 'active', steps: [{ submit: '.doctors-patient-new-card' }] },
+  { id: 'p2-saving', screenId: 'P2', screen: 'New patient', label: 'Saving', path: '/patients/new', session: 'active', answers: { 'POST /patients': 'slow' }, steps: [{ fill: '#patient-name', value: 'Ravi Kumar' }, { fill: '#patient-age', value: '58' }, { fill: '#patient-mrn', value: '10442' }, { fill: '#patient-conditions', value: 'Type 2 Diabetes, Hypertension, CKD Stage 3' }, { submit: '.doctors-patient-new-card' }] },
+
+  // P3 Patient detail
+  { id: 'p3-chats', screenId: 'P3', screen: 'Patient detail', label: 'Chats tab', path: RAVI, session: 'active' },
+  { id: 'p3-reports', screenId: 'P3', screen: 'Patient detail', label: 'Reports tab', path: RAVI, session: 'active', steps: [REPORTS_TAB] },
+  { id: 'p3-visits', screenId: 'P3', screen: 'Patient detail', label: 'Visit notes tab', path: RAVI, session: 'active', steps: [VISITS_TAB] },
+  { id: 'p3-reports-empty', screenId: 'P3', screen: 'Patient detail', label: 'Reports empty', path: RAVI, session: 'active', flags: ['reports-empty'], steps: [REPORTS_TAB] },
+  { id: 'p3-visits-empty', screenId: 'P3', screen: 'Patient detail', label: 'Visit notes empty', path: RAVI, session: 'active', flags: ['visits-empty'], steps: [VISITS_TAB] },
+  { id: 'p3-chats-empty', screenId: 'P3', screen: 'Patient detail', label: 'Chats empty', path: RAVI, session: 'active', flags: ['chats-empty'] },
+
+  // P4 Edit patient
+  { id: 'p4-edit', screenId: 'P4', screen: 'Edit patient', label: 'Form', path: RAVI, session: 'active', steps: [{ click: '.doctors-patient-edit' }] },
+
+  // P5 Report upload
+  { id: 'p5-uploading', screenId: 'P5', screen: 'Report upload', label: 'Uploading', path: RAVI, session: 'active', flags: ['upload-stall'], steps: [REPORTS_TAB, { attach: REPORT_INPUT, files: [ECHO] }] },
+  { id: 'p5-reading', screenId: 'P5', screen: 'Report upload', label: 'Reading the report', path: RAVI, session: 'active', flags: ['report-reading'], steps: [REPORTS_TAB, { attach: REPORT_INPUT, files: [ECHO] }] },
+  { id: 'p5-failed', screenId: 'P5', screen: 'Report upload', label: 'Failed, with Retry', path: RAVI, session: 'active', flags: ['upload-fail'], steps: [REPORTS_TAB, { attach: REPORT_INPUT, files: [ECHO] }] },
+  { id: 'p5-refused', screenId: 'P5', screen: 'Report upload', label: 'Refused: wrong type or too large', path: RAVI, session: 'active', steps: [REPORTS_TAB, { attach: REPORT_INPUT, files: [{ name: 'Hospital_PACS_export.zip', size: 8_000_000 }] }] },
+  { id: 'p5-delete', screenId: 'P5', screen: 'Report upload', label: 'Delete confirm', path: RAVI, session: 'active', steps: [REPORTS_TAB, { click: '.doctors-report-row-delete' }] },
+
+  // P6 Report viewer
+  { id: 'p6-pdf', screenId: 'P6', screen: 'Report viewer', label: 'PDF', path: RAVI, session: 'active', steps: [REPORTS_TAB, { click: '.doctors-report-row.is-openable' }], note: 'The page inside the viewer is a stand-in. The real viewer shows the stored file.' },
+  { id: 'p6-image', screenId: 'P6', screen: 'Report viewer', label: 'Image', path: RAVI, session: 'active', steps: [REPORTS_TAB, { click: '.doctors-report-row.is-openable:nth-child(3)' }], note: 'The picture inside the viewer is a stand-in. The real viewer shows the stored file.' },
+  { id: 'p6-loading', screenId: 'P6', screen: 'Report viewer', label: 'Loading', path: RAVI, session: 'active', flags: ['report-file-slow'], steps: [REPORTS_TAB, { click: '.doctors-report-row.is-openable' }] },
+  { id: 'p6-failed', screenId: 'P6', screen: 'Report viewer', label: 'Failed', path: RAVI, session: 'active', flags: ['report-file-fail'], steps: [REPORTS_TAB, { click: '.doctors-report-row.is-openable' }] },
+
+  // P7 Add visit note
+  { id: 'p7-add', screenId: 'P7', screen: 'Add visit note', label: 'Empty', path: RAVI, session: 'active', steps: [VISITS_TAB, { click: '.doctors-patient-add' }] },
+  { id: 'p7-delete', screenId: 'P7', screen: 'Add visit note', label: 'Delete confirm', path: RAVI, session: 'active', steps: [VISITS_TAB, { click: '.doctors-patient-visit .doctors-patient-row-delete' }] },
+
+  // P8 Patient chat
+  { id: 'p8-chat', screenId: 'P8', screen: 'Patient chat', label: 'With patient context', path: RAVI_CHAT, session: 'active' },
+
+  // P11 Transcribe a consultation
+  { id: 'p11-permission', screenId: 'P11', screen: 'Transcribe a consultation', label: 'Microphone permission', path: RAVI, session: 'active', steps: [{ click: '.doctors-transcribe-button' }] },
+  { id: 'p11-denied', screenId: 'P11', screen: 'Transcribe a consultation', label: 'Microphone blocked', path: RAVI, session: 'active', flags: ['mic-denied'], steps: START_RECORDING },
+  { id: 'p11-recording', screenId: 'P11', screen: 'Transcribe a consultation', label: 'Recording', path: RAVI, session: 'active', steps: START_RECORDING, note: LIVE_TEXT_NOTE },
+  { id: 'p11-paused', screenId: 'P11', screen: 'Transcribe a consultation', label: 'Paused', path: RAVI, session: 'active', steps: [...START_RECORDING, { wait: 2200 }, { click: '.doctors-transcribe-secondary.is-small' }], note: LIVE_TEXT_NOTE },
+  { id: 'p11-minimised', screenId: 'P11', screen: 'Transcribe a consultation', label: 'Minimised', path: RAVI, session: 'active', steps: [...START_RECORDING, { wait: 600 }, { click: '.doctors-transcribe-minimise' }] },
+  { id: 'p11-processing', screenId: 'P11', screen: 'Transcribe a consultation', label: 'Turning into text', path: RAVI, session: 'active', answers: { [TRANSCRIBE_CALL]: 'slow' }, steps: [...START_RECORDING, { wait: 1200 }, { click: '.doctors-transcribe-primary.is-small' }] },
+  { id: 'p11-failed', screenId: 'P11', screen: 'Transcribe a consultation', label: 'Failed', path: RAVI, session: 'active', answers: { [TRANSCRIBE_CALL]: { status: 502, code: 'transcription_failed', message: 'Transcription failed' } }, steps: [...START_RECORDING, { wait: 1200 }, { click: '.doctors-transcribe-primary.is-small' }] },
+  { id: 'p11-review', screenId: 'P11', screen: 'Transcribe a consultation', label: 'Review before saving', path: RAVI, session: 'active', steps: [...START_RECORDING, { wait: 1200 }, { click: '.doctors-transcribe-primary.is-small' }] },
+  { id: 'p11-discard', screenId: 'P11', screen: 'Transcribe a consultation', label: 'Discard confirm', path: RAVI, session: 'active', steps: [...START_RECORDING, { wait: 1200 }, { click: '.doctors-transcribe-ghost' }] },
+
+  // P15 Report reading failed
+  { id: 'p15-unreadable', screenId: 'P15', screen: 'Report reading failed', label: 'Could not read this file', path: RAVI, session: 'active', flags: ['report-unreadable'], steps: [REPORTS_TAB] },
+
+  // P16 Patient context
+  { id: 'p16-context', screenId: 'P16', screen: 'Patient context', label: 'Default', path: RAVI_CHAT, session: 'active', steps: [{ click: '.doctors-patient-strip-view' }] },
+  { id: 'p16-empty', screenId: 'P16', screen: 'Patient context', label: 'Empty patient', path: RAVI_CHAT, session: 'active', flags: ['patient-bare'], steps: [{ click: '.doctors-patient-strip-view' }] },
+
+  // P17 to P19 Patient chat states
+  { id: 'p17-empty', screenId: 'P17', screen: 'Patient chat empty', label: 'New chat', path: `${RAVI}/chat/pchat-ravi-kumar-new`, session: 'active' },
+  { id: 'p18-waiting', screenId: 'P18', screen: 'Patient chat waiting', label: 'Waiting', path: RAVI_CHAT, session: 'active', flags: ['question-only', 'stream-waiting'], steps: ask(PATIENT_QUESTION) },
+  { id: 'p19-failed', screenId: 'P19', screen: 'Patient chat failed', label: 'Failed, with Retry', path: RAVI_CHAT, session: 'active', flags: ['failed'] },
+
+  // P21 Delete patient
+  { id: 'p21-delete', screenId: 'P21', screen: 'Delete patient', label: 'Confirm', path: RAVI, session: 'active', steps: [{ click: '.doctors-patient-edit' }, { click: '.doctors-patient-edit-delete button' }] },
+
+  // P22 Edit visit note
+  { id: 'p22-edit', screenId: 'P22', screen: 'Edit visit note', label: 'Form', path: RAVI, session: 'active', steps: [VISITS_TAB, { click: '.doctors-patient-visit-edit' }] },
+]
+
 export const DEMO_SCENARIO_GROUPS: DemoScenarioGroup[] = [
   { area: 'Sign-in and onboarding', scenarios: SIGN_IN_AND_ONBOARDING },
   { area: 'Chat', scenarios: [...CHAT, ...CHAT_MORE] },
+  { area: 'Patients', scenarios: PATIENTS },
   { area: 'Settings and app shell', scenarios: SETTINGS_AND_SHELL },
 ]
 

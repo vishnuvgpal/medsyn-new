@@ -20,6 +20,7 @@ let chatApi: MedaskDoctorsChatApi
 import { useMedaskDoctorsAuthStore } from '@/stores/medaskDoctorsAuth'
 import { useMedaskDoctorsChatStore } from '@/stores/medaskDoctorsChat'
 import { createDoctorsRoutes } from '@/router'
+import { medaskDoctorsApiClient } from '@/api/medaskDoctorsApiClient'
 import DoctorChatEmptyView from '@/views/medask-doctors/DoctorChatEmptyView.vue'
 import DoctorChatActiveView from '@/views/medask-doctors/DoctorChatActiveView.vue'
 import DoctorSettingsView from '@/views/medask-doctors/DoctorSettingsView.vue'
@@ -144,6 +145,26 @@ beforeEach((): void => {
       prompt: 'Synthetic question',
     },
   ]
+  // The patient screens read through the shared client; keep them off the network.
+  vi.spyOn(medaskDoctorsApiClient.patients, 'list').mockResolvedValue([])
+  vi.spyOn(medaskDoctorsApiClient.patients, 'get').mockResolvedValue({
+    id: 'layout-patient-1',
+    initials: 'LP',
+    avatarTone: 'navy',
+    name: 'Layout Patient',
+    age: 50,
+    sex: 'F',
+    mrn: '1',
+    addedLabel: 'Added today',
+    primaryConditions: [],
+    secondaryConditions: [],
+    importantNotes: '',
+    reports: [],
+    visits: [],
+    chats: [],
+    lastSeenLabel: 'Not seen yet',
+    oneLineSummary: '50F',
+  })
   ;(chatApi.conversations.list = vi.fn(
     chatApi.conversations.list,
   )).mockResolvedValue([])
@@ -261,15 +282,10 @@ describe('DoctorsChatLayout real composition', (): void => {
     })
     await router.push('/settings')
     await router.isReady()
-    for (const component of [
-      DoctorSettingsView,
-      DoctorsPatientsView,
-      DoctorPatientNewView,
-      DoctorPatientDetailView,
-      DoctorPatientChatView,
-    ]) {
+    for (const component of [DoctorSettingsView, DoctorsPatientsView, DoctorPatientDetailView]) {
       const wrapper: VueWrapper = mount(component, {
         global: { plugins: [router] },
+        props: component === DoctorPatientDetailView ? { patient_id: 'layout-patient-1' } : {},
       })
       wrappers.push(wrapper)
       await flushPromises()
@@ -287,6 +303,43 @@ describe('DoctorsChatLayout real composition', (): void => {
       wrapper.unmount()
       wrappers.pop()
     }
+  })
+
+  it('shows the new patient form as a page of its own, without the menu', async (): Promise<void> => {
+    const router: ReturnType<typeof createRouter> = createRouter({
+      history: createMemoryHistory(),
+      routes: createDoctorsRoutes(),
+    })
+    await router.push('/patients/new')
+    await router.isReady()
+    const wrapper: VueWrapper = mount(DoctorPatientNewView, {
+      global: { plugins: [router] },
+    })
+    wrappers.push(wrapper)
+    await flushPromises()
+    expect(wrapper.find('.doctors-sidebar-shell').exists()).toBe(false)
+    expect(wrapper.get('form.doctors-patient-new-card').text()).toContain('Create a patient record')
+  })
+
+  it('gives the patient chat the same bounded shell as the general chat', async (): Promise<void> => {
+    const router: ReturnType<typeof createRouter> = createRouter({
+      history: createMemoryHistory(),
+      routes: createDoctorsRoutes(),
+    })
+    await router.push('/patients/layout-patient-1/chat/layout-conversation-1')
+    await router.isReady()
+    const wrapper: VueWrapper = mount(DoctorPatientChatView, {
+      global: { plugins: [router] },
+      props: { patient_id: 'layout-patient-1', conversation_id: 'layout-conversation-1' },
+    })
+    wrappers.push(wrapper)
+    await flushPromises()
+    expect(wrapper.get('.doctors-sidebar-shell').classes()).toContain(
+      'doctors-sidebar-shell--viewport-bounded',
+    )
+    expect(wrapper.get('.doctors-sidebar').classes()).toContain(
+      'doctors-sidebar--viewport-bounded',
+    )
   })
 
   it('keeps document tabs and upload error content inside real composition', async (): Promise<void> => {

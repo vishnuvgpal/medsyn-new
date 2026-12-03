@@ -5,11 +5,15 @@ import { onMounted, onUnmounted, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 
+import DoctorsTranscribeHost from '@/components/medask-doctors/patients/DoctorsTranscribeHost.vue'
 import DoctorsConfirmDialog from '@/components/medask-doctors/shared/DoctorsConfirmDialog.vue'
 import DoctorsConnectionBanner from '@/components/medask-doctors/shared/DoctorsConnectionBanner.vue'
 import DoctorsSearchModal from '@/components/medask-doctors/shared/DoctorsSearchModal.vue'
 import DoctorsToastHost from '@/components/medask-doctors/shared/DoctorsToastHost.vue'
+import { MEDASK_DOCTORS_FLAGS } from '@/lib/medaskDoctorsFlags'
 import { useMedaskDoctorsAuthStore } from '@/stores/medaskDoctorsAuth'
+import { useMedaskDoctorsPatientsStore } from '@/stores/medaskDoctorsPatients'
+import { useMedaskDoctorsTranscribeStore } from '@/stores/medaskDoctorsTranscribe'
 import { useMedaskDoctorsUiStore } from '@/stores/medaskDoctorsUi'
 
 useReloadConfirmation()
@@ -95,6 +99,11 @@ watch(
   () => authStore.isSignedIn,
   async (isNowSignedIn: boolean, wasSignedIn: boolean): Promise<void> => {
     if (wasSignedIn && !isNowSignedIn) {
+      // Nothing about a patient, and no recording, outlives the session.
+      if (MEDASK_DOCTORS_FLAGS.patientManagement) {
+        useMedaskDoctorsTranscribeStore().discard()
+        useMedaskDoctorsPatientsStore().reset()
+      }
       await router.replace({ name: 'doctors-sign-in' })
     }
   },
@@ -127,4 +136,5 @@ onUnmounted((): void => {
   <DoctorsToastHost />
   <DoctorsConfirmDialog />
   <DoctorsSearchModal />
+  <DoctorsTranscribeHost v-if="MEDASK_DOCTORS_FLAGS.patientManagement" />
 </template>

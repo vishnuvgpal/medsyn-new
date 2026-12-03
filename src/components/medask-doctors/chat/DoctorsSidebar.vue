@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, useId, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import { useMedaskDoctorsConversationHistory } from '@/composables/useMedaskDoctorsConversationHistory'
 import DoctorsProfileFooter from '@/components/medask-doctors/chat/DoctorsProfileFooter.vue'
@@ -12,8 +12,10 @@ import DoctorsLogo from '@/components/medask-doctors/shared/DoctorsLogo.vue'
 import { MEDASK_DOCTORS_FLAGS } from '@/lib/medaskDoctorsFlags'
 import { useMedaskDoctorsAuthStore } from '@/stores/medaskDoctorsAuth'
 import { useMedaskDoctorsChatStore } from '@/stores/medaskDoctorsChat'
+import { useMedaskDoctorsPatientsStore } from '@/stores/medaskDoctorsPatients'
 import { useMedaskDoctorsUiStore } from '@/stores/medaskDoctorsUi'
 import type { DoctorsConversationSummary } from '@/types/medaskDoctors'
+import type { DoctorsPatient } from '@/types/medaskDoctorsPatients'
 
 const props = defineProps<{
   activeConversationId?: string
@@ -24,8 +26,25 @@ const chatStore = useMedaskDoctorsChatStore()
 const uiStore = useMedaskDoctorsUiStore()
 const router = useRouter()
 const { isHydrated, isSignedIn } = storeToRefs(authStore)
+const patientsStore = useMedaskDoctorsPatientsStore()
+const route = useRoute()
 const { usage, conversations } = storeToRefs(chatStore)
-const { groups } = useMedaskDoctorsConversationHistory({ conversations })
+// Chats about a patient are listed under that patient, not in the general history.
+const generalConversations = computed<DoctorsConversationSummary[]>((): DoctorsConversationSummary[] =>
+  conversations.value.filter(
+    (conversation: DoctorsConversationSummary): boolean =>
+      !conversation.is_patient_scoped && !patientsStore.isPatientChat(conversation.id),
+  ),
+)
+const { groups } = useMedaskDoctorsConversationHistory({ conversations: generalConversations })
+/** On a patient's page or in a patient chat, that patient's chats sit above the general history. */
+const currentPatient = computed<DoctorsPatient | null>((): DoctorsPatient | null => {
+  const patientId: unknown = route.params.patient_id
+  const patient: DoctorsPatient | null = patientsStore.activePatient
+  return MEDASK_DOCTORS_FLAGS.patientManagement && typeof patientId === 'string' && patient?.id === patientId
+    ? patient
+    : null
+})
 const historyHeadingId: string = useId()
 let hasStartedSidebarLoad: boolean = false
 // True until the first history load finishes, so the list can show placeholder bars.
@@ -95,6 +114,14 @@ function handleDeleteConversation(
       }
     },
   })
+}
+
+async function handleSelectPatientChat(chatId: string): Promise<void> {
+  if (!currentPatient.value) {
+    return
+  }
+  await router.push(`/patients/${currentPatient.value.id}/chat/${chatId}`)
+  uiStore.closeMobileSidebar()
 }
 
 async function handleOpenPatients(): Promise<void> {
@@ -170,6 +197,30 @@ async function handleOpenSearch(): Promise<void> {
       aria-label="Conversation history"
     >
       <section
+        v-if="currentPatient"
+        class="doctors-sidebar-history-group doctors-sidebar-patient-group"
+        :aria-labelledby="`${historyHeadingId}-patient`"
+      >
+        <h2 :id="`${historyHeadingId}-patient`" class="doctors-sidebar-list-label is-patient">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21a8 8 0 0 1 16 0" />
+          </svg>
+          {{ currentPatient.name }} · {{ currentPatient.age }}{{ currentPatient.sex }}
+        </h2>
+        <button
+          v-for="chat in currentPatient.chats"
+          :key="chat.id"
+          type="button"
+          class="doctors-sidebar-patient-chat"
+          :class="{ 'is-active': chat.id === props.activeConversationId }"
+          :aria-current="chat.id === props.activeConversationId ? 'page' : undefined"
+          @click="handleSelectPatientChat(chat.id)"
+        >
+          {{ chat.title }}
+        </button>
+      </section>
+      <section
         v-for="group in groups"
         :key="group.id"
         :aria-labelledby="`${historyHeadingId}-${group.id}`"
@@ -179,7 +230,7 @@ async function handleOpenSearch(): Promise<void> {
           :id="`${historyHeadingId}-${group.id}`"
           class="doctors-sidebar-list-label"
         >
-          {{ group.label }}
+          {{ currentPatient ? `General · ${group.label}` : group.label }}
         </h2>
         <DoctorsSidebarChatItem
           v-for="row in group.rows"
@@ -431,6 +482,48 @@ async function handleOpenSearch(): Promise<void> {
   color: var(--text-tertiary);
   font-weight: 600;
   @include m.text-xs;
+}
+
+// A patient's own chats, above the general history.
+.doctors-sidebar-patient-group {
+  margin-bottom: 16px;
+}
+
+.doctors-sidebar-list-label.is-patient {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-accent);
+}
+
+.doctors-sidebar-patient-chat {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  color: var(--text-secondary);
+  font-weight: 500;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  @include m.text-sm;
+  @include m.focus-visible-ring;
+
+  &:hover {
+    background-color: var(--bg-tertiary);
+    color: var(--text-primary);
+  }
+
+  &.is-active {
+    border-color: var(--border-secondary);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-xs);
+  }
 }
 
 .doctors-sidebar-history-loading {

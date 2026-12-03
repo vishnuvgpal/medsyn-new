@@ -356,17 +356,21 @@ onBeforeUnmount((): void => {
           Drop to attach to this question
         </div>
         <div class="doctors-composer-card">
-          <button
-            v-if="MEDASK_DOCTORS_FLAGS.composerAttachments"
-            type="button"
-            class="doctors-composer-attach"
-            aria-label="Attach document"
-            title="Attach a file"
-            :disabled="isInputLocked"
-            @click="triggerFilePicker"
-          >
-            <DoctorsIcon name="paperclip" :size="18" />
-          </button>
+          <div class="doctors-composer-tools">
+            <button
+              v-if="MEDASK_DOCTORS_FLAGS.composerAttachments"
+              type="button"
+              class="doctors-composer-attach"
+              aria-label="Attach document"
+              title="Attach a file"
+              :disabled="isInputLocked"
+              @click="triggerFilePicker"
+            >
+              <DoctorsIcon name="paperclip" :size="18" />
+            </button>
+            <!-- Extra buttons beside Attach. The patient chat puts the microphone here. -->
+            <slot name="tools" />
+          </div>
           <input
             ref="fileInputRef"
             type="file"
@@ -671,8 +675,14 @@ onBeforeUnmount((): void => {
   opacity: 1;
 }
 
-.doctors-composer-attach {
+.doctors-composer-tools {
+  display: flex;
   grid-area: attach;
+  align-items: center;
+  gap: 2px;
+}
+
+.doctors-composer-attach {
   @include m.button-icon(32px);
 }
 

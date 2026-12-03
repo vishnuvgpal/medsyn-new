@@ -13,6 +13,13 @@ import type {
   MedaskDoctorsApiProfile,
   MedaskDoctorsApiTokenPair,
 } from '@/types/medaskDoctors'
+import type {
+  DoctorsPatient,
+  DoctorsPatientForm,
+  DoctorsPatientReport,
+  DoctorsPatientVisit,
+  DoctorsPatientVisitForm,
+} from '@/types/medaskDoctorsPatients'
 
 // Access token lives in module memory only — never in localStorage or sessionStorage.
 // The refresh token is stored exclusively in the HttpOnly cookie set by the backend.
@@ -545,5 +552,148 @@ export const medaskDoctorsApiClient = {
   chat: {
     buildStreamUrl,
     buildStreamHeaders,
+  },
+
+  /**
+   * Patient layer. The server side of this is still to be built, so the paths
+   * here are the screen's working assumption, not an agreed contract.
+   */
+  patients: {
+    async list(): Promise<DoctorsPatient[]> {
+      return request<DoctorsPatient[]>({ path: '/patients' })
+    },
+
+    async get(patientId: string): Promise<DoctorsPatient> {
+      return request<DoctorsPatient>({ path: `/patients/${patientId}` })
+    },
+
+    async create(body: DoctorsPatientForm): Promise<DoctorsPatient> {
+      return request<DoctorsPatient>({
+        path: '/patients',
+        options: { method: 'POST', body: JSON.stringify(body) },
+      })
+    },
+
+    async update(params: { patientId: string; body: DoctorsPatientForm }): Promise<DoctorsPatient> {
+      return request<DoctorsPatient>({
+        path: `/patients/${params.patientId}`,
+        options: { method: 'PUT', body: JSON.stringify(params.body) },
+      })
+    },
+
+    async remove(patientId: string): Promise<void> {
+      await request<unknown>({ path: `/patients/${patientId}`, options: { method: 'DELETE' } })
+    },
+
+    /** Upload one report. Resolves when the server has the file; reading it carries on after. */
+    uploadReport(params: {
+      patientId: string
+      file: File
+      onProgress?: (percent: number) => void
+    }): Promise<DoctorsPatientReport> {
+      const formData: FormData = new FormData()
+      formData.append('file', params.file)
+      return new Promise((resolve, reject): void => {
+        const xhr: XMLHttpRequest = new XMLHttpRequest()
+        xhr.open('POST', `${MEDASK_API_BASE_URL}${API_PREFIX}/patients/${params.patientId}/reports`)
+        xhr.withCredentials = true
+        Object.entries(buildAuthHeaders()).forEach(([key, value]) => xhr.setRequestHeader(key, value))
+        xhr.upload.onprogress = (event: ProgressEvent): void => {
+          if (event.lengthComputable && params.onProgress) {
+            params.onProgress(Math.round((event.loaded / event.total) * 100))
+          }
+        }
+        xhr.onload = (): void => {
+          let raw: unknown = null
+          try {
+            raw = JSON.parse(xhr.responseText)
+          } catch {
+            reject(new Error(`Upload failed (${xhr.status})`))
+            return
+          }
+          if (xhr.status < 200 || xhr.status >= 300) {
+            reject(new Error(extractEnvelopeError(raw) ?? `Upload failed: ${xhr.status}`))
+            return
+          }
+          resolve(extractEnvelopeData<DoctorsPatientReport>(raw))
+        }
+        xhr.onerror = (): void => reject(new Error('Upload failed. Check your connection.'))
+        xhr.send(formData)
+      })
+    },
+
+    async getReport(params: { patientId: string; reportId: string }): Promise<DoctorsPatientReport> {
+      return request<DoctorsPatientReport>({ path: `/patients/${params.patientId}/reports/${params.reportId}` })
+    },
+
+    /** The stored file itself, for the report viewer and for Download. */
+    async getReportFile(params: { patientId: string; reportId: string; signal?: AbortSignal }): Promise<Blob> {
+      const response: Response = await fetch(
+        `${MEDASK_API_BASE_URL}${API_PREFIX}/patients/${params.patientId}/reports/${params.reportId}/file`,
+        { credentials: 'include', headers: buildAuthHeaders(), signal: params.signal },
+      )
+      if (!response.ok) {
+        throw new MedaskDoctorsApiError({
+          message: `Request failed: ${response.status}`,
+          status: response.status,
+          code: null,
+        })
+      }
+      return response.blob()
+    },
+
+    async removeReport(params: { patientId: string; reportId: string }): Promise<void> {
+      await request<unknown>({
+        path: `/patients/${params.patientId}/reports/${params.reportId}`,
+        options: { method: 'DELETE' },
+      })
+    },
+
+    async saveVisit(params: {
+      patientId: string
+      visitId?: string
+      body: DoctorsPatientVisitForm
+    }): Promise<DoctorsPatientVisit> {
+      return request<DoctorsPatientVisit>({
+        path: params.visitId
+          ? `/patients/${params.patientId}/visits/${params.visitId}`
+          : `/patients/${params.patientId}/visits`,
+        options: { method: params.visitId ? 'PUT' : 'POST', body: JSON.stringify(params.body) },
+      })
+    },
+
+    async removeVisit(params: { patientId: string; visitId: string }): Promise<void> {
+      await request<unknown>({
+        path: `/patients/${params.patientId}/visits/${params.visitId}`,
+        options: { method: 'DELETE' },
+      })
+    },
+
+    /** Start a new chat about this patient. Returns the conversation to open. */
+    async createChat(patientId: string): Promise<{ conversation_id: string }> {
+      return request<{ conversation_id: string }>({
+        path: `/patients/${patientId}/chats`,
+        options: { method: 'POST' },
+      })
+    },
+
+    /** Turn a consultation recording into text. The audio is not kept once the text is back. */
+    async transcribe(params: { patientId: string; audio: Blob; signal?: AbortSignal }): Promise<{ text: string }> {
+      const formData: FormData = new FormData()
+      formData.append('audio', params.audio)
+      const response: Response = await fetch(
+        `${MEDASK_API_BASE_URL}${API_PREFIX}/patients/${params.patientId}/transcriptions`,
+        { method: 'POST', credentials: 'include', headers: buildAuthHeaders(), body: formData, signal: params.signal },
+      )
+      const raw: unknown = await response.json().catch((): unknown => null)
+      if (!response.ok) {
+        throw new MedaskDoctorsApiError({
+          message: extractEnvelopeError(raw) ?? `Request failed: ${response.status}`,
+          status: response.status,
+          code: null,
+        })
+      }
+      return extractEnvelopeData<{ text: string }>(raw)
+    },
   },
 }

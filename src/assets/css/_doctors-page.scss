@@ -1,0 +1,187 @@
+// Styles shared by full pages that sit beside the menu (patients list,
+// new patient, patient detail): the page frame, its header bar and the
+// scrolling body. Each view includes them in its own scoped block.
+//   @use '@/assets/css/doctors-page' as page;
+//   @include page.styles;
+@use 'doctors-mixins' as m;
+
+@mixin styles {
+  .doctors-page {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-width: 0;
+    background-color: var(--bg-secondary);
+  }
+
+  .doctors-page-header {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 65px;
+    padding: 12px 40px;
+    border-bottom: 1px solid var(--border-secondary);
+    background-color: var(--bg-primary);
+  }
+
+  .doctors-page-header-copy {
+    min-width: 0;
+  }
+
+  .doctors-page-title {
+    margin: 0;
+    color: var(--text-primary);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    @include m.text-xl;
+  }
+
+  .doctors-page-subtitle {
+    margin: 2px 0 0;
+    color: var(--text-tertiary);
+    @include m.text-sm;
+  }
+
+  .doctors-page-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--text-tertiary);
+    font-weight: 500;
+    @include m.text-sm;
+
+    a {
+      color: var(--text-tertiary);
+      text-decoration: none;
+
+      &:hover {
+        color: var(--text-primary);
+      }
+    }
+
+    strong {
+      color: var(--text-primary);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .doctors-page-header-actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .doctors-page-primary {
+    @include m.button-primary;
+  }
+
+  .doctors-page-secondary {
+    @include m.button-secondary;
+  }
+
+  .doctors-page-body {
+    flex: 1;
+    min-height: 0;
+    padding: 28px 40px 40px;
+    overflow-y: auto;
+  }
+
+  // The round-cornered square with a patient's initials.
+  .doctors-patient-avatar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-md);
+    background-color: var(--blue-600);
+    color: var(--white);
+    font-weight: 600;
+    letter-spacing: 0.025em;
+    @include m.text-sm;
+
+    &.is-teal { background-color: var(--teal-600); }
+    &.is-warm { background-color: var(--n-600); }
+  }
+
+  .doctors-patient-chip {
+    padding: 2px 10px;
+    border-radius: var(--radius-2xl);
+    background-color: var(--bg-tertiary);
+    color: var(--text-secondary);
+    font-weight: 600;
+    @include m.text-xs;
+
+    &.is-primary {
+      background-color: var(--bg-accent-subtle);
+      color: var(--text-accent);
+    }
+  }
+
+  .doctors-page-empty {
+    padding: 40px 24px;
+    border: 1px dashed var(--border-primary);
+    border-radius: var(--sheet-radius);
+    background-color: var(--bg-primary);
+    text-align: center;
+  }
+
+  .doctors-page-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 20px;
+    border-radius: var(--radius-full);
+    background-color: var(--bg-tertiary);
+    color: var(--text-tertiary);
+  }
+
+  .doctors-page-empty-title {
+    margin: 0;
+    color: var(--text-primary);
+    font-weight: 600;
+    @include m.text-md;
+  }
+
+  .doctors-page-empty-copy {
+    max-width: 380px;
+    margin: 4px auto 0;
+    color: var(--text-tertiary);
+    @include m.text-sm;
+  }
+
+  .doctors-page-empty-action {
+    margin-top: 20px;
+    @include m.button-primary;
+  }
+
+  .doctors-page-skeleton {
+    display: block;
+    @include m.skeleton;
+  }
+
+  @media (max-width: 767px) {
+    .doctors-page {
+      height: calc(100dvh - 52px);
+    }
+
+    .doctors-page-header {
+      display: none;
+    }
+
+    .doctors-page-body {
+      padding: 20px 16px 40px;
+    }
+  }
+}

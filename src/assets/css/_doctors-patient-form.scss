@@ -1,0 +1,50 @@
+// Form fields shared by the patient screens (new patient, edit patient,
+// visit note). Each component includes them in its own scoped block.
+//   @use '@/assets/css/doctors-patient-form' as form;
+//   @include form.styles;
+@use 'doctors-mixins' as m;
+
+@mixin styles {
+  .doctors-patient-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .doctors-patient-field-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+
+    @media (max-width: 500px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .doctors-patient-field-label {
+    @include m.field-label;
+    margin-bottom: 8px;
+  }
+
+  .doctors-patient-field-optional {
+    color: var(--text-tertiary);
+    font-weight: 400;
+  }
+
+  .doctors-patient-field-input {
+    @include m.field-input(40px);
+    padding: 0 12px;
+  }
+
+  .doctors-patient-field-textarea {
+    @include m.field-input(auto);
+    padding: 12px 14px;
+    resize: vertical;
+  }
+
+  .doctors-patient-field-help {
+    margin: 6px 0 0;
+    color: var(--text-tertiary);
+    @include m.text-xs;
+  }
+}

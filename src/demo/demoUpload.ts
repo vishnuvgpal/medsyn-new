@@ -1,5 +1,6 @@
 // Uploads go through XMLHttpRequest (for the progress bar), so the sample
 // server needs its own stand-in for that too.
+import { receiveDemoReport } from '@/demo/demoPatientBackend'
 import { activeScenario } from '@/demo/demoState'
 
 const API_ROOT: string = '/md/api/v1'
@@ -43,6 +44,8 @@ export function installDemoUploads(): void {
       }
       const file: File | null = body instanceof FormData ? (body.get('file') as File | null) : null
       const flags: string[] = activeScenario()?.flags ?? []
+      // A patient's report goes to /patients/<id>/reports; a chat file to /conversations/<id>/documents.
+      const patientId: string = this.demoUrl.split('/patients/')[1]?.split('/')[0] ?? ''
       const conversationId: string = this.demoUrl.split('/conversations/')[1]?.split('/')[0] ?? ''
       uploadCount += 1
       const thisUpload: number = uploadCount
@@ -69,6 +72,12 @@ export function installDemoUploads(): void {
               code: scanTooLong ? 'scanned_pdf_limit' : 'upload_failed',
               msg: [scanTooLong ? 'The scanned PDF exceeds the supported page or image-size limit' : 'Upload failed'],
             },
+          })
+        } else if (patientId !== '') {
+          this.demoStatus = 201
+          this.demoResponse = JSON.stringify({
+            data: receiveDemoReport({ patientId, fileName: file?.name ?? 'report.pdf', fileSize: file?.size ?? 0 }),
+            errors: null,
           })
         } else {
           const name: string = file?.name ?? 'document.pdf'

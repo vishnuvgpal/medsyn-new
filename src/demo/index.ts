@@ -3,6 +3,7 @@ import type { Router } from 'vue-router'
 import { runDemoSteps } from '@/demo/demoAutopilot'
 import { installDemoBackend } from '@/demo/demoBackend'
 import { installDemoGoogle } from '@/demo/demoGoogle'
+import { installDemoMicrophone } from '@/demo/demoMicrophone'
 import { installDemoUploads } from '@/demo/demoUpload'
 import { activeScenario, adoptScenarioFromAddress } from '@/demo/demoState'
 import type { DemoScenario } from '@/demo/demoTypes'
@@ -13,6 +14,7 @@ export function installDemo(router: Router): void {
   installDemoBackend()
   installDemoGoogle()
   installDemoUploads()
+  installDemoMicrophone()
 
   router.addRoute({
     path: '/states',

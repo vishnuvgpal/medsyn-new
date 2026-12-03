@@ -2,6 +2,7 @@
 // and documents, and the live answer stream.
 import { CHATS, NON_MEDICAL_REPLY } from '@/demo/demoChats'
 import type { ChatData } from '@/demo/demoChats'
+import { PATIENTS } from '@/demo/demoPatients'
 import { activeScenario } from '@/demo/demoState'
 import { DEMO_UPLOADED_DOCUMENTS } from '@/demo/demoUpload'
 import type {
@@ -17,12 +18,113 @@ const DAY_MS: number = 24 * HOUR_MS
 /** How long ago each sample chat was last used, newest first. */
 const AGE_MS: number[] = [0.3 * HOUR_MS, 1.7 * HOUR_MS, 3 * HOUR_MS, 5 * DAY_MS, 6 * DAY_MS, 8 * DAY_MS]
 
+// The sample patient chat. The answer never uses the patient's name.
+const PATIENT_QUESTION: string =
+  "Ravi's HbA1c has jumped from 7.3% to 7.8% in the last 3 months. Should I escalate therapy now, or wait and try lifestyle first given he's been on holiday?"
+
+const PATIENT_ANSWER: string = `
+## Key Points
+
+> - **Escalate now:** an HbA1c of 7.8% with CKD stage 3a and hypertension supports adding a second agent without a further trial of lifestyle alone. [T-1]
+> - **Choose an SGLT2 inhibitor:** it is recommended in type 2 diabetes with CKD at an eGFR of 20 or above, whatever the HbA1c. [T-2]
+> - **Metformin is already at the tolerated dose:** the notes record intolerance above 1 g a day, so there is no room to increase it.
+> - **Lifestyle advice runs alongside the new medicine,** not in place of it. [T-1]
+
+## Details
+
+### Why not wait
+
+- The rise from 7.3% to 7.8% over 3 months came on stable treatment.
+- With an eGFR of 52 the benefit of an SGLT2 inhibitor is on the kidney and the heart as well as on glucose. [T-2]
+- Blood pressure was 148/92 at the last visit. An SGLT2 inhibitor lowers it modestly.
+
+**Table: Starting empagliflozin**
+
+| Step | What to do |
+|---|---|
+| Dose | 10 mg once daily |
+| Kidney function | Can be started at an eGFR of 20 or above |
+| Early creatinine rise | Expected in the first 2 to 4 weeks, and reversible |
+| Review | Recheck HbA1c in 3 months |
+
+## Safety & Caveats
+
+- Explain sick-day rules: hold empagliflozin during acute illness with poor intake, and before surgery. [T-2]
+- Counsel on genital mycotic infection, the most common adverse effect.
+- The notes record that the patient lives alone, with earlier concerns about taking medicines. A written plan to take home is worthwhile.
+
+## References
+
+*Textbooks & Guidelines*
+
+- [T-1] ADA Standards of Care in Diabetes 2024, section 9.
+- [T-2] KDIGO 2022 Clinical Practice Guideline for Diabetes Management in Chronic Kidney Disease, chapter 4.
+
+## What You Might Want to Ask Next
+
+- What should I monitor in the first month?
+- When should finerenone be considered?
+`
+
 function conversationId(chat: ChatData): string {
   return `chat-${chat.id}`
 }
 
 function chatFor(id: string): ChatData | undefined {
-  return CHATS.find((chat: ChatData): boolean => conversationId(chat) === id)
+  return CHATS.find((chat: ChatData): boolean => conversationId(chat) === id) ?? patientChatFor(id)
+}
+
+/**
+ * A patient chat is an ordinary conversation on the server, so the sample
+ * server answers for it through the same calls. Ids look like
+ * "pchat-<patient>-<chat>"; "pchat-<patient>-new" is a chat with nothing asked yet.
+ */
+function patientChatFor(id: string): ChatData | undefined {
+  if (!id.startsWith('pchat-')) {
+    return undefined
+  }
+  for (const patient of PATIENTS) {
+    const prefix: string = `pchat-${patient.id}-`
+    if (!id.startsWith(prefix)) continue
+    const key: string = id.slice(prefix.length)
+    const chat = patient.chats.find((item): boolean => item.id === key)
+    if (!chat) {
+      return { id: -1, title: 'New chat', question: '', answerMd: PATIENT_ANSWER, sources: [], usagePct: 12, hidden: true }
+    }
+    const isSample: boolean = chat.title === 'Review of recent HbA1c trend'
+    return {
+      id: -1,
+      title: chat.title,
+      question: isSample ? PATIENT_QUESTION : chat.preview,
+      answerMd: isSample
+        ? PATIENT_ANSWER
+        : `Sample answer for "${chat.title}". The full answer is written against this patient's details.`,
+      sources: [],
+      usagePct: 12,
+      hidden: true,
+    }
+  }
+  return undefined
+}
+
+function isEmptyPatientChat(id: string): boolean {
+  return id.startsWith('pchat-') && id.endsWith('-new')
+}
+
+function patientConversation(id: string): MedaskDoctorsApiConversation | undefined {
+  const chat: ChatData | undefined = patientChatFor(id)
+  if (!chat || deleted.has(id)) {
+    return undefined
+  }
+  const when: string = new Date(Date.now() - 2 * HOUR_MS).toISOString()
+  return {
+    id,
+    doctor_id: DOCTOR_ID,
+    lattice_conversation_id: `lattice-${id}`,
+    title: renamed.get(id) ?? chat.title,
+    created_at: when,
+    updated_at: when,
+  }
 }
 
 const created: MedaskDoctorsApiConversation[] = []
@@ -108,7 +210,7 @@ function documentsFor(id: string): MedaskDoctorsApiConversationDocument[] {
 
 function messagesFor(id: string): MedaskDoctorsApiMessage[] {
   const chat: ChatData | undefined = chatFor(id)
-  if (!chat) {
+  if (!chat || isEmptyPatientChat(id)) {
     return []
   }
   const flags: string[] = activeScenario()?.flags ?? []
@@ -152,6 +254,7 @@ export const DEMO_CHAT_HANDLERS: Record<string, (request: { body: Record<string,
     const id: string = url.pathname.split('/').pop() ?? ''
     return listConversations().find((item: MedaskDoctorsApiConversation): boolean => item.id === id)
       ?? CHATS.filter((chat: ChatData): boolean => conversationId(chat) === id).map(toConversation)[0]
+      ?? patientConversation(id)
   },
   'PATCH /conversations/:id': ({ url, body }): unknown => {
     const id: string = url.pathname.split('/').pop() ?? ''

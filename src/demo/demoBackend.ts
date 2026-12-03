@@ -2,6 +2,8 @@
 // answers, in the same envelope, so the app runs unchanged on sample data.
 import { activeScenario, demoSession, setDemoSession } from '@/demo/demoState'
 import { DEMO_CHAT_HANDLERS, demoChatStream } from '@/demo/demoChatBackend'
+import { DEMO_PATIENT_HANDLERS, DEMO_PATIENT_MISSING } from '@/demo/demoPatientBackend'
+import { demoReportFile } from '@/demo/demoPatientFiles'
 import { DEMO_ACCESS_GRANT, DEMO_DOCTOR, DEMO_STARTER_PROMPTS } from '@/demo/demoData'
 import type { DemoAnswer, DemoSession } from '@/demo/demoTypes'
 import type { DoctorIdentity } from '@/types/medaskDoctors'
@@ -157,6 +159,7 @@ const HANDLERS: Record<string, Handler> = {
     initials: 'PS',
   }),
   ...DEMO_CHAT_HANDLERS,
+  ...DEMO_PATIENT_HANDLERS,
 }
 
 /** Extra handlers registered by later parts of the sample data (chat, patients). */
@@ -191,6 +194,10 @@ async function answer(method: string, url: URL, init: RequestInit | undefined): 
   }
   if (override === 'slow') {
     return new Promise<Response>((): void => undefined)
+  }
+  const reportFileMatch: RegExpMatchArray | null = path.match(/^\/patients\/([^/]+)\/reports\/([^/]+)\/file$/)
+  if (reportFileMatch && method === 'GET') {
+    return demoReportFile({ patientId: reportFileMatch[1] ?? '', reportId: reportFileMatch[2] ?? '' })
   }
   await pause(350)
   if (override && override !== 'ok') {
@@ -228,6 +235,9 @@ async function answer(method: string, url: URL, init: RequestInit | undefined): 
   } catch (error: unknown) {
     if (error instanceof DemoRefusal) {
       return refusal(error.status, error.code, error.message)
+    }
+    if (error instanceof DEMO_PATIENT_MISSING) {
+      return refusal(404, 'patient_not_found', 'Patient not found')
     }
     throw error
   }

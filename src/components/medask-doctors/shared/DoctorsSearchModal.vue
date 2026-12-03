@@ -97,7 +97,7 @@ async function handleQueryInput(event: Event): Promise<void> {
 
 function openResult(result: DoctorsSearchResult): void {
   if (result.type === 'patient') {
-    void router.push('/patients')
+    void router.push(`/patients/${result.id}`)
   } else {
     void router.push(`/chat/${result.id}`)
   }
