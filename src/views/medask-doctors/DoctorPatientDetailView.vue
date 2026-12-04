@@ -758,7 +758,7 @@ function confirmDeletePatient(): void {
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
-  color: var(--text-quaternary);
+  color: var(--tab-fg);
   font-weight: 600;
   white-space: nowrap;
   transition: color 0.15s ease;
@@ -770,13 +770,13 @@ function confirmDeletePatient(): void {
   }
 
   &.is-active {
-    border-bottom-color: var(--border-brand);
-    color: var(--text-brand-secondary);
+    border-bottom-color: var(--tab-border-active);
+    color: var(--tab-fg-active);
 
     .doctors-patient-tab-count {
-      border-color: var(--border-badge-brand);
-      background-color: var(--bg-badge-brand);
-      color: var(--text-badge-brand);
+      border-color: var(--tab-count-border-active);
+      background-color: var(--tab-count-bg-active);
+      color: var(--tab-count-fg-active);
     }
   }
 }
