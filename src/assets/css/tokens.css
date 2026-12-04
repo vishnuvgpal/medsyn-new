@@ -87,6 +87,7 @@
   --tab-count-bg-active:var(--blue-50);
   --tab-count-border-active:var(--blue-200);
   --tab-count-fg-active:var(--blue-700);
+  --toast-icon-success:var(--teal-300);
   --text-link:var(--blue-600);
   --bg-accent:var(--teal-500);
   --text-accent:var(--teal-700);
@@ -159,6 +160,7 @@
   --tab-count-bg-active:rgba(128,167,193,0.18);
   --tab-count-border-active:rgba(128,167,193,0.4);
   --tab-count-fg-active:var(--blue-100);
+  --toast-icon-success:var(--teal-600);
   --text-link:var(--blue-200);
   --bg-accent:var(--teal-300);
   --text-accent:var(--teal-200);
@@ -231,6 +233,7 @@
     --tab-count-bg-active:rgba(128,167,193,0.18);
     --tab-count-border-active:rgba(128,167,193,0.4);
     --tab-count-fg-active:var(--blue-100);
+    --toast-icon-success:var(--teal-600);
     --text-link:var(--blue-200);
     --bg-accent:var(--teal-300);
     --text-accent:var(--teal-200);

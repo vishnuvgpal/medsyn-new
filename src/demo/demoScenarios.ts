@@ -136,6 +136,7 @@ const CHAT: DemoScenario[] = [
   // C1 New chat
   { id: 'c1-default', screenId: 'C1', screen: 'New chat', label: 'Default', path: '/chat', session: 'active' },
   { id: 'c1-typing', screenId: 'C1', screen: 'New chat', label: 'Typing', path: '/chat', session: 'active', steps: [{ fill: '.doctors-composer-input', value: 'First-line treatment for hypertension in a patient with type 2 diabetes and CKD stage 3' }] },
+  { id: 'c1-first-time', screenId: 'C1', screen: 'New chat', label: 'First time: all set message', path: '/chat', session: 'active', flags: ['first-time'], note: 'Shown once, after a new doctor finishes the profile and access code. Leaves by itself after 6 seconds, or with the close button.' },
   { id: 'c1-modes', screenId: 'C1', screen: 'New chat', label: 'Speed modes open', path: '/chat', session: 'active', steps: [{ click: '.doctors-mode-chip' }] },
 
   // C2 Conversation

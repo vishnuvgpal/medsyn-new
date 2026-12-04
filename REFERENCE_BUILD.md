@@ -15,7 +15,7 @@ Use pnpm (11.9.0). npm install fails on this project.
 | Tests | `pnpm test` (65 files, 694 tests) |
 | Type check and production build | `pnpm build` |
 
-`/mda/states` lists 175 states with a link to each. Add `&theme=dark` to any link for dark mode.
+`/mda/states` lists 176 states with a link to each. Add `&theme=dark` to any link for dark mode.
 
 ## How sample data works
 
@@ -52,6 +52,8 @@ Everything for it is in `src/demo/` and is loaded only when `VITE_MEDASK_DOCTORS
 - The answer block and the chat top bar buttons use `--border-card`.
 - Dark mode buttons (4 Dec): filled buttons use blue 100 (hover blue 50) with dark text, so the main action is the brightest thing on screen. Outlined Transcribe uses new tokens `--button-accent-border` (teal 200) and `--button-accent-fg` (teal 100); in light mode they equal the accent border and text, so light mode is unchanged. Destructive red is unchanged.
 - Dark mode text and patient tabs (4 Dec): dark `--text-secondary` is now grey 200 and `--text-tertiary` grey 300, so labels and subtitles read more clearly; `--text-quaternary` stays grey 400 for dates and meta text. Patient record tabs use new tokens `--tab-fg`, `--tab-fg-active`, `--tab-border-active`, `--tab-count-bg-active`, `--tab-count-border-active`, `--tab-count-fg-active`. In dark mode the active tab is near-white with a light blue underline and a light blue tinted count. In light mode each tab token equals the old value, so light mode is unchanged (checked on every state). Same variables in the Figma library under Components/Tabs.
+- First-time message (4 Dec): the production Welcome page is gone. A doctor who has just finished setting up (profile done and access granted, in `saveProfile` or `redeemAccessCode`) lands on the empty chat, which shows one toast: "You're all set, Dr. Priya Sharma" and "Your MedSyn account is ready. Ask your first clinical question to get started." It leaves after 6 seconds or with its close button, and shows only once (`takeNewlySetUp` in the auth store, kept in session storage). The toast host now takes an optional `title` and close button; on a phone a toast with a title sits under the top bar so it does not cover the question box. `/welcome` redirects to the new chat. State: `c1-first-time`.
+- Legal pages (4 Dec): moved from the old `--medask-*` names onto the tokens. Light mode unchanged; in dark mode "Back to MedSyn" now uses the link colour like other links.
 
 **Menu scroll (3 Dec, night)**
 - Both menu sections and the chat history scroll together in `.doctors-sidebar-scroll`, as in Claude. The logo stays at the top; usage and the profile stay at the bottom. The chat history no longer scrolls on its own.
@@ -89,9 +91,18 @@ Everything for it is in `src/demo/` and is loaded only when `VITE_MEDASK_DOCTORS
 6. **Disclaimer page.** `/disclaimer` carries draft wording from the design. It needs the approved text.
 7. **Signed-out dialog wording** says "after a period without activity". Check it against the server's session rule.
 
+## Production screens not carried over
+
+These came from production and were not reskinned. They are not in the designs.
+
+- **Welcome** (`DoctorWelcomeView`): removed. Replaced by the first-time toast above. Its feature list (`DOCTOR_WELCOME_FEATURES`, `DoctorWelcomeFeature`) is removed with it.
+- **Plan and Payment** (`DoctorPlanView`, `DoctorPaymentView`): left as production had them. They only exist when `directSubscription` is on, which it is not. They still use the old colours and break in dark mode, so they need designing before that switch is turned on. Payment now goes to the new chat instead of Welcome.
+- **Not used anywhere, left untouched:** `DoctorEntryView`, `DoctorsSourceDrawer`, and `DoctorsStarterCardGrid` (the empty chat no longer shows starter cards). `api/medaskDoctorsClient.ts` is also not imported by anything.
+
+Apart from these, every screen uses `tokens.css` and `_doctors-mixins.scss`, so a colour or button change is made in one place.
+
 ## Not in this build
 
-- Summary screens. The `summarise` flag stays off, as in production.
 - The phone keyboard mock from the design (a browser cannot show it).
 - Show and Hide on the Google password dialogs.
 

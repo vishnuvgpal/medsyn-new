@@ -1,6 +1,5 @@
 import type {
   DoctorPlanCard,
-  DoctorWelcomeFeature,
   DoctorsCitation,
   DoctorsConversationDetail,
   DoctorsConversationSummary,
@@ -66,24 +65,6 @@ export const DOCTOR_YEARS_LABELS: Record<string, string> = {
   '5-10': '5–10 years',
   '10+': '10+ years',
 }
-
-export const DOCTOR_WELCOME_FEATURES: DoctorWelcomeFeature[] = [
-  {
-    icon: 'info',
-    title: 'Ask anything',
-    description: 'Clinical questions, case discussions, drug interactions, or document analysis.',
-  },
-  {
-    icon: 'document',
-    title: 'Search across sources',
-    description: 'Guidelines, curated literature, and PubMed — all retrieved in one answer.',
-  },
-  {
-    icon: 'star',
-    title: 'Export & share',
-    description: 'Turn any conversation into a PPT deck, PDF, or Word doc for patients or peers.',
-  },
-]
 
 export const DOCTOR_PLAN_CARDS: DoctorPlanCard[] = [
   {

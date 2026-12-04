@@ -188,12 +188,17 @@ export const useMedaskDoctorsUiStore = defineStore('medaskDoctorsUi', () => {
     message: string
     tone?: DoctorsToast['tone']
     action?: DoctorsToastAction
+    title?: string
+    isDismissible?: boolean
+    durationMs?: number
   }): void {
     const toast: DoctorsToast = {
       id: nextToastId.value + 1,
       message: params.message,
       ...(params.tone ? { tone: params.tone } : {}),
       ...(params.action ? { action: params.action } : {}),
+      ...(params.title ? { title: params.title } : {}),
+      ...(params.isDismissible ? { isDismissible: true } : {}),
     }
     nextToastId.value = toast.id
     toastQueue.value = [...toastQueue.value, toast]
@@ -201,7 +206,7 @@ export const useMedaskDoctorsUiStore = defineStore('medaskDoctorsUi', () => {
     // A toast with a button stays longer, so there is time to press it.
     window.setTimeout((): void => {
       dismissToast({ id: toast.id })
-    }, params.action ? 5000 : 2200)
+    }, params.durationMs ?? (params.action ? 5000 : 2200))
   }
 
   function dismissToast(params: { id: number }): void {

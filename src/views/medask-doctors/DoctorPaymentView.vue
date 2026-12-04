@@ -15,7 +15,7 @@ const uiStore = useMedaskDoctorsUiStore()
 
 async function handleCheckout(): Promise<void> {
   uiStore.showToast({ message: 'Redirecting to checkout…' })
-  await router.push('/welcome')
+  await router.push({ name: 'doctors-chat-empty' })
 }
 </script>
 

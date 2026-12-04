@@ -14,12 +14,12 @@ async function runAction(toast: DoctorsToast): Promise<void> {
 </script>
 
 <template>
-  <div class="doctors-toast-host">
+  <div class="doctors-toast-host" :class="{ 'has-titled': toastQueue.some((toast: DoctorsToast): boolean => Boolean(toast.title)) }">
     <div
       v-for="toast in toastQueue"
       :key="toast.id"
       class="doctors-toast-item"
-      :class="{ 'is-error': toast.tone === 'error' }"
+      :class="{ 'is-error': toast.tone === 'error', 'has-title': Boolean(toast.title) }"
       :role="toast.tone === 'error' ? 'alert' : 'status'"
       :aria-live="toast.tone === 'error' ? 'assertive' : 'polite'"
     >
@@ -30,9 +30,24 @@ async function runAction(toast: DoctorsToast): Promise<void> {
       <svg v-else class="doctors-toast-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="20 6 9 17 4 12" />
       </svg>
-      <span class="doctors-toast-message">{{ toast.message }}</span>
+      <span v-if="toast.title" class="doctors-toast-text">
+        <span class="doctors-toast-title">{{ toast.title }}</span>
+        <span class="doctors-toast-message is-secondary">{{ toast.message }}</span>
+      </span>
+      <span v-else class="doctors-toast-message">{{ toast.message }}</span>
       <button v-if="toast.action" type="button" class="doctors-toast-action" @click="runAction(toast)">
         {{ toast.action.label }}
+      </button>
+      <button
+        v-if="toast.isDismissible"
+        type="button"
+        class="doctors-toast-close"
+        aria-label="Close"
+        @click="uiStore.dismissToast({ id: toast.id })"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
       </button>
     </div>
   </div>
@@ -86,6 +101,57 @@ async function runAction(toast: DoctorsToast): Promise<void> {
   overflow-wrap: anywhere;
 }
 
+// A toast with a title: bold first line, quieter message under it.
+.doctors-toast-item.has-title {
+  max-width: 440px;
+  padding: 12px 12px 12px 16px;
+}
+
+.doctors-toast-item.has-title .doctors-toast-icon {
+  margin-top: 4px;
+  color: var(--toast-icon-success);
+  opacity: 1;
+}
+
+.doctors-toast-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.doctors-toast-title {
+  font-weight: 600;
+}
+
+.doctors-toast-message.is-secondary {
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.doctors-toast-close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -2px -2px 0 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+  @include m.focus-visible-ring;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
 .doctors-toast-action {
   flex-shrink: 0;
   margin-left: 8px;
@@ -108,6 +174,13 @@ async function runAction(toast: DoctorsToast): Promise<void> {
 
   .doctors-toast-item {
     width: 100%;
+  }
+
+  // On a phone the question box sits at the bottom, so a longer message
+  // (with a title) shows under the top bar instead of over the box.
+  .doctors-toast-host.has-titled {
+    top: 64px;
+    bottom: auto;
   }
 }
 </style>

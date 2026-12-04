@@ -224,6 +224,10 @@ export interface DoctorsToast {
   tone?: 'success' | 'error'
   /** One button inside the toast, for example Retry. */
   action?: DoctorsToastAction
+  /** A bold first line above the message. */
+  title?: string
+  /** Shows a close button, for toasts that stay a while. */
+  isDismissible?: boolean
 }
 
 export interface DoctorsConfirmDialogState {
@@ -255,12 +259,6 @@ export interface DoctorPlanCard {
   description: string
   badge: string | null
   is_recommended: boolean
-}
-
-export interface DoctorWelcomeFeature {
-  title: string
-  description: string
-  icon: 'info' | 'document' | 'star'
 }
 
 // ─── Backend API response shapes ────────────────────────────────────────────

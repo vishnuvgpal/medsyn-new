@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { CreateConversationResult } from '@/stores/medaskDoctorsChat'
 import type { DoctorsQuestionPayload } from '@/types/medaskDoctors'
-import { onMounted } from 'vue'
+import type { WatchStopHandle } from 'vue'
+import { onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import DoctorsChatTopBar from '@/components/medask-doctors/chat/DoctorsChatTopBar.vue'
@@ -13,14 +14,40 @@ import DoctorsLogo from '@/components/medask-doctors/shared/DoctorsLogo.vue'
 import { useNewConversationUploadCoordinator } from '@/composables/useNewConversationUploadCoordinator'
 import { useMedaskDoctorsAuthStore } from '@/stores/medaskDoctorsAuth'
 import { useMedaskDoctorsChatStore } from '@/stores/medaskDoctorsChat'
+import { useMedaskDoctorsUiStore } from '@/stores/medaskDoctorsUi'
 
 const authStore = useMedaskDoctorsAuthStore()
 const chatStore = useMedaskDoctorsChatStore()
+const uiStore = useMedaskDoctorsUiStore()
 const router = useRouter()
 const deployEnv: string = import.meta.env.VITE_DEPLOY_ENV ?? 'local'
 const { coordinateUploads } = useNewConversationUploadCoordinator()
 
+/** How long the first-time "all set" message stays before it leaves by itself. */
+const ALL_SET_TOAST_MS: number = 6000
+
 onMounted(async (): Promise<void> => {
+  // A doctor who has just finished setting up lands here first: tell them once.
+  // The doctor's details can still be loading, so wait for them to name them.
+  if (authStore.takeNewlySetUp()) {
+    const stop: WatchStopHandle = watch(
+      (): string | undefined => authStore.doctor?.full_name,
+      (fullName: string | undefined): void => {
+        if (fullName === undefined) {
+          return
+        }
+        const name: string = fullName.trim()
+        uiStore.showToast({
+          title: name ? `You're all set, ${name}` : "You're all set",
+          message: 'Your MedSyn account is ready. Ask your first clinical question to get started.',
+          isDismissible: true,
+          durationMs: ALL_SET_TOAST_MS,
+        })
+        queueMicrotask((): void => stop())
+      },
+      { immediate: true },
+    )
+  }
   chatStore.beginNewChatLifecycle()
   await chatStore.hydrateStarterPrompts(authStore.starterPrompts)
   await chatStore.loadSidebar()

@@ -56,6 +56,17 @@ export function adoptScenarioFromAddress(): void {
     // Storage blocked: the menu starts open anyway.
   }
 
+  // A state can open as a doctor who has just finished setting up.
+  try {
+    if (scenario?.flags?.includes('first-time')) {
+      sessionStorage.setItem('medask_doctors_newly_set_up', 'true')
+    } else {
+      sessionStorage.removeItem('medask_doctors_newly_set_up')
+    }
+  } catch {
+    // Storage blocked: no first-time message.
+  }
+
   const theme: string | null = params.get('theme')
   if (theme === 'dark' || theme === 'light') {
     document.documentElement.setAttribute('data-theme', theme)

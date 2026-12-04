@@ -57,6 +57,35 @@ export const useMedaskDoctorsAuthStore = defineStore(
       (): string => doctor.value?.first_name || 'Doctor',
     )
 
+    /**
+     * Set when a doctor finishes setting up (profile done and access granted) in
+     * this session, so the first chat can say they are all set. Kept in session
+     * storage so a reload on the way does not lose it.
+     */
+    const NEWLY_SET_UP_KEY: string = 'medask_doctors_newly_set_up'
+
+    function noteIfNewlySetUp(wasReady: boolean): void {
+      if (wasReady || !profileCompleted.value || !accessGranted.value) {
+        return
+      }
+      try {
+        sessionStorage.setItem(NEWLY_SET_UP_KEY, 'true')
+      } catch {
+        // Storage can be blocked; the message is a nicety, so skip it.
+      }
+    }
+
+    /** True once, the first time it is asked after a doctor finished setting up. */
+    function takeNewlySetUp(): boolean {
+      try {
+        const isNew: boolean = sessionStorage.getItem(NEWLY_SET_UP_KEY) === 'true'
+        sessionStorage.removeItem(NEWLY_SET_UP_KEY)
+        return isNew
+      } catch {
+        return false
+      }
+    }
+
     /** Publish chat access only after a session has been established. */
     function openChatAccessWhenSignedIn(): void {
       if (isSignedIn.value) useMedaskDoctorsChatStore().openChatAccess()
@@ -291,6 +320,7 @@ export const useMedaskDoctorsAuthStore = defineStore(
     async function saveProfile(params: {
       profile: DoctorProfileForm
     }): Promise<void> {
+      const wasReady: boolean = profileCompleted.value && accessGranted.value
       isLoading.value = true
       try {
         await medaskDoctorsApiClient.profile.update({
@@ -304,6 +334,7 @@ export const useMedaskDoctorsAuthStore = defineStore(
             params.profile.medical_registration_number,
         })
         await refreshBootstrap()
+        noteIfNewlySetUp(wasReady)
       } finally {
         isLoading.value = false
       }
@@ -312,12 +343,14 @@ export const useMedaskDoctorsAuthStore = defineStore(
     async function redeemAccessCode(params: {
       accessCode: string
     }): Promise<void> {
+      const wasReady: boolean = profileCompleted.value && accessGranted.value
       isLoading.value = true
       try {
         await medaskDoctorsApiClient.access.redeem({
           access_code: params.accessCode,
         })
         await refreshBootstrap()
+        noteIfNewlySetUp(wasReady)
       } finally {
         isLoading.value = false
       }
@@ -382,6 +415,7 @@ export const useMedaskDoctorsAuthStore = defineStore(
       refreshBootstrap,
       signOut,
       nextRouteAfterSignIn,
+      takeNewlySetUp,
     }
   },
 )

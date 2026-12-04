@@ -69,10 +69,10 @@ export function createDoctorsRoutes(): RouteRecordRaw[] {
       meta: doctorsRouteMeta({ requiresDoctorSession: true, requiresCompletedProfile: true }),
     },
     {
+      // The production welcome page is gone: a new doctor goes straight to the
+      // first chat, which says once that they are all set. Old links still land.
       path: 'welcome',
-      name: 'doctors-welcome',
-      component: () => import('@/views/medask-doctors/DoctorWelcomeView.vue'),
-      meta: doctorsRouteMeta({ requiresDoctorSession: true, requiresCompletedProfile: true, requiresAccessGrant: true }),
+      redirect: { name: 'doctors-chat-empty' },
     },
     {
       path: 'chat',
