@@ -80,12 +80,12 @@ function handleClick(): void {
   &.is-outline {
     @include m.button-secondary;
     height: 36px;
-    border-color: var(--border-accent);
-    color: var(--text-accent);
+    border-color: var(--button-accent-border);
+    color: var(--button-accent-fg);
 
     &:disabled {
       background-color: var(--bg-primary);
-      color: var(--text-accent);
+      color: var(--button-accent-fg);
       opacity: 0.4;
     }
   }

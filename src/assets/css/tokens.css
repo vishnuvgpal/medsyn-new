@@ -78,6 +78,9 @@
   --button-primary-bg:var(--blue-600);
   --button-primary-bg_hover:var(--blue-700);
   --button-primary-fg:var(--white);
+  /* Outlined accent button (Transcribe). Light: same as the accent border and text. */
+  --button-accent-border:var(--teal-500);
+  --button-accent-fg:var(--teal-700);
   --text-link:var(--blue-600);
   --bg-accent:var(--teal-500);
   --text-accent:var(--teal-700);
@@ -139,9 +142,11 @@
   --text-secondary:var(--n-300);
   --text-tertiary:var(--n-400);
   --text-quaternary:var(--n-400);
-  --button-primary-bg:var(--blue-300);
-  --button-primary-bg_hover:var(--blue-200);
+  --button-primary-bg:var(--blue-100);
+  --button-primary-bg_hover:var(--blue-50);
   --button-primary-fg:var(--n-950);
+  --button-accent-border:var(--teal-200);
+  --button-accent-fg:var(--teal-100);
   --text-link:var(--blue-200);
   --bg-accent:var(--teal-300);
   --text-accent:var(--teal-200);
@@ -203,9 +208,11 @@
     --text-secondary:var(--n-300);
     --text-tertiary:var(--n-400);
     --text-quaternary:var(--n-400);
-    --button-primary-bg:var(--blue-300);
-    --button-primary-bg_hover:var(--blue-200);
+    --button-primary-bg:var(--blue-100);
+    --button-primary-bg_hover:var(--blue-50);
     --button-primary-fg:var(--n-950);
+    --button-accent-border:var(--teal-200);
+    --button-accent-fg:var(--teal-100);
     --text-link:var(--blue-200);
     --bg-accent:var(--teal-300);
     --text-accent:var(--teal-200);

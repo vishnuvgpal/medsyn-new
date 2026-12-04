@@ -50,6 +50,7 @@ Everything for it is in `src/demo/` and is loaded only when `VITE_MEDASK_DOCTORS
 - `m.raised-surface` (in `_doctors-mixins.scss`) is used by everything that floats: menus, dialogs, the search, the patient pop-up, the context and transcribe panels, Summarise, toasts. Inside it, `--bg-primary` and the hover and border tokens point at the raised ones, so the component's own rules need no change. `m.menu-panel` and `m.dialog-panel` include it.
 - `m.on-grey-surface` is used by the sidebar and the grey pages (patients, record, settings, onboarding, full-page messages). Cards, rows and buttons on them use `--bg-card`, which in dark mode is lighter than the grey instead of darker.
 - The answer block and the chat top bar buttons use `--border-card`.
+- Dark mode buttons (4 Dec): filled buttons use blue 100 (hover blue 50) with dark text, so the main action is the brightest thing on screen. Outlined Transcribe uses new tokens `--button-accent-border` (teal 200) and `--button-accent-fg` (teal 100); in light mode they equal the accent border and text, so light mode is unchanged. Destructive red is unchanged.
 
 **Menu scroll (3 Dec, night)**
 - Both menu sections and the chat history scroll together in `.doctors-sidebar-scroll`, as in Claude. The logo stays at the top; usage and the profile stay at the bottom. The chat history no longer scrolls on its own.
