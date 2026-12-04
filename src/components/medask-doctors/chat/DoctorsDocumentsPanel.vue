@@ -374,6 +374,7 @@ function onAttach(params: { conversationDocumentId: string }): void {
     z-index: 1100;
     width: min(var(--docs-panel-width), 100vw);
     box-shadow: var(--shadow-xl);
+    @include m.raised-surface;
     transform: translateX(100%);
     transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   }

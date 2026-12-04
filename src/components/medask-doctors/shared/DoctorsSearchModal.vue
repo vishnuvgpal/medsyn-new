@@ -243,6 +243,7 @@ function handleKeydown(event: KeyboardEvent): void {
   border-radius: var(--sheet-radius);
   background-color: var(--bg-primary);
   box-shadow: var(--shadow-xl);
+  @include m.raised-surface;
   overflow: hidden;
   transform: translateX(-50%);
 }

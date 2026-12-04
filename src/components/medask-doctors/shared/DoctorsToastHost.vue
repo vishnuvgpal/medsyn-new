@@ -64,6 +64,7 @@ async function runAction(toast: DoctorsToast): Promise<void> {
   background-color: var(--bg-inverse);
   color: var(--text-inverse);
   box-shadow: var(--shadow-lg);
+  @include m.raised-surface;
   font-weight: 500;
   pointer-events: auto;
   @include m.text-sm;

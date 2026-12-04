@@ -148,7 +148,7 @@ const emit = defineEmits<{
   gap: 6px;
   height: 36px;
   padding: 0 12px;
-  border: 1px solid var(--border-secondary);
+  border: 1px solid var(--border-card);
   border-radius: var(--radius-md);
   background-color: var(--bg-primary);
   color: var(--text-secondary);

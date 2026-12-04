@@ -45,6 +45,12 @@ Everything for it is in `src/demo/` and is loaded only when `VITE_MEDASK_DOCTORS
 - Each answer sits in a bordered block, as in production.
 - Signed-in screens are fetched ahead of time once the app is idle (`router/index.ts`), so the first click on a screen does not wait on the network.
 
+**Dark mode surfaces (4 Dec)**
+- New tokens in `tokens.css`: `--bg-raised`, `--bg-raised-hover`, `--border-raised`, `--border-raised-subtle`, `--bg-card`, `--border-card`, with dark greys `--n-725`, `--n-750`, `--n-850`, `--n-875`. In light mode each equals an existing value, so light mode does not change (checked on every state). The same tokens are in the Figma library. `tokens.json` in the React app needs them too.
+- `m.raised-surface` (in `_doctors-mixins.scss`) is used by everything that floats: menus, dialogs, the search, the patient pop-up, the context and transcribe panels, Summarise, toasts. Inside it, `--bg-primary` and the hover and border tokens point at the raised ones, so the component's own rules need no change. `m.menu-panel` and `m.dialog-panel` include it.
+- `m.on-grey-surface` is used by the sidebar and the grey pages (patients, record, settings, onboarding, full-page messages). Cards, rows and buttons on them use `--bg-card`, which in dark mode is lighter than the grey instead of darker.
+- The answer block and the chat top bar buttons use `--border-card`.
+
 **Menu scroll (3 Dec, night)**
 - Both menu sections and the chat history scroll together in `.doctors-sidebar-scroll`, as in Claude. The logo stays at the top; usage and the profile stay at the bottom. The chat history no longer scrolls on its own.
 

@@ -236,6 +236,7 @@ async function save(): Promise<void> {
   border-radius: var(--sheet-radius);
   background-color: var(--bg-primary);
   box-shadow: var(--shadow-xl);
+  @include m.raised-surface;
   animation: doctors-fade-up 0.2s ease-out both;
 
   &.is-centred {
@@ -414,6 +415,7 @@ async function save(): Promise<void> {
   background-color: var(--bg-inverse);
   color: var(--text-inverse);
   box-shadow: var(--shadow-lg);
+  @include m.raised-surface;
   animation: doctors-fade-up 0.22s ease-out both;
   @include m.focus-visible-ring;
 }
@@ -441,6 +443,7 @@ async function save(): Promise<void> {
   border-radius: var(--sheet-radius);
   background-color: var(--bg-primary);
   box-shadow: var(--shadow-lg);
+  @include m.raised-surface;
   animation: doctors-fade-up 0.24s cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 

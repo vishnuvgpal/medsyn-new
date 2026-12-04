@@ -222,6 +222,7 @@ async function leave(): Promise<void> {
   min-height: 100vh;
   min-height: 100dvh;
   background-color: var(--bg-secondary);
+  @include m.on-grey-surface;
 }
 
 .doctors-patient-new-bar {

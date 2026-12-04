@@ -174,6 +174,7 @@ onUnmounted((): void => {
   max-width: 100%;
   background-color: var(--bg-primary);
   box-shadow: var(--shadow-lg);
+  @include m.raised-surface;
   transform: translateX(100%);
   transition: transform 0.25s ease;
 

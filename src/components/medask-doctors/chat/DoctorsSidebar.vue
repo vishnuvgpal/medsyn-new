@@ -401,6 +401,7 @@ function handleSearchEvidence(): void {
   height: 100dvh;
   border-right: 1px solid var(--border-secondary);
   background-color: var(--bg-secondary);
+  @include m.on-grey-surface;
   color: var(--text-primary);
   overflow: hidden;
 }

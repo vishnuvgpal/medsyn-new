@@ -147,6 +147,7 @@ function reload(): void {
   flex-direction: column;
   min-height: 100vh;
   background-color: var(--bg-secondary);
+  @include m.on-grey-surface;
 
   &.is-embedded {
     flex: 1 1 0;

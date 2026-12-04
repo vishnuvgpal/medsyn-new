@@ -29,6 +29,7 @@ const props = defineProps<{
   flex-direction: column;
   min-height: 100vh;
   background-color: var(--bg-secondary);
+  @include m.on-grey-surface;
 }
 
 .doctors-centered-header {

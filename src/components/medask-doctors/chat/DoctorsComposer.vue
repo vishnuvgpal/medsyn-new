@@ -738,6 +738,7 @@ onBeforeUnmount((): void => {
   border-radius: var(--sheet-radius);
   background-color: var(--bg-primary);
   box-shadow: var(--shadow-lg);
+  @include m.raised-surface;
 }
 
 .doctors-mode-menu-item {

@@ -146,7 +146,7 @@ function onCopy(): void {
 // The answer block: a border around the whole answer, its Copy button and its follow-ups.
 .doctors-message-card {
   padding: 20px 24px;
-  border: 1px solid var(--border-secondary);
+  border: 1px solid var(--border-card);
   border-radius: var(--sheet-radius);
   background-color: var(--bg-primary);
 

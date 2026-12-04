@@ -6,7 +6,7 @@
   /* Layer 1: primitives */
   --blue-25:#F7FAFB; --blue-50:#EDF3F6; --blue-100:#D9E5EC; --blue-200:#B2CADA; --blue-300:#80A7C1; --blue-400:#4C84A8; --blue-500:#1F6492; --blue-600:#004F83; --blue-700:#00416B; --blue-800:#003354; --blue-900:#00263F; --blue-950:#00192A;
   --teal-25:#F5FBFA; --teal-50:#E8F5F4; --teal-100:#D1ECEA; --teal-200:#A6DAD6; --teal-300:#73C5BE; --teal-400:#38ACA3; --teal-500:#009589; --teal-600:#007D73; --teal-700:#006860; --teal-800:#00524B; --teal-900:#003F3A; --teal-950:#002A26;
-  --n-25:#FCFCFD; --n-50:#F7F9FB; --n-100:#EFF1F7; --n-200:#E1E6ED; --n-300:#CBD3DD; --n-400:#98A4B3; --n-500:#637589; --n-600:#4D5C6E; --n-700:#3A4756; --n-800:#232E3B; --n-900:#141D28; --n-950:#0B1622;
+  --n-25:#FCFCFD; --n-50:#F7F9FB; --n-100:#EFF1F7; --n-200:#E1E6ED; --n-300:#CBD3DD; --n-400:#98A4B3; --n-500:#637589; --n-600:#4D5C6E; --n-700:#3A4756; --n-725:#2F3B49; --n-750:#2A3644; --n-800:#232E3B; --n-850:#1F2A37; --n-875:#1A2430; --n-900:#141D28; --n-950:#0B1622;
   --red-50:#FEF3F2;
   --red-400:#F97066;
   --red-500:#F04438;
@@ -56,6 +56,15 @@
 
   /* Layer 2: semantic roles, light */
   --bg-primary:var(--white);
+  /* Raised and card surfaces. In light mode they equal the existing white
+     surface and border, so nothing changes. In dark mode they are lighter
+     than what they sit on, so menus, dialogs and cards read as lifted. */
+  --bg-raised:var(--white);
+  --bg-raised-hover:var(--n-50);
+  --border-raised:var(--n-200);
+  --border-raised-subtle:var(--n-100);
+  --bg-card:var(--white);
+  --border-card:var(--n-200);
   --bg-secondary:var(--n-50);
   --bg-tertiary:var(--n-100);
   --bg-quaternary:var(--n-200);
@@ -114,6 +123,12 @@
 [data-theme="dark"] {
   color-scheme: dark;
   --bg-primary:var(--n-950);
+  --bg-raised:var(--n-850);
+  --bg-raised-hover:var(--n-750);
+  --border-raised:var(--n-700);
+  --border-raised-subtle:var(--n-725);
+  --bg-card:var(--n-875);
+  --border-card:var(--n-725);
   --bg-secondary:var(--n-900);
   --bg-tertiary:var(--n-800);
   --bg-quaternary:var(--n-700);
@@ -172,6 +187,12 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg-primary:var(--n-950);
+    --bg-raised:var(--n-850);
+    --bg-raised-hover:var(--n-750);
+    --border-raised:var(--n-700);
+    --border-raised-subtle:var(--n-725);
+    --bg-card:var(--n-875);
+    --border-card:var(--n-725);
     --bg-secondary:var(--n-900);
     --bg-tertiary:var(--n-800);
     --bg-quaternary:var(--n-700);

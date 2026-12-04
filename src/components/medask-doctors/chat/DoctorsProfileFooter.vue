@@ -170,6 +170,7 @@ async function handleAccountSettings(): Promise<void> {
   border-radius: var(--radius-md);
   background-color: var(--bg-primary);
   box-shadow: var(--shadow-lg);
+  @include m.raised-surface;
 }
 
 .doctors-profile-menu-item {

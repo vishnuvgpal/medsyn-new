@@ -432,6 +432,7 @@ async function handleSave(): Promise<void> {
   height: 100vh;
   height: 100dvh;
   background-color: var(--bg-secondary);
+  @include m.on-grey-surface;
 }
 
 .doctors-settings-header {

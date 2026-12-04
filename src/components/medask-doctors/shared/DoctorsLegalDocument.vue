@@ -68,6 +68,8 @@ function sectionId(section: LegalSection, index: number): string {
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/css/doctors-mixins' as m;
+
 .doctors-legal {
   width: 100%;
   max-width: 48rem;
@@ -130,6 +132,7 @@ function sectionId(section: LegalSection, index: number): string {
   padding: 12px 16px;
   border-radius: var(--radius-xl);
   background-color: var(--bg-secondary);
+  @include m.on-grey-surface;
 
   .doctors-legal-paragraph:last-child {
     margin-bottom: 0;

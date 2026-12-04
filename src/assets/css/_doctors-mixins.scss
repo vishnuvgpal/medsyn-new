@@ -143,6 +143,7 @@
 @mixin overlay { position: fixed; inset: 0; background-color: var(--bg-overlay); }
 
 @mixin dialog-panel($width: 440px) {
+  @include raised-surface;
   position: fixed;
   top: 50%;
   left: 50%;
@@ -155,7 +156,25 @@
   transform: translate(-50%, -50%);
 }
 
+// Anything that floats over the page: menus, dialogs, panels, toasts. Inside
+// it, the plain surface and its hover shade become the raised ones, so the
+// component's own rules need no change. Light mode looks the same as before.
+@mixin raised-surface {
+  --bg-primary: var(--bg-raised);
+  --bg-secondary: var(--bg-raised-hover);
+  --border-secondary: var(--border-raised);
+  --border-tertiary: var(--border-raised-subtle);
+}
+
+// A grey page or the sidebar. Cards, rows and buttons on it use the card
+// surface, which in dark mode is one step lighter than the grey, not darker.
+@mixin on-grey-surface {
+  --bg-primary: var(--bg-card);
+  --border-secondary: var(--border-card);
+}
+
 @mixin menu-panel {
+  @include raised-surface;
   border: 1px solid var(--border-secondary);
   border-radius: var(--radius-xl);
   background-color: var(--bg-primary);

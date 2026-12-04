@@ -172,6 +172,7 @@ onUnmounted((): void => {
   border-radius: var(--sheet-radius);
   background-color: var(--bg-primary);
   box-shadow: var(--shadow-xl);
+  @include m.raised-surface;
 }
 
 .doctors-report-viewer-head {
