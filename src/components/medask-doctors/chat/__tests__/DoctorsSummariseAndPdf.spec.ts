@@ -9,13 +9,10 @@ import DoctorsSummariseDialog from '@/components/medask-doctors/chat/DoctorsSumm
 import { preparePrintSheet } from '@/lib/printAsPdf'
 import type { DoctorsSummary } from '@/types/medaskDoctors'
 
-const NOTE: DoctorsSummary = {
+const SUMMARY: DoctorsSummary = {
   id: 'summary-1',
-  format: 'note',
-  language: 'en',
-  content_md: '### Heading\n\nA short note.',
+  content_md: '### Heading\n\nA short summary.',
   word_count: 5,
-  slide_count: null,
 }
 
 const wrappers: VueWrapper[] = []
@@ -40,59 +37,41 @@ afterEach((): void => {
 })
 
 describe('Summarise this chat', (): void => {
-  it('asks for the chosen format and shows the summary', async (): Promise<void> => {
-    const create = vi.spyOn(medaskDoctorsApiClient.summaries, 'create').mockResolvedValue(NOTE)
+  it('starts the summary as soon as it opens, with no format to pick, and shows it', async (): Promise<void> => {
+    const create = vi.spyOn(medaskDoctorsApiClient.summaries, 'create').mockResolvedValue(SUMMARY)
     const wrapper: VueWrapper = mountDialog()
 
-    expect(wrapper.findAll('.doctors-summarise-option')).toHaveLength(3)
-    await wrapper.find('.doctors-summarise-option').trigger('click')
+    expect(wrapper.find('.doctors-summarise-working').exists()).toBe(true)
     await flushPromises()
 
-    expect(create).toHaveBeenCalledWith({ conversationId: 'chat-1', format: 'note', language: 'en' })
-    expect(wrapper.find('.doctors-summarise-text').text()).toContain('A short note.')
+    expect(create).toHaveBeenCalledWith({ conversationId: 'chat-1' })
+    expect(wrapper.find('.doctors-summarise-text').text()).toContain('A short summary.')
     expect(wrapper.find('.doctors-summarise-sub').text()).toContain('5 words')
+    expect(wrapper.text()).not.toContain('Translate')
+    expect(wrapper.text()).not.toContain('Blog')
+    expect(wrapper.findAll('.doctors-summarise-action').map((button) => button.text())).toEqual([
+      'Regenerate',
+      'Copy',
+      'PDF',
+    ])
   })
 
-  it('offers the slide file, not Copy and PDF, for slides', async (): Promise<void> => {
-    vi.spyOn(medaskDoctorsApiClient.summaries, 'create').mockResolvedValue({
-      ...NOTE,
-      format: 'ppt',
-      content_md: null,
-      word_count: null,
-      slide_count: 6,
-    })
+  it('writes it again on Regenerate', async (): Promise<void> => {
+    const create = vi.spyOn(medaskDoctorsApiClient.summaries, 'create').mockResolvedValue(SUMMARY)
     const wrapper: VueWrapper = mountDialog()
-
-    await wrapper.findAll('.doctors-summarise-option')[2]?.trigger('click')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('6 slides ready')
-    expect(wrapper.find('.doctors-summarise-primary').text()).toContain('Download PPT')
-    expect(wrapper.text()).not.toContain('Copy')
-  })
-
-  it('asks again in the chosen language and warns about the translation', async (): Promise<void> => {
-    const create = vi.spyOn(medaskDoctorsApiClient.summaries, 'create').mockResolvedValue(NOTE)
-    const wrapper: VueWrapper = mountDialog()
-    await wrapper.find('.doctors-summarise-option').trigger('click')
+    await wrapper.findAll('.doctors-summarise-action')[0]?.trigger('click')
     await flushPromises()
-
-    await wrapper.find('.doctors-summarise-language .doctors-summarise-action').trigger('click')
-    await wrapper.findAll('.doctors-summarise-language-menu button')[1]?.trigger('click')
-    await flushPromises()
-
-    expect(create).toHaveBeenLastCalledWith({ conversationId: 'chat-1', format: 'note', language: 'hi' })
-    expect(wrapper.text()).toContain('AI-generated translation')
+    expect(create).toHaveBeenCalledTimes(2)
   })
 
   it('says so when the summary could not be written, and tries again', async (): Promise<void> => {
     const create = vi
       .spyOn(medaskDoctorsApiClient.summaries, 'create')
       .mockRejectedValueOnce(new Error('upstream'))
-      .mockResolvedValueOnce(NOTE)
+      .mockResolvedValueOnce(SUMMARY)
     const wrapper: VueWrapper = mountDialog()
-
-    await wrapper.find('.doctors-summarise-option').trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('The summary could not be written')
 
@@ -103,6 +82,7 @@ describe('Summarise this chat', (): void => {
   })
 
   it('closes on Escape', async (): Promise<void> => {
+    vi.spyOn(medaskDoctorsApiClient.summaries, 'create').mockResolvedValue(SUMMARY)
     const wrapper: VueWrapper = mountDialog()
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     expect(wrapper.emitted('close')).toHaveLength(1)

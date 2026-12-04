@@ -676,18 +676,13 @@ export type GoogleSignInStep =
   | { readonly kind: 'link_password'; readonly email: string }
 
 /**
- * Summarise a chat. The server side is still to be agreed, so these shapes are
- * the screen's working assumption, not a contract.
+ * Summarise a chat. One summary of the whole conversation; no formats and no
+ * translation. The server side is still to be agreed, so this shape is the
+ * screen's working assumption, not a contract.
  */
-export type DoctorsSummaryFormat = 'note' | 'blog' | 'ppt'
-export type DoctorsSummaryLanguage = 'en' | 'hi' | 'de' | 'fr' | 'es' | 'it'
-
 export interface DoctorsSummary {
   id: string
-  format: DoctorsSummaryFormat
-  language: DoctorsSummaryLanguage
-  /** Markdown of the note or the blog post. Slides have no text to show, only a file. */
-  content_md: string | null
-  word_count: number | null
-  slide_count: number | null
+  /** Markdown of the summary. */
+  content_md: string
+  word_count: number
 }

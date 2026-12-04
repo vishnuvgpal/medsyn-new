@@ -150,13 +150,10 @@ const CHAT: DemoScenario[] = [
   { id: 'c2-diagram', screenId: 'C2', screen: 'Conversation', label: 'Answer with a diagram', path: '/chat/chat-8', session: 'active' },
   { id: 'c2-non-medical', screenId: 'C2', screen: 'Conversation', label: 'Non-medical question', path: '/chat/chat-9', session: 'active' },
 
-  // C15 Summarise this chat (behind the "summarise" switch; on in the sample build)
-  { id: 'c15-formats', screenId: 'C15', screen: 'Summarise this chat', label: 'Pick a format', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }], note: SUMMARY_NOTE },
-  { id: 'c15-writing', screenId: 'C15', screen: 'Summarise this chat', label: 'Being written', path: '/chat/chat-1', session: 'active', answers: { [SUMMARY_CALL]: 'slow' }, steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }, { click: '.doctors-summarise-option' }] },
-  { id: 'c15-note', screenId: 'C15', screen: 'Summarise this chat', label: 'Note', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }, { click: '.doctors-summarise-option' }] },
-  { id: 'c15-blog', screenId: 'C15', screen: 'Summarise this chat', label: 'Blog post', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }, { click: '.doctors-summarise-option:nth-child(2)' }] },
-  { id: 'c15-slides', screenId: 'C15', screen: 'Summarise this chat', label: 'Slides ready', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }, { click: '.doctors-summarise-option:nth-child(3)' }] },
-  { id: 'c15-failed', screenId: 'C15', screen: 'Summarise this chat', label: 'Could not be written', path: '/chat/chat-1', session: 'active', flags: ['summary-failed'], steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }, { click: '.doctors-summarise-option' }] },
+  // C15 Summarise this chat (behind the "summarise" switch; on in the sample build). One summary, no formats.
+  { id: 'c15-writing', screenId: 'C15', screen: 'Summarise this chat', label: 'Being written', path: '/chat/chat-1', session: 'active', answers: { [SUMMARY_CALL]: 'slow' }, steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }], note: SUMMARY_NOTE },
+  { id: 'c15-ready', screenId: 'C15', screen: 'Summarise this chat', label: 'Summary', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }] },
+  { id: 'c15-failed', screenId: 'C15', screen: 'Summarise this chat', label: 'Could not be written', path: '/chat/chat-1', session: 'active', flags: ['summary-failed'], steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }] },
 
   // C9 Menu (history and usage)
   { id: 'c9-filled', screenId: 'C9', screen: 'Menu (history and usage)', label: 'History filled', path: '/chat/chat-1', session: 'active' },

@@ -4,8 +4,6 @@ import type {
   DoctorBootstrapResponse,
   DoctorSidebarSummary,
   DoctorsSummary,
-  DoctorsSummaryFormat,
-  DoctorsSummaryLanguage,
   DoctorsSearchResult,
   DoctorsUsageSnapshot,
   MedaskDoctorsApiAccessGrant,
@@ -578,34 +576,11 @@ export const medaskDoctorsApiClient = {
    * here are the screen's working assumption, not an agreed contract.
    */
   summaries: {
-    async create(params: {
-      conversationId: string
-      format: DoctorsSummaryFormat
-      language: DoctorsSummaryLanguage
-    }): Promise<DoctorsSummary> {
+    async create(params: { conversationId: string }): Promise<DoctorsSummary> {
       return request<DoctorsSummary>({
         path: `/conversations/${params.conversationId}/summaries`,
-        options: {
-          method: 'POST',
-          body: JSON.stringify({ format: params.format, language: params.language }),
-        },
+        options: { method: 'POST' },
       })
-    },
-
-    /** The slide file of a "ppt" summary. */
-    async getSlides(params: { conversationId: string; summaryId: string }): Promise<Blob> {
-      const response: Response = await fetch(
-        `${MEDASK_API_BASE_URL}${API_PREFIX}/conversations/${params.conversationId}/summaries/${params.summaryId}/file`,
-        { credentials: 'include', headers: buildAuthHeaders() },
-      )
-      if (!response.ok) {
-        throw new MedaskDoctorsApiError({
-          message: `Request failed: ${response.status}`,
-          status: response.status,
-          code: null,
-        })
-      }
-      return response.blob()
     },
   },
 

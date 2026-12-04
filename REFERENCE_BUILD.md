@@ -12,10 +12,10 @@ Use pnpm (11.9.0). npm install fails on this project.
 |---|---|
 | Install | `pnpm install --frozen-lockfile` |
 | See every state on sample data, no server needed | `pnpm demo`, then open `/mda/states` |
-| Tests | `pnpm test` (65 files, 695 tests) |
+| Tests | `pnpm test` (65 files, 694 tests) |
 | Type check and production build | `pnpm build` |
 
-`/mda/states` lists 178 states with a link to each. Add `&theme=dark` to any link for dark mode.
+`/mda/states` lists 175 states with a link to each. Add `&theme=dark` to any link for dark mode.
 
 ## How sample data works
 
@@ -58,7 +58,7 @@ Everything for it is in `src/demo/` and is loaded only when `VITE_MEDASK_DOCTORS
 - Transcribe is a full-size action next to New chat: in the patient pop-up footer ("Transcribe", outlined, beside the filled "New chat"; the pop-up closes and the recording panel opens) and under the name on the patient record. "New patient chat" moved from the record header to that row, so the record's phone top bar no longer has its own Chat button.
 
 **Chat top bars, Summarise and PDF (3 Dec, evening)**
-- Summarise is back on the chat top bar (evidence and patient chats), behind the existing `summarise` switch, which is on in the sample build only. `chat/DoctorsSummariseDialog.vue` covers: pick a format, being written, note, blog post, slides, translation warning, could not be written. The server calls (`summaries.create`, `summaries.getSlides` in the API client) are a working assumption and have not been matched to the summary work on the server. The design's "uses about N% of today's budget" lines are left out until the limits work says what a summary costs.
+- Summarise is back on the chat top bar (evidence and patient chats), behind the existing `summarise` switch, which is on in the sample build only. `chat/DoctorsSummariseDialog.vue` has one summary only: opening it starts the summary straight away (no formats, no translation), then shows it with Regenerate, Copy and PDF. States: being written, summary, could not be written. The server call (`summaries.create`) is a working assumption and has not been matched to the summary work on the server.
 - "PDF" on the chat top bar saves the conversation through the browser's print dialog (`lib/printAsPdf.ts` and the print rules at the end of `main.scss`). No server call. It prints in the light theme, without buttons or follow-up links. The same route saves a note or blog summary.
 - No back arrow in the chat top bars: the menu is always there, and in a patient chat the name chip opens the record. A patient chat's top bar has "New chat", which starts another chat about the same patient.
 - Patient context panel: "View note" and a report open over the chat (`patients/DoctorsPatientNoteDialog.vue`, the existing report viewer). The doctor is not taken to the patient's record. "Edit patient" still goes to the record.
