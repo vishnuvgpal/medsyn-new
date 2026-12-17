@@ -102,6 +102,7 @@ function handleToggleDocuments(): void {
             title="New conversation"
             :document-count="0"
             :is-documents-panel-open="chatStore.isDocumentsPanelOpen"
+            :can-export="false"
             hide-actions
             @toggle-documents="handleToggleDocuments"
           />

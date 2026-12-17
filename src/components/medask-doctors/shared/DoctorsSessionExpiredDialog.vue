@@ -27,7 +27,7 @@ async function signInAgain(): Promise<void> {
       </div>
       <p class="doctors-session-expired-title">You have been signed out</p>
       <p class="doctors-session-expired-copy">
-        For your security, MedSyn signs you out after a period without activity. Sign in again to carry on. Your chats are saved.
+        Your session has ended. Sign in again to carry on. Your chats are saved.
       </p>
       <button type="button" class="doctors-session-expired-action" :disabled="isLeaving" @click="signInAgain">
         Sign in again

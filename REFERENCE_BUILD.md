@@ -1,8 +1,20 @@
-# MedSyn doctor app: reference build
+# MedSyn doctor app: reskin reference build
 
-This is the production doctor app (`medask_doctors_app`, main, 0.3.1) with the new design applied, the additional states added and the patient screens built. It is a reference: it shows what each screen and state should look like and how it fits the existing code. It is not a branch to merge as it stands.
+This is the production doctor app (`medask_doctors_app`, sentinel `main` as downloaded on 17 Dec 2026, version 0.3.1) with the new design applied and the extra states added. It has no patient layer.
 
-Same file names, class names, ids, props and store shapes as production. The first commit in this folder's history is production untouched, so `git diff <first commit> HEAD` shows every change.
+It is a reference: it shows what each screen and state should look like, and how the change fits the existing code. It is not a branch to merge as it stands.
+
+Three rules were followed.
+
+1. **No new server work.** Every screen talks to an API that production already has. Nothing in `src/api` calls a path that does not exist today.
+2. **Same code shape as production.** Same file names, class names, ids, props, store shapes and folder layout. New files follow the same naming.
+3. **Features follow production; looks follow the design.** Where production already has a feature (Summarise, PDF, copy, credits), its logic and markup are kept and only its styles change.
+
+## Read the history
+
+The first commit (`300d9b1`) is production, untouched. Everything after it is the reskin and the new states.
+
+`git diff 300d9b1 HEAD` shows every change. Outside `src/demo` and the tests it is 60 files changed, 21 added, 4 removed.
 
 ## Run it
 
@@ -12,118 +24,144 @@ Use pnpm (11.9.0). npm install fails on this project.
 |---|---|
 | Install | `pnpm install --frozen-lockfile` |
 | See every state on sample data, no server needed | `pnpm demo`, then open `/mda/states` |
-| Tests | `pnpm test` (65 files, 694 tests) |
+| Tests | `pnpm test` (67 files, 726 tests) |
 | Type check and production build | `pnpm build` |
 
-`/mda/states` lists 176 states with a link to each. Add `&theme=dark` to any link for dark mode.
+`/mda/states` lists 126 states with a link to each. Add `&theme=dark` to any link for dark mode.
 
 ## How sample data works
 
-Everything for it is in `src/demo/` and is loaded only when `VITE_MEDASK_DOCTORS_DEMO=true` (`.env.demo`). It replaces `fetch`, `XMLHttpRequest`, Google sign-in and the microphone with stand-ins that answer in the server's own `{ data, errors }` shape. Screens, stores and the API client do not know it is there, and the production build contains none of it. Each state is reached through the screen's real logic (a server answer, a form step), never through a review switch in product code.
+Everything for it is in `src/demo/` and loads only when `VITE_MEDASK_DOCTORS_DEMO=true` (`.env.demo`). It replaces `fetch`, `XMLHttpRequest` and Google sign-in with stand-ins that answer in the server's own `{ data, errors }` shape. Screens, stores and the API client do not know it is there, and the production build contains none of it. Each state is reached through the screen's real logic (a server answer, a form step), never through a review switch in product code.
+
+Do not copy `src/demo` into production. It is only for looking at states.
+
+## What each state needs from the server
+
+The states page marks every state as one of three kinds. The lists live at the bottom of `src/demo/demoScenarios.ts`.
+
+| Kind | Count | Meaning |
+|---|---|---|
+| Reads today's API | 38 | The screen shows an answer the server already gives |
+| Front end only | 61 | Nothing is needed from the server |
+| Check with the server | 27 | The state depends on a particular code or message. Hover the state for what to confirm |
+
+The "check" states, grouped. The codes below were read from the server code on 17 Dec 2026. `SLO_BUILD_GUIDE.md` has the full state-by-state list.
+
+- **Sign-in and account codes:** `invalid_credentials`, `password_login_unavailable` (account made with Google), `email_already_registered`, `invalid_or_expired_password_reset_token`, a failed reset-email request.
+- **Access code codes:** `access_code_not_found`, `expired_access_code`, `access_code_fully_redeemed`, `inactive_access_code`, `duplicate_email_redemption`.
+- **Answer stream:** the friendly status words are matched to the status messages the stream sends (`lib/doctorsStatusWords.ts`); the failed answer with Retry; the non-medical reply.
+- **Uploads:** the refusal message shown in the question box, including `scanned_pdf_too_large`.
+- **Budget used up:** the question box is switched off when credit accounting is enforced and the usage answer says the doctor has no credits to spend. The server refuses the next question with `insufficient_credits` or `no_active_credit_allocation`.
+- **Summary:** the failed summary, and the plugin being switched off.
+- **Errors:** conversation not found (`conversation_not_found`, 404), conversation failed to load, server unavailable, session ended (401 after a failed refresh), no access grant.
 
 ## What changed, by area
 
 **Look and feel (all screens)**
-- `src/assets/css/tokens.css`: design tokens. `main.scss` maps the old `--medask-*` names to them.
-- `_doctors-mixins.scss`: shared buttons, fields, dialogs, type sizes. Used inside each component's scoped styles.
-- `_doctors-entry.scss`, `_doctors-dialog.scss`, `_doctors-page.scss`, `_doctors-patient-form.scss`: shared pieces for sign-in forms, Google dialogs, full pages and patient forms.
-- Dark mode: `<html data-theme>`, `lib/medaskDoctorsAppearance.ts`, a small script in `index.html` so the page does not flash. Chosen in Settings.
+- `src/assets/css/tokens.css`: design tokens, light and dark. Names match the Figma library. `main.scss` maps production's old `--medask-*` names to them, so untouched code follows the new colours.
+- `_doctors-mixins.scss`: shared buttons, fields, dialogs, menus, badges and type sizes. Used inside each component's scoped styles.
+- `_doctors-entry.scss`, `_doctors-dialog.scss`: shared pieces for sign-in forms and the Google dialogs.
+- Dark mode: `<html data-theme>`, `lib/medaskDoctorsAppearance.ts`, and a small script in `index.html` so the page does not flash. Chosen in Settings. Floating surfaces (menus, dialogs, search, panels on a phone, toasts) use `m.raised-surface`; the sidebar and grey pages use `m.on-grey-surface`.
 - New shared components: `DoctorsAlert`, `DoctorsFieldError`, `DoctorsSpinner`, `DoctorsLogo`, `DoctorsFullPageMessage`, `DoctorsConnectionBanner`, `DoctorsSessionExpiredDialog`.
+- Accent colour: the accent tokens point at the brand blue ramp, not teal (changed 17 Dec 2026 on client feedback). Teal remains in the logo and on the guideline source badge. The Figma library still has the teal values and needs the same change.
+- Font: Inter, served from `public/fonts`. Favicon: the MedSyn mark.
 
-**Sign-in and onboarding**: field-level errors, wrong-password and already-registered messages from the server's codes, offline message, access code refusals shown under the field, two-step profile.
+**Sign-in and onboarding**
+- Field-level errors under each field (`lib/doctorsFormValidation.ts`).
+- Wrong-password, already-registered and access code refusals shown from the server's codes.
+- An offline message on sign-in.
+- Profile in two steps.
+- The Welcome page is gone. A doctor who has just finished setting up lands on the empty chat and sees one toast, once: "You're all set, Dr. Priya Sharma". `/welcome` redirects to the chat.
 
-**Chat**: empty chat is the question alone; documents panel starts closed; friendly status words while an answer is prepared (`lib/doctorsStatusWords.ts`); Retry on a failed answer; refused and failed files shown inside the question box; "Jump to latest"; search shows recent chats; loading and empty history.
+**Menu (sidebar)**
+- Light menu: logo, "Search chats", "New chat", then the chat history and the profile. Usage is no longer in the menu.
+- Search, "New chat" and the history scroll together as one panel.
+- The menu folds to a strip of icons on wide screens (`isSidebarCollapsed` in the UI store, remembered on the browser). The chat widens when it is folded.
+- Loading and empty history states. Rename and delete from the row menu, with a confirm before delete.
 
-**Settings and shell**: one profile form with Save enabled only when something changed; appearance; log out asks first; 404 page; offline banner; signed-out dialog; server-unavailable page; error toast with a button.
+**Chat**
+- The empty chat is the MedSyn mark and "Ask a clinical question". No sample-question cards.
+- Each answer sits in a bordered block, with the coloured Key Points section.
+- References sit in their own grey block (`.medask-prose-references`). `composables/useMarkdown.ts` wraps the section that starts at the "References" heading; the styles are in `main.scss`.
+- Friendly status words while an answer is prepared.
+- Retry on a failed answer. "Jump to latest" when scrolled up.
+- Refused and failed files show inside the question box, not as a toast.
+- The files panel starts closed. The "Stored at" footer is removed.
+- Search opens on recent chats.
 
-**Navigation: Patients and Evidence (3 Dec)**
-- The menu has two sections that look the same on every screen. Patients lists recent patients (5 on wide screens, 3 on a phone), never chats. Evidence lists evidence chats, never a patient chat. No filled button in the menu.
-- Picking a patient opens the patient pop-up (`patients/DoctorsPatientSheet.vue`): that patient's chats, "Open record", and "New chat for this patient". State lives in the UI store (`patientSheetPatientId`).
-- Search has a mode (`searchMode` in the UI store). "Search patients" looks through the doctor's own patients by name or condition and opens the pop-up. "Search evidence" calls the server search and keeps evidence chats only. Ctrl K opens the evidence search.
-- A patient chat shows the patient's name chip before the title, taken from the patient record, not from the chat title.
-- With `patientManagement` off, the Patients section is left out and nothing else moves.
-- Each answer sits in a bordered block, as in production.
-- Signed-in screens are fetched ahead of time once the app is idle (`router/index.ts`), so the first click on a screen does not wait on the network.
+**Top bar: Documents, Summarise, PDF, copy**
+- The order is Documents, the plugin's Summarise button, PDF, then the copy icon.
+- PDF and copy use production's own code: `lib/conversationExport.ts` and `composables/usePrintDocument.ts`. Nothing new.
+- A new conversation shows the title only (`hideActions`).
+- On a phone the bar shows the buttons only. See "Phone layout".
 
-**Dark mode surfaces (4 Dec)**
-- New tokens in `tokens.css`: `--bg-raised`, `--bg-raised-hover`, `--border-raised`, `--border-raised-subtle`, `--bg-card`, `--border-card`, with dark greys `--n-725`, `--n-750`, `--n-850`, `--n-875`. In light mode each equals an existing value, so light mode does not change (checked on every state). The same tokens are in the Figma library. `tokens.json` in the React app needs them too.
-- `m.raised-surface` (in `_doctors-mixins.scss`) is used by everything that floats: menus, dialogs, the search, the patient pop-up, the context and transcribe panels, Summarise, toasts. Inside it, `--bg-primary` and the hover and border tokens point at the raised ones, so the component's own rules need no change. `m.menu-panel` and `m.dialog-panel` include it.
-- `m.on-grey-surface` is used by the sidebar and the grey pages (patients, record, settings, onboarding, full-page messages). Cards, rows and buttons on them use `--bg-card`, which in dark mode is lighter than the grey instead of darker.
-- The answer block and the chat top bar buttons use `--border-card`.
-- Dark mode buttons (4 Dec): filled buttons use blue 100 (hover blue 50) with dark text, so the main action is the brightest thing on screen. Outlined Transcribe uses new tokens `--button-accent-border` (teal 200) and `--button-accent-fg` (teal 100); in light mode they equal the accent border and text, so light mode is unchanged. Destructive red is unchanged.
-- Dark mode text and patient tabs (4 Dec): dark `--text-secondary` is now grey 200 and `--text-tertiary` grey 300, so labels and subtitles read more clearly; `--text-quaternary` stays grey 400 for dates and meta text. Patient record tabs use new tokens `--tab-fg`, `--tab-fg-active`, `--tab-border-active`, `--tab-count-bg-active`, `--tab-count-border-active`, `--tab-count-fg-active`. In dark mode the active tab is near-white with a light blue underline and a light blue tinted count. In light mode each tab token equals the old value, so light mode is unchanged (checked on every state). Same variables in the Figma library under Components/Tabs.
-- First-time message (4 Dec): the production Welcome page is gone. A doctor who has just finished setting up (profile done and access granted, in `saveProfile` or `redeemAccessCode`) lands on the empty chat, which shows one toast: "You're all set, Dr. Priya Sharma" and "Your MedSyn account is ready. Ask your first clinical question to get started." It leaves after 6 seconds or with its close button, and shows only once (`takeNewlySetUp` in the auth store, kept in session storage). The toast host now takes an optional `title` and close button; on a phone a toast with a title sits under the top bar so it does not cover the question box. `/welcome` redirects to the new chat. State: `c1-first-time`.
-- Legal pages (4 Dec): moved from the old `--medask-*` names onto the tokens. Light mode unchanged; in dark mode "Back to MedSyn" now uses the link colour like other links.
+**Summarise (production's plugin, shown as a dialog)**
+- `src/plugins` keeps production's logic: the registry, the slot, the store, the polling, the review points, the safety list and the server-made PDF.
+- The summary opens as a dialog over the chat, not as a side panel. On a phone it fills the screen. This is the one place the plugin's markup changed: `DoctorsSummaryPanel` gains a backdrop around the panel, `role="dialog"`, and closes on Escape or a click outside. Its content, wording, props and events are the same.
+- The `<style>` blocks of `SummariseAction`, `DoctorsSummaryPanel`, `DoctorsSummarySection` and `DoctorsSummaryFooter` use the tokens. In the footer, Regenerate sits on the left, Copy and Download PDF on the right.
+- Because it is a dialog, it can never sit beside the open files panel and squeeze the chat.
 
-**Menu scroll (3 Dec, night)**
-- Both menu sections and the chat history scroll together in `.doctors-sidebar-scroll`, as in Claude. The logo stays at the top; usage and the profile stay at the bottom. The chat history no longer scrolls on its own.
+**Phone layout**
+- The chat's own bar shows only the buttons on a phone (Documents, Summarise, PDF, copy). The title is already in the phone top bar, so it is not repeated. A new or failed conversation shows no second bar.
+- Toasts show under the top bar on a phone, so they never cover the question box.
+- A long placeholder in the question box is cut to one line.
 
-**Recent patients and the empty chat line (3 Dec, night)**
-- The Patients section lists the 5 most recently opened patients (3 on a phone) under a "Recent" label. It never grows or scrolls; every other patient is reached through "See all" or "Search patients". The state "More patients than the menu shows" has 12 patients to show the cap. "Most recently opened" needs the server to send the list in that order.
-- The empty evidence chat reads "Ask a clinical question" with the MedSyn mark before it. The empty patient chat ("Ask about this patient") has the same mark.
+**Usage (moved out of the menu, into a dialog)**
+- The account menu has a new item, Usage, between Account settings and Log out. It opens `DoctorsUsageDialog`: a small dialog on wide screens, a sheet from the bottom on a phone.
+- The dialog shows production's usage card with its script unchanged: team, available credits, credits used, the unmetered note, the three "no credits" notices, over limit, and the measurement gaps.
+- The card has one new prop, `showDailyUsage`. The dialog passes `false`, so the "Today's usage" bar and its "Resets at" line are not shown. The percentage is only a count of today's questions out of 100, and the reset line would be read as a statement about the doctor's plan.
+- The question box no longer has a percentage warning or a percentage lock. It is switched off, with "Your budget is used up" and a View usage link, only when the usage answer says the doctor has no credits to spend. It makes no statement about when credits return, because plans are weekly, monthly or yearly and the usage answer does not carry the period end.
 
-**Menu folding, tab icon, Transcribe placement (3 Dec, night)**
-- "Patients" and "Evidence" fold their lists (patient rows, chat history) from the section name. Search and the "New" rows never fold. The button by the logo collapses the menu to a strip of icons (wide screens only); the conversation and question box then widen to 1120px. All three choices are remembered on the browser (UI store, localStorage).
-- Tab icon is the MedSyn mark (`public/favicon.svg`), tab title "MedSyn".
-- Transcribe is a full-size action next to New chat: in the patient pop-up footer ("Transcribe", outlined, beside the filled "New chat"; the pop-up closes and the recording panel opens) and under the name on the patient record. "New patient chat" moved from the record header to that row, so the record's phone top bar no longer has its own Chat button.
+**Settings and shell**
+- One profile form: view first, then edit. Save is enabled only when something changed.
+- Appearance (light, dark, follow the device).
+- Log out asks first.
+- 404 page, offline banner, signed-out dialog, server-unavailable page.
+- Toasts can carry a title, a close button, an error tone and one action button.
+- Legal pages (terms, privacy, disclaimer) on the tokens.
 
-**Chat top bars, Summarise and PDF (3 Dec, evening)**
-- Summarise is back on the chat top bar (evidence and patient chats), behind the existing `summarise` switch, which is on in the sample build only. `chat/DoctorsSummariseDialog.vue` has one summary only: opening it starts the summary straight away (no formats, no translation), then shows it with Regenerate, Copy and PDF. States: being written, summary, could not be written. The server call (`summaries.create`) is a working assumption and has not been matched to the summary work on the server.
-- "PDF" on the chat top bar saves the conversation through the browser's print dialog (`lib/printAsPdf.ts` and the print rules at the end of `main.scss`). No server call. It prints in the light theme, without buttons or follow-up links. The same route saves a note or blog summary.
-- No back arrow in the chat top bars: the menu is always there, and in a patient chat the name chip opens the record. A patient chat's top bar has "New chat", which starts another chat about the same patient.
-- Patient context panel: "View note" and a report open over the chat (`patients/DoctorsPatientNoteDialog.vue`, the existing report viewer). The doctor is not taken to the patient's record. "Edit patient" still goes to the record.
-- The "New patient" and "New evidence chat" rows in the menu are outlined with a filled plus, so they read as the main action of their section. Still no filled button in the menu.
-- Not done on phones yet: Summarise and PDF in a patient chat (the phone bar has Copy and New chat only).
+## The only change in `src/api`
 
-**Patients (behind `patientManagement`, as before)**
-- `types/medaskDoctorsPatients.ts`, `stores/medaskDoctorsPatients.ts`, `stores/medaskDoctorsTranscribe.ts`, `lib/doctorsPatientForm.ts`.
-- Views: `DoctorsPatientsView`, `DoctorPatientNewView`, `DoctorPatientDetailView`, `DoctorPatientChatView`.
-- Components in `components/medask-doctors/patients/`.
-- The patient chat is an ordinary conversation. It reuses `DoctorsMessageList`, `DoctorsComposer` and `DoctorsStreamingIndicator`, and adds a band above the question box and a panel listing what the answer is based on.
+`medaskDoctorsApiClient.ts` gains `onSessionExpired(listener)`. It tells the app when a request was refused and the refresh also failed, so the signed-out dialog can show. No path was added or changed.
 
-## Provisional: decide before building
+## Production code left as it is
 
-1. **Patient server paths.** The `patients` block in `api/medaskDoctorsApiClient.ts` uses paths this build made up: `/patients`, `/patients/:id`, `/patients/:id/reports` (and `/:report_id`, `/:report_id/file`), `/patients/:id/visits`, `/patients/:id/chats`, `/patients/:id/transcriptions`. The response shapes are the types in `types/medaskDoctorsPatients.ts`. Change both to match what the server provides.
-2. **Patient chats in the menu.** `DoctorsConversationSummary` already has `is_patient_scoped` and `patient_id`, but the server does not send them, so the menu also asks the patients store which chats belong to a patient. Once the server sends the field, that second check can go.
-3. **Text while recording.** The recording panel shows text only if the server sends it while listening (`liveText` in the transcribe store). With a transcribe-after-stop call it stays on "Listening…". Sample data shows text.
-4. **Main and other conditions.** The forms send one list. The record shows some as main and the rest as other; the sample server treats the first three as main.
-5. **Usage limits.** The four limit states use placeholder thresholds (75 and 100 percent of `usage.used_percentage`). They wait on the limits work.
-6. **Disclaimer page.** `/disclaimer` carries draft wording from the design. It needs the approved text.
-7. **Signed-out dialog wording** says "after a period without activity". Check it against the server's session rule.
+- **Patients.** Production's four placeholder patient views and their routes are untouched and stay behind `patientManagement`, which is off. The menu keeps production's "View patients" row for when the flag is on.
+- **Not used anywhere, untouched:** `DoctorEntryView`, `DoctorsSourceDrawer`, `DoctorsStarterCardGrid`, `api/medaskDoctorsClient.ts`.
+- **Removed:** `DoctorWelcomeView` and its feature list; the Plan and Payment pages (`DoctorPlanView`, `DoctorPaymentView`), their routes, the `directSubscription` switch and the plan card data; and the unused `public/vite.svg`.
 
-## Production screens not carried over
+## To confirm before building
 
-These came from production and were not reskinned. They are not in the designs.
-
-- **Welcome** (`DoctorWelcomeView`): removed. Replaced by the first-time toast above. Its feature list (`DOCTOR_WELCOME_FEATURES`, `DoctorWelcomeFeature`) is removed with it.
-- **Plan and Payment** (`DoctorPlanView`, `DoctorPaymentView`): left as production had them. They only exist when `directSubscription` is on, which it is not. They still use the old colours and break in dark mode, so they need designing before that switch is turned on. Payment now goes to the new chat instead of Welcome.
-- **Not used anywhere, left untouched:** `DoctorEntryView`, `DoctorsSourceDrawer`, and `DoctorsStarterCardGrid` (the empty chat no longer shows starter cards). `api/medaskDoctorsClient.ts` is also not imported by anything.
-
-Apart from these, every screen uses `tokens.css` and `_doctors-mixins.scss`, so a colour or button change is made in one place.
+1. **A question refused while the box was open.** The box follows the usage answer. If credits run out between two refreshes, the server still refuses with 402 or 403 and the doctor sees the ordinary failure. Decide whether that refusal needs its own message.
+2. **Disclaimer page.** `/disclaimer` carries draft wording from the design. It needs the approved text.
+3. **Signed-out dialog.** The server ends a session when its refresh token runs out, not after a period without activity. The dialog says "Your session has ended".
+4. **Speed modes.** All five of production's modes are kept.
 
 ## Not in this build
 
-- The phone keyboard mock from the design (a browser cannot show it).
+- The patient layer (records, reports, visit notes, transcription, patient chats).
+- Answer feedback (thumbs up or down).
+- A Stop button for an answer.
 - Show and Hide on the Google password dialogs.
 
 ## Tests changed, and why
 
-Existing specs were changed only where they pinned the old look or old copy:
+Existing specs were changed only where they pinned the old look or old copy.
 
 | Spec | Reason |
 |---|---|
 | `DoctorsBrandingLayouts` | No beta badge; logo through `DoctorsLogo`; token colours |
 | `GoogleSignInDialogs` | Copy says MedSyn |
 | `DoctorsSidebar` | Scrollbar colours now from tokens |
-| `DoctorsChatTopBar` | Button height 36px |
+| `DoctorsChatTopBar` | Button height 36px; PDF now sits before the copy icon |
 | `DoctorsComposer` | A refused file shows in the question box, not as a toast |
 | `DoctorChatEmptyView`, `DoctorsConversationHistoryFlow` | Starter cards removed from the empty chat |
 | `DoctorsStreamingIndicator` | Friendly status words |
 | `DoctorsDocumentsPanel` | "Stored at" footer removed |
-| `medaskDoctorsChat`, `DoctorChatActiveView`, `DoctorsChatLayout` | Documents panel starts closed; new patient page has no menu; patient chat uses the bounded shell |
+| `medaskDoctorsChat`, `DoctorChatActiveView`, `DoctorsChatLayout` | Files panel starts closed |
 | `DoctorLegalViews` | "Back to MedSyn" |
 | `medaskDoctorsUi`, `medaskDoctorsAuth` | New: toast with a button; expired session; server down |
 
-New specs: `stores/medaskDoctorsPatients`, `stores/medaskDoctorsTranscribe`, `lib/doctorsPatientForm`, `views/DoctorPatientViews`.
+New specs: `DoctorsSidebarFolding`, `DoctorsAllSetToast`. Production's plugin and export specs are unchanged and pass.
 
 Behaviour rules that specs pin in the stylesheets (thin scrollbars, forced-colours, reduced motion, short-height layouts, the mobile menu layer) were kept and only recoloured.

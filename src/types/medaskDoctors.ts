@@ -6,9 +6,7 @@ export interface MedaskDoctorsFlags {
   chatCitations: boolean
   chatSearch: boolean
   chatFeedback: boolean
-  directSubscription: boolean
   takeawayPanel: boolean
-  summarise: boolean
   patientManagement: boolean
   settings: boolean
   voiceInput: boolean
@@ -73,9 +71,39 @@ export interface DoctorsStarterPrompt {
   prompt: string
 }
 
+/** Accounting mode the backend reports. `off` means chats are unmetered and no accounting record exists. */
+export type DoctorsAccountingEnforcementMode = 'off' | 'enforced'
+
+/** The doctor's allocation state. `unmetered` pairs with mode `off`. */
+export type DoctorsAllocationState =
+  | 'unmetered'
+  | 'allocated'
+  | 'not_allocated'
+  | 'inactive_subscription'
+  | 'expired'
+
+/**
+ * The doctor's daily question usage plus their own accounting facts.
+ *
+ * The accounting fields are optional so payloads from before they existed still
+ * parse. A null figure means it does not apply in that state. It is never a zero
+ * allowance or a zero usage result.
+ */
 export interface DoctorsUsageSnapshot {
   used_percentage: number
   resets_at_label: string
+  accounting_enforcement_mode?: DoctorsAccountingEnforcementMode
+  allocation_state?: DoctorsAllocationState
+  team_name?: string | null
+  /** Negative means over limit; the UI reads is_over_limit instead of deciding it. */
+  available_allocation_credits?: number | null
+  doctor_credits_used?: number | null
+  /** Charged turns where some calls were not measured. */
+  partially_measured_usage_count?: number | null
+  /** Turns with no usable usage report, so nothing was charged. */
+  unmeasured_usage_count?: number | null
+  /** Server-computed: true when the doctor's own balance is below zero. */
+  is_over_limit?: boolean
 }
 
 export interface DoctorsCitation {
@@ -189,7 +217,6 @@ export interface DoctorsConversationDetail extends DoctorsConversationSummary {
   citations: DoctorsCitation[]
   usage_percentage: number
   starter_prompt_id: string | null
-  has_summarise: boolean
 }
 
 export type DoctorsSearchResult =
@@ -210,6 +237,13 @@ export interface DoctorBootstrapResponse {
   usage: DoctorsUsageSnapshot
   starter_prompts: DoctorsStarterPrompt[]
   next_route: string
+  /** On/off state per registered plugin; absent from older backends. */
+  plugins?: Record<string, DoctorsPluginState>
+}
+
+/** What the doctors app learns about one plugin (27.b IP-3). */
+export interface DoctorsPluginState {
+  readonly enabled: boolean
 }
 
 export interface DoctorsToastAction {
@@ -240,25 +274,10 @@ export interface DoctorsConfirmDialogState {
   on_cancel?: () => void
 }
 
-/**
- * Search is split in two, one per side of the app. 'evidence' finds evidence
- * chats and never returns patient data. 'patients' finds patients only.
- */
-export type DoctorsSearchMode = 'evidence' | 'patients'
-
 export interface DoctorSearchState {
   query: string
   focused_index: number
   results: DoctorsSearchResult[]
-}
-
-export interface DoctorPlanCard {
-  id: string
-  title: string
-  price_label: string
-  description: string
-  badge: string | null
-  is_recommended: boolean
 }
 
 // ─── Backend API response shapes ────────────────────────────────────────────
@@ -661,6 +680,52 @@ export function isMedaskDoctorsAgentSpeedMode(
   )
 }
 
+/** One topic's section of a generated clinical summary. Carries no citations. */
+export interface DoctorsClinicalSummarySection {
+  readonly topic_id: string
+  readonly title: string
+  readonly body: string
+  readonly safety: readonly string[]
+}
+
+/** One point a medical professional should review, listed under the note (27.a.6). */
+export interface DoctorsSummaryReviewPoint {
+  /** Topic the point belongs to; null for the conversation as a whole. */
+  readonly topic_name: string | null
+  /** Starts with "Missed covering:" or "To check:". */
+  readonly text: string
+}
+
+/** Review points of one topic, in the order the checks listed them. */
+export interface DoctorsSummaryReviewGroup {
+  readonly topicName: string
+  readonly texts: readonly string[]
+}
+
+/** Status of one summary generation, as the backend settles it. */
+export type DoctorsClinicalSummaryStatus = 'pending' | 'ready' | 'failed'
+
+/**
+ * One generation of a conversation's clinical summary.
+ *
+ * Named `Clinical` to keep it distinct from `DoctorsConversationSummary`,
+ * which is the sidebar list item for a conversation.
+ */
+export interface DoctorsClinicalSummary {
+  readonly id: string
+  readonly conversation_id: string
+  readonly status: DoctorsClinicalSummaryStatus
+  readonly sections: readonly DoctorsClinicalSummarySection[] | null
+  readonly also_discussed: string | null
+  readonly failure_reason: string | null
+  readonly topic_count: number
+  readonly exchange_count: number
+  readonly review_points: readonly DoctorsSummaryReviewPoint[]
+  readonly started_at: string | null
+  readonly completed_at: string | null
+  readonly created_at: string | null
+}
+
 /** Validated Google authentication decision; pending outcomes never carry tokens. */
 export type GoogleSignInResult =
   | { readonly outcome: 'authenticated'; readonly access_token: string; readonly refresh_token: string }
@@ -673,14 +738,9 @@ export type GoogleSignInStep =
   | { readonly kind: 'link_confirm'; readonly email: string }
   | { readonly kind: 'link_password'; readonly email: string }
 
+
 /**
- * Summarise a chat. One summary of the whole conversation; no formats and no
- * translation. The server side is still to be agreed, so this shape is the
- * screen's working assumption, not a contract.
+ * Search is split in two, one per side of the app. 'evidence' finds evidence
+ * chats and never returns patient data. 'patients' finds patients only.
  */
-export interface DoctorsSummary {
-  id: string
-  /** Markdown of the summary. */
-  content_md: string
-  word_count: number
-}
+export type DoctorsSearchMode = 'evidence' | 'patients'

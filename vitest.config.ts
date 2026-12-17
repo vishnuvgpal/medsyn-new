@@ -13,5 +13,12 @@ export default defineConfig({
     environment: 'happy-dom',
     globals: true,
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    // Pin feature flags for the suite. Vite loads .env.local into tests, so
+    // without this a developer who switches a flag on locally silently
+    // changes what the suite asserts. A spec that needs a flag on mocks
+    // '@/lib/medaskDoctorsFlags' itself.
+    env: {
+      VITE_MEDASK_DOCTORS_ENABLE_TAKEAWAY: 'false',
+    },
   },
 })

@@ -38,16 +38,8 @@ export const MEDASK_DOCTORS_FLAGS: Readonly<MedaskDoctorsFlags> = {
   chatCitations: true,
   chatSearch: true,
   chatFeedback: true,
-  directSubscription: parseBooleanFlag(
-    import.meta.env.VITE_MEDASK_DOCTORS_ENABLE_DIRECT_SUBSCRIPTION,
-    false,
-  ),
   takeawayPanel: parseBooleanFlag(
     import.meta.env.VITE_MEDASK_DOCTORS_ENABLE_TAKEAWAY,
-    false,
-  ),
-  summarise: parseBooleanFlag(
-    import.meta.env.VITE_MEDASK_DOCTORS_ENABLE_SUMMARISE,
     false,
   ),
   patientManagement: parseBooleanFlag(

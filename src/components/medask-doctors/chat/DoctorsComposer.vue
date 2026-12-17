@@ -10,10 +10,12 @@ import { useOnlineStatus } from '@/composables/useOnlineStatus'
 import { MEDASK_DOCTORS_FLAGS } from '@/lib/medaskDoctorsFlags'
 import { CLINICAL_DISCLAIMER_PATH } from '@/lib/medaskDoctorsLegal'
 import { useMedaskDoctorsChatStore } from '@/stores/medaskDoctorsChat'
+import { useMedaskDoctorsUiStore } from '@/stores/medaskDoctorsUi'
 import type {
   AskQuestionResult,
   DoctorsConversationDocument,
   DoctorsQuestionPayload,
+  DoctorsUsageSnapshot,
   MedaskDoctorsAgentSpeedMode,
 } from '@/types/medaskDoctors'
 import { MEDASK_DOCTORS_AGENT_SPEED_MODES } from '@/types/medaskDoctors'
@@ -81,6 +83,7 @@ const emit = defineEmits<{
 }>()
 
 const chatStore = useMedaskDoctorsChatStore()
+const uiStore = useMedaskDoctorsUiStore()
 const { partitionConversationDocumentFiles } = useConversationDocumentUploads()
 const { isOnline } = useOnlineStatus()
 
@@ -88,24 +91,35 @@ const { isOnline } = useOnlineStatus()
 // the question box until dismissed or the next file is picked.
 const refusedFile = ref<RejectedConversationDocumentFile | null>(null)
 
-// Placeholder thresholds for the daily budget. The real limits arrive with the
-// usage-limits work; until then this reads the percentage the server already sends.
-const BUDGET_NEAR_PERCENTAGE: number = 75
-const BUDGET_LIMIT_PERCENTAGE: number = 100
+// The server admits a question only while the doctor's own credit balance is
+// above zero, and only when credit accounting is enforced. The box follows
+// the same rule from the usage answer, so the doctor is told before asking.
+const UNSPENDABLE_ALLOCATION_STATES: ReadonlySet<string> = new Set<string>([
+  'not_allocated',
+  'inactive_subscription',
+  'expired',
+])
 
-const budgetUsedPercentage = computed<number>(
-  (): number => chatStore.usage?.used_percentage ?? 0,
+const budgetState = computed<'ok' | 'used-up' | 'unavailable'>(
+  (): 'ok' | 'used-up' | 'unavailable' => {
+    const usage: DoctorsUsageSnapshot | null = chatStore.usage
+    if (usage === null || usage.accounting_enforcement_mode !== 'enforced') return 'ok'
+    if (usage.allocation_state !== undefined && UNSPENDABLE_ALLOCATION_STATES.has(usage.allocation_state)) {
+      return 'unavailable'
+    }
+    if (usage.allocation_state !== 'allocated') return 'ok'
+    const available: number | null | undefined = usage.available_allocation_credits
+    const isSpent: boolean =
+      usage.is_over_limit === true || (typeof available === 'number' && available <= 0)
+    return isSpent ? 'used-up' : 'ok'
+  },
 )
-const budgetState = computed<'ok' | 'near' | 'reached'>((): 'ok' | 'near' | 'reached' => {
-  if (budgetUsedPercentage.value >= BUDGET_LIMIT_PERCENTAGE) return 'reached'
-  if (budgetUsedPercentage.value >= BUDGET_NEAR_PERCENTAGE) return 'near'
-  return 'ok'
-})
 const isInputLocked = computed<boolean>(
-  (): boolean => props.disabled || budgetState.value === 'reached' || !isOnline.value,
+  (): boolean => props.disabled || budgetState.value !== 'ok' || !isOnline.value,
 )
 const activePlaceholder = computed<string>((): string => {
-  if (budgetState.value === 'reached') return 'Budget used up. New questions resume at midnight.'
+  if (budgetState.value === 'used-up') return 'Your budget is used up.'
+  if (budgetState.value === 'unavailable') return 'New questions are not available right now.'
   if (!isOnline.value) return 'You are offline. Reconnect to ask a question.'
   return props.placeholder
 })
@@ -534,21 +548,18 @@ onBeforeUnmount((): void => {
               </button>
             </div>
 
-            <!-- Budget notices. Placeholders until the usage-limits work lands. -->
-            <div v-if="budgetState === 'near'" class="doctors-composer-notice is-warning is-compact" role="status">
-              <span class="doctors-composer-notice-dot" aria-hidden="true" />
-              <p class="doctors-composer-notice-copy">
-                <span>You have used <strong>{{ budgetUsedPercentage }}%</strong> of today's budget. It resets at midnight.</span>
-              </p>
-            </div>
-            <div v-else-if="budgetState === 'reached'" class="doctors-composer-notice is-neutral" role="status">
+            <!-- Shown when the doctor has no credits to spend. Details are in the usage dialog. -->
+            <div v-if="budgetState !== 'ok'" class="doctors-composer-notice is-neutral" role="status">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                 <rect x="4" y="10" width="16" height="10" rx="2" />
                 <path d="M8 10V7a4 4 0 0 1 8 0v3" />
               </svg>
               <div class="doctors-composer-notice-copy">
-                <strong>Today's budget is used up</strong>
-                <span>New questions resume at midnight. You can still read everything already in your history.</span>
+                <strong>{{ budgetState === 'used-up' ? 'Your budget is used up' : 'No budget is available to you' }}</strong>
+                <span>
+                  You can still read everything in your history. New questions resume once your budget is refilled.
+                  <button type="button" class="doctors-composer-notice-link" @click="uiStore.openUsage()">View usage</button>
+                </span>
               </div>
             </div>
 
@@ -898,6 +909,15 @@ onBeforeUnmount((): void => {
   background-color: var(--fg-warning-primary);
 }
 
+.doctors-composer-notice-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  @include m.link;
+  @include m.text-xs;
+}
+
 .doctors-composer-notice-copy {
   flex: 1;
   margin: 0;
@@ -942,6 +962,10 @@ onBeforeUnmount((): void => {
 
   &::placeholder {
     color: var(--text-quaternary);
+    /* One line, so a long placeholder is cut with dots, not clipped mid-line. */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   &:focus-visible {

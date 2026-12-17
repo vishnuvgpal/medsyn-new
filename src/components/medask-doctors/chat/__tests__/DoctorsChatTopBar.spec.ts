@@ -66,9 +66,45 @@ describe('DoctorsChatTopBar document toggle', (): void => {
     })
     try {
       await wrapper.get('[aria-label="Back"]').trigger('click')
-      await wrapper.get('[aria-label="Copy question"]').trigger('click')
+      await wrapper.get('[aria-label="Copy conversation"]').trigger('click')
       expect(wrapper.emitted('back')).toHaveLength(1)
       expect(wrapper.emitted('copy')).toHaveLength(1)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('places the PDF action just before copy and emits pdf on click', async (): Promise<void> => {
+    const wrapper = mount(DoctorsChatTopBar, {
+      props: { title: 'Clinical review' },
+    })
+    try {
+      const actions: string[] = wrapper
+        .findAll('.doctors-chat-topbar-actions > button')
+        .map((button): string => button.attributes('aria-label') ?? '')
+      // The new design puts PDF before the copy icon: Documents, plugin actions, PDF, copy.
+      const copyIndex: number = actions.indexOf('Copy conversation')
+      expect(actions[copyIndex - 1]).toBe('Save conversation as PDF')
+
+      await wrapper.get('[aria-label="Save conversation as PDF"]').trigger('click')
+      expect(wrapper.emitted('pdf')).toHaveLength(1)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('disables copy and PDF when there is nothing to export', async (): Promise<void> => {
+    const wrapper = mount(DoctorsChatTopBar, {
+      props: { title: 'New conversation', canExport: false },
+    })
+    try {
+      const copy = wrapper.get('[aria-label="Copy conversation"]')
+      const pdf = wrapper.get('[aria-label="Save conversation as PDF"]')
+      expect(copy.attributes('disabled')).toBeDefined()
+      expect(pdf.attributes('disabled')).toBeDefined()
+
+      await pdf.trigger('click')
+      expect(wrapper.emitted('pdf')).toBeUndefined()
     } finally {
       wrapper.unmount()
     }

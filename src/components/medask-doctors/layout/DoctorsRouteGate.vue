@@ -11,6 +11,7 @@ import DoctorsConfirmDialog from '@/components/medask-doctors/shared/DoctorsConf
 import DoctorsConnectionBanner from '@/components/medask-doctors/shared/DoctorsConnectionBanner.vue'
 import DoctorsFullPageMessage from '@/components/medask-doctors/shared/DoctorsFullPageMessage.vue'
 import DoctorsSearchModal from '@/components/medask-doctors/shared/DoctorsSearchModal.vue'
+import DoctorsUsageDialog from '@/components/medask-doctors/shared/DoctorsUsageDialog.vue'
 import DoctorsSessionExpiredDialog from '@/components/medask-doctors/shared/DoctorsSessionExpiredDialog.vue'
 import DoctorsToastHost from '@/components/medask-doctors/shared/DoctorsToastHost.vue'
 import { MEDASK_DOCTORS_FLAGS } from '@/lib/medaskDoctorsFlags'
@@ -155,6 +156,7 @@ onUnmounted((): void => {
   <DoctorsToastHost />
   <DoctorsConfirmDialog />
   <DoctorsSearchModal />
+  <DoctorsUsageDialog />
   <DoctorsPatientSheet v-if="MEDASK_DOCTORS_FLAGS.patientManagement" />
   <DoctorsTranscribeHost v-if="MEDASK_DOCTORS_FLAGS.patientManagement" />
 </template>

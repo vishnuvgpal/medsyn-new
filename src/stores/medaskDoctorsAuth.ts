@@ -13,6 +13,7 @@ import type {
   DoctorIdentity,
   DoctorProfileForm,
   DoctorSession,
+  DoctorsPluginState,
   DoctorsStarterPrompt,
   DoctorsUsageSnapshot,
 } from '@/types/medaskDoctors'
@@ -29,6 +30,10 @@ export const useMedaskDoctorsAuthStore = defineStore(
     >([])
     const usage: Ref<DoctorsUsageSnapshot | null> =
       ref<DoctorsUsageSnapshot | null>(null)
+    /** On/off state of each registered plugin, from the bootstrap (27.b IP-3). */
+    const plugins: Ref<Record<string, DoctorsPluginState>> = ref<
+      Record<string, DoctorsPluginState>
+    >({})
     const isHydrated: Ref<boolean> = ref<boolean>(false)
     const isLoading: Ref<boolean> = ref<boolean>(false)
     /** The session ended while the doctor was working. The app shows "You have been signed out". */
@@ -104,6 +109,7 @@ export const useMedaskDoctorsAuthStore = defineStore(
       accessGrant.value = bootstrap.access_grant
       starterPrompts.value = bootstrap.starter_prompts
       usage.value = bootstrap.usage
+      plugins.value = bootstrap.plugins ?? {}
     }
 
     /**
@@ -366,6 +372,7 @@ export const useMedaskDoctorsAuthStore = defineStore(
       accessGrant.value = null
       starterPrompts.value = []
       usage.value = null
+      plugins.value = {}
       passwordResetEmail.value = null
       isSessionExpired.value = false
       isHydrated.value = false
@@ -383,12 +390,24 @@ export const useMedaskDoctorsAuthStore = defineStore(
       return '/chat'
     }
 
+    /**
+     * Report whether a plugin's slot should show.
+     *
+     * @param name - The plugin's registered name, e.g. 'summary'.
+     * @returns True only when the bootstrap switched that plugin on.
+     */
+    function isPluginEnabled(name: string): boolean {
+      return plugins.value[name]?.enabled === true
+    }
+
     return {
       doctor,
       session,
       accessGrant,
       starterPrompts,
       usage,
+      plugins,
+      isPluginEnabled,
       isHydrated,
       isLoading,
       isSessionExpired,

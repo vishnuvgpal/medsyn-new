@@ -4,10 +4,10 @@ import { activeScenario, demoSession, setDemoSession } from '@/demo/demoState'
 import { DEMO_CHAT_HANDLERS, demoChatStream } from '@/demo/demoChatBackend'
 import { DEMO_PATIENT_HANDLERS, DEMO_PATIENT_MISSING } from '@/demo/demoPatientBackend'
 import { demoReportFile } from '@/demo/demoPatientFiles'
-import { demoSummary } from '@/demo/demoSummaries'
+import { demoSummaryPdf, readDemoSummary, startDemoSummary } from '@/demo/demoSummary'
 import { DEMO_ACCESS_GRANT, DEMO_DOCTOR, DEMO_STARTER_PROMPTS } from '@/demo/demoData'
 import type { DemoAnswer, DemoSession } from '@/demo/demoTypes'
-import type { DoctorIdentity } from '@/types/medaskDoctors'
+import type { DoctorIdentity, DoctorsUsageSnapshot } from '@/types/medaskDoctors'
 
 const API_ROOT: string = '/md/api/v1'
 const SESSION_LIFE_MS: number = 2800
@@ -55,12 +55,50 @@ function doctorFor(session: DemoSession): DoctorIdentity {
   return DEMO_DOCTOR
 }
 
-/** Today's usage. Scenarios set 'usage-12', 'usage-78' or 'usage-100' to show the levels. */
-function usage(): { used_percentage: number; resets_at_label: string } {
-  const flag: string | undefined = activeScenario()?.flags?.find((item: string): boolean => item.startsWith('usage-'))
-  return {
+/**
+ * Today's usage and the doctor's credits, in the shape the server sends.
+ * Scenario flags: 'usage-<n>' sets the day's percentage; 'credits-unmetered',
+ * 'credits-none', 'credits-inactive', 'credits-expired', 'credits-over' and
+ * 'credits-gaps' show the other accounting states.
+ */
+function usage(): DoctorsUsageSnapshot {
+  const flags: string[] = activeScenario()?.flags ?? []
+  const flag: string | undefined = flags.find((item: string): boolean => item.startsWith('usage-'))
+  const daily = {
     used_percentage: flag ? Number(flag.slice('usage-'.length)) : 12,
     resets_at_label: 'Resets at 12:00 AM',
+  }
+  if (flags.includes('credits-unmetered')) {
+    return { ...daily, accounting_enforcement_mode: 'off', allocation_state: 'unmetered' }
+  }
+  const blocked = (['not_allocated', 'inactive_subscription', 'expired'] as const).find(
+    (state): boolean =>
+      flags.includes(
+        ({ not_allocated: 'credits-none', inactive_subscription: 'credits-inactive', expired: 'credits-expired' } as const)[state],
+      ),
+  )
+  if (blocked) {
+    return {
+      ...daily,
+      accounting_enforcement_mode: 'enforced',
+      allocation_state: blocked,
+      team_name: 'Apollo Cardiology',
+      available_allocation_credits: null,
+      doctor_credits_used: null,
+      is_over_limit: false,
+    }
+  }
+  const isOver: boolean = flags.includes('credits-over')
+  return {
+    ...daily,
+    accounting_enforcement_mode: 'enforced',
+    allocation_state: 'allocated',
+    team_name: 'Apollo Cardiology',
+    available_allocation_credits: isOver ? -12 : 220,
+    doctor_credits_used: isOver ? 262 : 30,
+    partially_measured_usage_count: flags.includes('credits-gaps') ? 16 : 0,
+    unmeasured_usage_count: flags.includes('credits-gaps') ? 2 : 0,
+    is_over_limit: isOver,
   }
 }
 
@@ -78,6 +116,8 @@ function bootstrap(): unknown {
     usage: usage(),
     starter_prompts: DEMO_STARTER_PROMPTS,
     next_route: '/chat',
+    // The summary plugin is on unless a state switches it off.
+    plugins: { summary: { enabled: !activeScenario()?.flags?.includes('summary-off') } },
   }
 }
 
@@ -132,7 +172,7 @@ const HANDLERS: Record<string, Handler> = {
   'POST /auth/forgot-password-requests': (): unknown => ({ message: 'ok' }),
   'POST /auth/forgot-password-verifications': ({ body }): unknown => {
     if (body.token === 'expired') {
-      throw new DemoRefusal(400, 'invalid_reset_token', 'Reset link is invalid or has expired')
+      throw new DemoRefusal(400, 'invalid_or_expired_password_reset_token', 'This password reset link is invalid or has expired.')
     }
     return { valid: true }
   },
@@ -164,7 +204,7 @@ const HANDLERS: Record<string, Handler> = {
   ...DEMO_PATIENT_HANDLERS,
 }
 
-/** Extra handlers registered by later parts of the sample data (chat, patients). */
+/** Extra handlers registered by later parts of the sample data. */
 export function registerDemoHandlers(handlers: Record<string, Handler>): void {
   Object.assign(HANDLERS, handlers)
 }
@@ -205,17 +245,23 @@ async function answer(method: string, url: URL, init: RequestInit | undefined): 
   if (override === 'slow') {
     return new Promise<Response>((): void => undefined)
   }
+  // The summary plugin: start or join a generation, read it, and download its PDF.
   const reportFileMatch: RegExpMatchArray | null = path.match(/^\/patients\/([^/]+)\/reports\/([^/]+)\/file$/)
   if (reportFileMatch && method === 'GET') {
     return demoReportFile({ patientId: reportFileMatch[1] ?? '', reportId: reportFileMatch[2] ?? '' })
   }
-  if (/^\/conversations\/[^/]+\/summaries$/.test(path) && method === 'POST') {
-    // Writing a summary takes a moment on the real server; show the wait.
-    await pause(1600)
-    if (activeScenario()?.flags?.includes('summary-failed')) {
-      return refusal(502, 'upstream_error', 'The summary could not be written.')
+  const summaryMatch: RegExpMatchArray | null = path.match(/^\/plugins\/summary\/conversations\/([^/]+)\/summary(\.pdf)?$/)
+  if (summaryMatch) {
+    await pause(160)
+    const summaryConversationId: string = summaryMatch[1] ?? ''
+    if (summaryMatch[2]) {
+      return demoSummaryPdf()
     }
-    return ok(demoSummary())
+    if (method === 'POST') {
+      return ok(startDemoSummary(summaryConversationId))
+    }
+    const current = readDemoSummary(summaryConversationId)
+    return current ? ok(current) : refusal(404, 'not_found', 'No summary yet')
   }
   // A short wait, so loading states can be seen without the app feeling slow.
   await pause(120)

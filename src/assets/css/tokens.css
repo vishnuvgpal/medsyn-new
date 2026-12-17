@@ -79,20 +79,20 @@
   --button-primary-bg_hover:var(--blue-700);
   --button-primary-fg:var(--white);
   /* Outlined accent button (Transcribe). Light: same as the accent border and text. */
-  --button-accent-border:var(--teal-500);
-  --button-accent-fg:var(--teal-700);
+  --button-accent-border:var(--blue-500);
+  --button-accent-fg:var(--blue-700);
   --tab-fg:var(--n-500);
   --tab-fg-active:var(--blue-700);
   --tab-border-active:var(--blue-600);
   --tab-count-bg-active:var(--blue-50);
   --tab-count-border-active:var(--blue-200);
   --tab-count-fg-active:var(--blue-700);
-  --toast-icon-success:var(--teal-300);
+  --toast-icon-success:var(--blue-300);
   --text-link:var(--blue-600);
-  --bg-accent:var(--teal-500);
-  --text-accent:var(--teal-700);
-  --bg-accent-subtle:var(--teal-50);
-  --border-accent-subtle:var(--teal-100);
+  --bg-accent:var(--blue-500);
+  --text-accent:var(--blue-700);
+  --bg-accent-subtle:var(--blue-50);
+  --border-accent-subtle:var(--blue-100);
   --focus-ring:var(--blue-400);
   --bg-warning-primary:var(--amber-50);
   --text-warning-primary:var(--amber-700);
@@ -114,7 +114,7 @@
   --bg-overlay:rgba(11,22,34,0.48);
   --bg-info:var(--blue-50);
   --text-info-icon:var(--blue-600);
-  --bg-cite-on-tint:var(--teal-100);
+  --bg-cite-on-tint:var(--blue-100);
   --bg-error-solid:var(--red-600);
   --bg-error-solid_hover:var(--red-700);
   --text-brand-secondary:var(--blue-700);
@@ -126,7 +126,7 @@
   --border-badge-gray:var(--n-200);
   --text-badge-gray:var(--n-700);
   --bg-safety:var(--amber-50);
-  --border-accent:var(--teal-500);
+  --border-accent:var(--blue-500);
 }
 
 /* Dark mode: set data-theme="dark" on <html>, or follow the OS when no theme is set */
@@ -152,20 +152,20 @@
   --button-primary-bg:var(--blue-100);
   --button-primary-bg_hover:var(--blue-50);
   --button-primary-fg:var(--n-950);
-  --button-accent-border:var(--teal-200);
-  --button-accent-fg:var(--teal-100);
+  --button-accent-border:var(--blue-200);
+  --button-accent-fg:var(--blue-100);
   --tab-fg:var(--n-300);
   --tab-fg-active:var(--n-50);
   --tab-border-active:var(--blue-100);
   --tab-count-bg-active:rgba(128,167,193,0.18);
   --tab-count-border-active:rgba(128,167,193,0.4);
   --tab-count-fg-active:var(--blue-100);
-  --toast-icon-success:var(--teal-600);
+  --toast-icon-success:var(--blue-600);
   --text-link:var(--blue-200);
-  --bg-accent:var(--teal-300);
-  --text-accent:var(--teal-200);
-  --bg-accent-subtle:rgba(56,172,163,0.14);
-  --border-accent-subtle:var(--teal-800);
+  --bg-accent:var(--blue-300);
+  --text-accent:var(--blue-200);
+  --bg-accent-subtle:rgba(128,167,193,0.14);
+  --border-accent-subtle:var(--blue-800);
   --focus-ring:var(--blue-300);
   --bg-warning-primary:var(--amber-950);
   --text-warning-primary:var(--amber-400);
@@ -187,7 +187,7 @@
   --bg-overlay:rgba(0,0,0,0.64);
   --bg-info:rgba(128,167,193,0.14);
   --text-info-icon:var(--blue-300);
-  --bg-cite-on-tint:var(--teal-200);
+  --bg-cite-on-tint:var(--blue-200);
   --bg-error-solid:var(--red-600);
   --bg-error-solid_hover:var(--red-500);
   --text-brand-secondary:var(--n-300);
@@ -199,7 +199,7 @@
   --border-badge-gray:var(--n-700);
   --text-badge-gray:var(--n-300);
   --bg-safety:rgba(253,176,34,0.12);
-  --border-accent:var(--teal-300);
+  --border-accent:var(--blue-300);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -225,20 +225,20 @@
     --button-primary-bg:var(--blue-100);
     --button-primary-bg_hover:var(--blue-50);
     --button-primary-fg:var(--n-950);
-    --button-accent-border:var(--teal-200);
-    --button-accent-fg:var(--teal-100);
+    --button-accent-border:var(--blue-200);
+    --button-accent-fg:var(--blue-100);
     --tab-fg:var(--n-300);
     --tab-fg-active:var(--n-50);
     --tab-border-active:var(--blue-100);
     --tab-count-bg-active:rgba(128,167,193,0.18);
     --tab-count-border-active:rgba(128,167,193,0.4);
     --tab-count-fg-active:var(--blue-100);
-    --toast-icon-success:var(--teal-600);
+    --toast-icon-success:var(--blue-600);
     --text-link:var(--blue-200);
-    --bg-accent:var(--teal-300);
-    --text-accent:var(--teal-200);
-    --bg-accent-subtle:rgba(56,172,163,0.14);
-    --border-accent-subtle:var(--teal-800);
+    --bg-accent:var(--blue-300);
+    --text-accent:var(--blue-200);
+    --bg-accent-subtle:rgba(128,167,193,0.14);
+    --border-accent-subtle:var(--blue-800);
     --focus-ring:var(--blue-300);
     --bg-warning-primary:var(--amber-950);
     --text-warning-primary:var(--amber-400);
@@ -260,7 +260,7 @@
     --bg-overlay:rgba(0,0,0,0.64);
     --bg-info:rgba(128,167,193,0.14);
     --text-info-icon:var(--blue-300);
-    --bg-cite-on-tint:var(--teal-200);
+    --bg-cite-on-tint:var(--blue-200);
     --bg-error-solid:var(--red-600);
     --bg-error-solid_hover:var(--red-500);
     --text-brand-secondary:var(--n-300);
@@ -272,7 +272,7 @@
     --border-badge-gray:var(--n-700);
     --text-badge-gray:var(--n-300);
     --bg-safety:rgba(253,176,34,0.12);
-    --border-accent:var(--teal-300);
+    --border-accent:var(--blue-300);
   }
 }
 

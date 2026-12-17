@@ -7,7 +7,6 @@ import DoctorsComposer from '@/components/medask-doctors/chat/DoctorsComposer.vu
 import DoctorsMessageList from '@/components/medask-doctors/chat/DoctorsMessageList.vue'
 import DoctorsMobileTopBar from '@/components/medask-doctors/chat/DoctorsMobileTopBar.vue'
 import DoctorsStreamingIndicator from '@/components/medask-doctors/chat/DoctorsStreamingIndicator.vue'
-import DoctorsSummariseDialog from '@/components/medask-doctors/chat/DoctorsSummariseDialog.vue'
 import DoctorsSidebarShell from '@/components/medask-doctors/layout/DoctorsSidebarShell.vue'
 import DoctorsPatientContextDrawer from '@/components/medask-doctors/patients/DoctorsPatientContextDrawer.vue'
 import DoctorsPatientContextStrip from '@/components/medask-doctors/patients/DoctorsPatientContextStrip.vue'
@@ -17,10 +16,16 @@ import DoctorsTranscribeButton from '@/components/medask-doctors/patients/Doctor
 import DoctorsFullPageMessage from '@/components/medask-doctors/shared/DoctorsFullPageMessage.vue'
 import DoctorsIcon from '@/components/medask-doctors/shared/DoctorsIcon.vue'
 import DoctorsLogo from '@/components/medask-doctors/shared/DoctorsLogo.vue'
+import DoctorsPluginSlot from '@/plugins/DoctorsPluginSlot.vue'
 import { MedaskDoctorsApiError } from '@/api/medaskDoctorsApiClient'
 import { useClipboard } from '@/composables/useClipboard'
-import { MEDASK_DOCTORS_FLAGS } from '@/lib/medaskDoctorsFlags'
-import { printAsPdf } from '@/lib/printAsPdf'
+import { useMarkdown } from '@/composables/useMarkdown'
+import { usePrintDocument } from '@/composables/usePrintDocument'
+import {
+  buildConversationPlainText,
+  buildConversationPrintHtml,
+  hasExportableMessages,
+} from '@/lib/conversationExport'
 import type { ChatAccessTicket } from '@/stores/medaskDoctorsChat'
 import { useMedaskDoctorsChatStore } from '@/stores/medaskDoctorsChat'
 import { useMedaskDoctorsPatientsStore } from '@/stores/medaskDoctorsPatients'
@@ -28,7 +33,6 @@ import { useMedaskDoctorsUiStore } from '@/stores/medaskDoctorsUi'
 import type {
   AskQuestionResult,
   DoctorsQuestionPayload,
-  ReadonlyDoctorsMessage,
 } from '@/types/medaskDoctors'
 import type {
   DoctorsPatientChat,
@@ -58,7 +62,6 @@ const isContextOpen = ref<boolean>(false)
 // reads it without leaving the conversation.
 const viewingVisit = ref<DoctorsPatientVisit | null>(null)
 const viewingReport = ref<DoctorsPatientReport | null>(null)
-const isSummariseOpen = ref<boolean>(false)
 const isStartingChat = ref<boolean>(false)
 const router = useRouter()
 let viewRevision: number = 0
@@ -128,15 +131,42 @@ const chatTitle = computed<string>((): string =>
   isEmpty.value ? 'New chat' : (chatStore.activeConversationTitle ?? 'Conversation'),
 )
 
-// Summarise and "PDF" need a finished answer to work from.
-const hasFinishedAnswer = computed<boolean>((): boolean =>
-  chatStore.messages.some(
-    (message: ReadonlyDoctorsMessage): boolean => message.role === 'assistant' && message.content.trim() !== '',
-  ) && !chatStore.isActiveConversationAwaitingAnswer,
+// Summarise, PDF and copy work the same way as in the general chat: the
+// summary is the plugin's, and PDF and copy cover the whole conversation.
+const { render: renderMarkdown } = useMarkdown()
+const { printHtml } = usePrintDocument()
+
+const canExportConversation = computed<boolean>((): boolean =>
+  hasExportableMessages({ messages: chatStore.messages }),
 )
 
-function savePdf(): void {
-  printAsPdf({ part: 'chat', title: chatTitle.value })
+/** Copy every turn of the conversation as labelled plain text. */
+async function copyConversation(): Promise<void> {
+  if (!canExportConversation.value) {
+    return
+  }
+  const copied: boolean = await copyText(
+    buildConversationPlainText({ title: chatTitle.value, messages: chatStore.messages }),
+  )
+  uiStore.showToast({
+    message: copied ? 'Conversation copied to clipboard' : 'Unable to copy conversation',
+    ...(copied ? {} : { tone: 'error' as const }),
+  })
+}
+
+/** Open the browser print dialog with the whole conversation, for "Save as PDF". */
+function printConversationPdf(): void {
+  if (!canExportConversation.value) {
+    return
+  }
+  printHtml({
+    html: buildConversationPrintHtml({
+      title: chatTitle.value,
+      messages: chatStore.messages,
+      renderMarkdown,
+      exportedAt: new Date(),
+    }),
+  })
 }
 
 /** Another chat about the same patient, straight from the chat the doctor is in. */
@@ -188,17 +218,6 @@ async function copyResponse(payload: { text: string }): Promise<void> {
   uiStore.showToast({ message: copied ? 'Response copied to clipboard' : 'Unable to copy response' })
 }
 
-/** Copy the doctor's latest question, as in the general chat. */
-async function copyQuestion(): Promise<void> {
-  const latestQuestion: ReadonlyDoctorsMessage | undefined = [...chatStore.messages]
-    .reverse()
-    .find((message: ReadonlyDoctorsMessage): boolean => message.role === 'user')
-  if (!latestQuestion) {
-    return
-  }
-  const copied: boolean = await copyText(latestQuestion.content)
-  uiStore.showToast({ message: copied ? 'Question copied to clipboard' : 'Unable to copy question' })
-}
 
 // "Jump to latest" appears when the doctor has scrolled up, away from the newest text.
 const JUMP_THRESHOLD_PX: number = 160
@@ -234,8 +253,9 @@ async function jumpToLatest(): Promise<void> {
           v-if="!loadFailure && !isEmpty"
           type="button"
           class="doctors-patient-chat-copy"
-          aria-label="Copy question"
-          @click="copyQuestion"
+          aria-label="Copy conversation"
+          :disabled="!canExportConversation"
+          @click="copyConversation"
         >
           <DoctorsIcon name="copy" :size="14" />
         </button>
@@ -276,35 +296,28 @@ async function jumpToLatest(): Promise<void> {
               <strong>{{ chatTitle }}</strong>
             </div>
             <div v-if="!loadFailure && !isEmpty" class="doctors-patient-chat-actions">
+              <DoctorsPluginSlot
+                name="conversation-actions"
+                :conversation-id="props.conversation_id"
+              />
               <button
-                v-if="MEDASK_DOCTORS_FLAGS.summarise && hasFinishedAnswer"
                 type="button"
                 class="doctors-patient-chat-action"
-                title="Summarise this chat"
-                @click="isSummariseOpen = true"
+                :disabled="!canExportConversation"
+                aria-label="Save conversation as PDF"
+                title="Save conversation as PDF"
+                @click="printConversationPdf"
               >
-                <DoctorsIcon name="list" :size="14" />
-                <span>Summarise</span>
-              </button>
-              <button
-                v-if="hasFinishedAnswer"
-                type="button"
-                class="doctors-patient-chat-action"
-                aria-label="Save this chat as a PDF"
-                title="Save this chat as a PDF"
-                @click="savePdf"
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
-                </svg>
+                <DoctorsIcon name="download" :size="14" />
                 <span>PDF</span>
               </button>
               <button
                 type="button"
                 class="doctors-patient-chat-copy"
-                aria-label="Copy question"
-                title="Copy question"
-                @click="copyQuestion"
+                :disabled="!canExportConversation"
+                aria-label="Copy conversation"
+                title="Copy conversation"
+                @click="copyConversation"
               >
                 <DoctorsIcon name="copy" :size="14" />
               </button>
@@ -404,10 +417,9 @@ async function jumpToLatest(): Promise<void> {
       :report="viewingReport"
       @close="viewingReport = null"
     />
-    <DoctorsSummariseDialog
-      v-if="isSummariseOpen"
+    <DoctorsPluginSlot
+      name="conversation-panel"
       :conversation-id="props.conversation_id"
-      @close="isSummariseOpen = false"
     />
   </DoctorsSidebarShell>
 </template>

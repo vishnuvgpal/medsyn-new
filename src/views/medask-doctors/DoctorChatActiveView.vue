@@ -7,13 +7,18 @@ import DoctorsDocumentsPanel from '@/components/medask-doctors/chat/DoctorsDocum
 import DoctorsMessageList from '@/components/medask-doctors/chat/DoctorsMessageList.vue'
 import DoctorsMobileTopBar from '@/components/medask-doctors/chat/DoctorsMobileTopBar.vue'
 import DoctorsStreamingIndicator from '@/components/medask-doctors/chat/DoctorsStreamingIndicator.vue'
-import DoctorsSummariseDialog from '@/components/medask-doctors/chat/DoctorsSummariseDialog.vue'
 import DoctorsSidebarShell from '@/components/medask-doctors/layout/DoctorsSidebarShell.vue'
 import DoctorsFullPageMessage from '@/components/medask-doctors/shared/DoctorsFullPageMessage.vue'
+import DoctorsPluginSlot from '@/plugins/DoctorsPluginSlot.vue'
 import { MedaskDoctorsApiError } from '@/api/medaskDoctorsApiClient'
 import { useClipboard } from '@/composables/useClipboard'
-import { MEDASK_DOCTORS_FLAGS } from '@/lib/medaskDoctorsFlags'
-import { printAsPdf } from '@/lib/printAsPdf'
+import { useMarkdown } from '@/composables/useMarkdown'
+import { usePrintDocument } from '@/composables/usePrintDocument'
+import {
+  buildConversationPlainText,
+  buildConversationPrintHtml,
+  hasExportableMessages,
+} from '@/lib/conversationExport'
 import type { ChatAccessTicket } from '@/stores/medaskDoctorsChat'
 import { useMedaskDoctorsAuthStore } from '@/stores/medaskDoctorsAuth'
 import { useMedaskDoctorsChatStore } from '@/stores/medaskDoctorsChat'
@@ -34,6 +39,8 @@ const authStore = useMedaskDoctorsAuthStore()
 const chatStore = useMedaskDoctorsChatStore()
 const uiStore = useMedaskDoctorsUiStore()
 const { copyText } = useClipboard()
+const { render: renderMarkdown } = useMarkdown()
+const { printHtml } = usePrintDocument()
 const deployEnv: string = import.meta.env.VITE_DEPLOY_ENV ?? 'local'
 
 interface ViewStepOptions {
@@ -193,32 +200,6 @@ function onRetry(payload: DoctorsQuestionPayload): void {
   void sendQuestion(payload)
 }
 
-/** Copy the doctor's latest question, so it can be reused or shared. */
-// Summarise and "PDF" need a finished answer to work from.
-const hasFinishedAnswer = computed<boolean>((): boolean =>
-  chatStore.messages.some(
-    (message): boolean => message.role === 'assistant' && message.content.trim() !== '',
-  ) && !chatStore.isActiveConversationAwaitingAnswer,
-)
-const isSummariseOpen = ref<boolean>(false)
-
-function savePdf(): void {
-  printAsPdf({ part: 'chat', title: chatStore.activeConversationTitle ?? 'Conversation' })
-}
-
-async function copyQuestion(): Promise<void> {
-  const latestQuestion: ReadonlyDoctorsMessage | undefined = [...chatStore.messages]
-    .reverse()
-    .find((message: ReadonlyDoctorsMessage): boolean => message.role === 'user')
-  if (!latestQuestion) {
-    return
-  }
-  const copied: boolean = await copyText(latestQuestion.content)
-  uiStore.showToast({
-    message: copied ? 'Question copied to clipboard' : 'Unable to copy question',
-  })
-}
-
 // "Jump to latest" appears when the doctor has scrolled up, away from the newest text.
 const JUMP_THRESHOLD_PX: number = 160
 const messagesRegion = ref<HTMLElement | null>(null)
@@ -246,16 +227,67 @@ async function copyResponse(payload: { text: string }): Promise<void> {
     message: copied
       ? 'Response copied to clipboard'
       : 'Unable to copy response',
+    ...(copied ? {} : { tone: 'error' as const }),
   })
 }
+
+const conversationTitle = computed<string>(
+  (): string => chatStore.activeConversationTitle || 'Conversation',
+)
+
+const canExportConversation = computed<boolean>((): boolean =>
+  hasExportableMessages({ messages: chatStore.messages }),
+)
+
+/**
+ * Report an empty conversation instead of exporting nothing.
+ *
+ * @returns True when the conversation has content to export.
+ */
+function ensureExportable(): boolean {
+  if (canExportConversation.value) return true
+  uiStore.showToast({ message: 'Nothing to export yet' })
+  return false
+}
+
+/** Copy every turn of the conversation as labelled plain text. */
+async function copyConversation(): Promise<void> {
+  if (!ensureExportable()) return
+  const copied: boolean = await copyText(
+    buildConversationPlainText({
+      title: conversationTitle.value,
+      messages: chatStore.messages,
+    }),
+  )
+  uiStore.showToast({
+    message: copied
+      ? 'Conversation copied to clipboard'
+      : 'Unable to copy conversation',
+    ...(copied ? {} : { tone: 'error' as const }),
+  })
+}
+
+/** Open the browser print dialog with the whole conversation, for "Save as PDF". */
+function printConversationPdf(): void {
+  if (!ensureExportable()) return
+  printHtml({
+    html: buildConversationPrintHtml({
+      title: conversationTitle.value,
+      messages: chatStore.messages,
+      renderMarkdown,
+      exportedAt: new Date(),
+    }),
+  })
+}
+
 </script>
 
 <template>
   <DoctorsSidebarShell viewport-bounded>
     <div class="doctors-chat-page">
       <DoctorsMobileTopBar :title="chatStore.activeConversationTitle ?? 'Conversation'">
-        <!-- Phones only: one tap to a new evidence chat, since the menu is behind a button. -->
-        <RouterLink class="doctors-chat-mobile-new" to="/chat" aria-label="New evidence chat" title="New evidence chat">
+        <!-- Phones only: one tap to a new chat, since the menu is behind a button. -->
+        <RouterLink class="doctors-chat-mobile-new" to="/chat" aria-label="New chat" title="New chat">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
           </svg>
@@ -265,16 +297,21 @@ async function copyResponse(payload: { text: string }): Promise<void> {
         <div class="doctors-chat-column">
           <DoctorsChatTopBar
             :title="chatStore.activeConversationTitle ?? 'Conversation'"
-            :show-summarise="MEDASK_DOCTORS_FLAGS.summarise && hasFinishedAnswer"
-            :show-save-pdf="hasFinishedAnswer"
             :document-count="documentCount"
             :is-documents-panel-open="chatStore.isDocumentsPanelOpen"
+            :can-export="canExportConversation"
             :hide-actions="loadFailure !== null"
-            @summarise="isSummariseOpen = true"
-            @save-pdf="savePdf"
-            @copy="copyQuestion"
+            @copy="copyConversation"
+            @pdf="printConversationPdf"
             @toggle-documents="onToggleDocuments"
-          />
+          >
+            <template #actions>
+              <DoctorsPluginSlot
+                name="conversation-actions"
+                :conversation-id="props.conversation_id"
+              />
+            </template>
+          </DoctorsChatTopBar>
 
           <DoctorsFullPageMessage v-if="loadFailure" :kind="loadFailure" embedded />
           <div v-else class="doctors-chat-active-frame">
@@ -338,13 +375,13 @@ async function copyResponse(payload: { text: string }): Promise<void> {
           @attach="onAttachExistingDocument"
           @upload-files="onPanelUploadFiles"
         />
+
+        <DoctorsPluginSlot
+          name="conversation-panel"
+          :conversation-id="props.conversation_id"
+        />
       </div>
     </div>
-    <DoctorsSummariseDialog
-      v-if="isSummariseOpen"
-      :conversation-id="props.conversation_id"
-      @close="isSummariseOpen = false"
-    />
   </DoctorsSidebarShell>
 </template>
 

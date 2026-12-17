@@ -33,6 +33,11 @@ function handleSignOut(): void {
   })
 }
 
+function handleUsage(): void {
+  menuOpen.value = false
+  uiStore.openUsage()
+}
+
 async function handleAccountSettings(): Promise<void> {
   menuOpen.value = false
   await router.push('/settings')
@@ -70,7 +75,22 @@ async function handleAccountSettings(): Promise<void> {
         </svg>
         <span>Account settings</span>
       </button>
-      <div v-if="MEDASK_DOCTORS_FLAGS.settings" class="doctors-profile-menu-divider" />
+      <button
+        type="button"
+        class="doctors-profile-menu-item"
+        role="menuitem"
+        data-testid="doctors-profile-usage"
+        @click="handleUsage"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 20V10" />
+          <path d="M10 20V4" />
+          <path d="M16 20v-7" />
+          <path d="M22 20H2" />
+        </svg>
+        <span>Usage</span>
+      </button>
+      <div class="doctors-profile-menu-divider" />
       <button
         type="button"
         class="doctors-profile-menu-item"
