@@ -42,6 +42,7 @@ export const useMedaskDoctorsUiStore = defineStore('medaskDoctorsUi', () => {
   const isPatientsSectionCollapsed = ref<boolean>(readSavedFlag(PATIENTS_SECTION_KEY))
   const isEvidenceSectionCollapsed = ref<boolean>(readSavedFlag(EVIDENCE_SECTION_KEY))
   const isSearchOpen = ref<boolean>(false)
+  const isUsageOpen = ref<boolean>(false)
   const searchMode = ref<DoctorsSearchMode>('evidence')
   /** The patient whose pop-up is open, or null. */
   const patientSheetPatientId = ref<string | null>(null)
@@ -90,6 +91,16 @@ export const useMedaskDoctorsUiStore = defineStore('medaskDoctorsUi', () => {
 
   function closeSearch(): void {
     isSearchOpen.value = false
+  }
+
+  /** The usage dialog, opened from the account menu or the question box. */
+  function openUsage(): void {
+    isMobileSidebarOpen.value = false
+    isUsageOpen.value = true
+  }
+
+  function closeUsage(): void {
+    isUsageOpen.value = false
   }
 
   /** The patient pop-up: one patient's chats, opened from the menu or from "Search patients". */
@@ -229,6 +240,7 @@ export const useMedaskDoctorsUiStore = defineStore('medaskDoctorsUi', () => {
     isPatientsSectionCollapsed,
     isEvidenceSectionCollapsed,
     isSearchOpen,
+    isUsageOpen,
     searchMode,
     patientSheetPatientId,
     toastQueue,
@@ -241,6 +253,8 @@ export const useMedaskDoctorsUiStore = defineStore('medaskDoctorsUi', () => {
     toggleMenuSection,
     openSearch,
     closeSearch,
+    openUsage,
+    closeUsage,
     openPatientSheet,
     closePatientSheet,
     updateSearchQuery,

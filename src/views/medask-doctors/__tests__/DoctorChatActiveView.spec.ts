@@ -1,6 +1,7 @@
 import type { Mock } from 'vitest'
 import type {
   MedaskDoctorsApiConversation,
+  MedaskDoctorsApiMessage,
   ReadonlyDoctorsMessage,
 } from '@/types/medaskDoctors'
 import type { DOMWrapper } from '@vue/test-utils'
@@ -13,6 +14,15 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 
 const copyText: Mock<() => Promise<boolean>> = vi.fn(
   async (): Promise<boolean> => true,
+)
+
+const printHtml: Mock<(params: { html: string }) => void> = vi.fn()
+
+vi.mock(
+  '@/composables/usePrintDocument',
+  (): { usePrintDocument: () => { printHtml: typeof printHtml } } => ({
+    usePrintDocument: (): { printHtml: typeof printHtml } => ({ printHtml }),
+  }),
 )
 
 vi.mock(
@@ -94,6 +104,30 @@ function conversationDocument(): DoctorsConversationDocument {
 
 interface MountViewOptions {
   readonly documents?: DoctorsConversationDocument[]
+  readonly messages?: MedaskDoctorsApiMessage[]
+}
+
+function apiMessage(params: {
+  readonly id: string
+  readonly role: 'user' | 'assistant'
+  readonly content: string
+}): MedaskDoctorsApiMessage {
+  return {
+    id: params.id,
+    conversation_id: 'conv-1',
+    role: params.role,
+    status: 'completed',
+    request_id: `request-${params.id}`,
+    content: params.content,
+    lattice_message_id: null,
+    lattice_conversation_id: null,
+    model_name: null,
+    tokens_in: null,
+    tokens_out: null,
+    latency_ms: null,
+    error_code: null,
+    error_message: null,
+  }
 }
 interface MountedView {
   readonly wrapper: ReturnType<typeof mount>
@@ -108,6 +142,9 @@ async function mountView(params: MountViewOptions = {}): Promise<MountedView> {
     id: string,
   ): Promise<MedaskDoctorsApiConversation> =>
     conversationFixture({ conversationId: id, title: null })
+  chatApi.conversations.listMessages = async (): Promise<
+    MedaskDoctorsApiMessage[]
+  > => params.messages ?? []
   chatApi.conversationDocuments.list = async (): Promise<
     {
       id: string
@@ -162,7 +199,8 @@ async function mountView(params: MountViewOptions = {}): Promise<MountedView> {
         DoctorsChatTopBar: {
           name: 'DoctorsChatTopBar',
           template: '<div><slot /></div>',
-          emits: ['back', 'toggleDocuments'],
+          props: ['canExport'],
+          emits: ['back', 'toggleDocuments', 'copy', 'pdf'],
         },
         DoctorsMessageList: true,
         DoctorsStreamingIndicator: true,
@@ -181,6 +219,7 @@ describe('DoctorChatActiveView documents panel', (): void => {
     createChatTestStore({ api: chatApi })
     copyText.mockClear()
     copyText.mockResolvedValue(true)
+    printHtml.mockClear()
   })
 
   afterEach((): void => {
@@ -573,6 +612,79 @@ describe('DoctorChatActiveView documents panel', (): void => {
 
     expect(uiStore.toastQueue[uiStore.toastQueue.length - 1]?.message).toBe(
       'Unable to copy response',
+    )
+  })
+
+  it('copies the entire conversation from the top bar copy button', async (): Promise<void> => {
+    const { wrapper }: Awaited<ReturnType<typeof mountView>> = await mountView({
+      messages: [
+        apiMessage({ id: 'm1', role: 'user', content: 'What is the dose?' }),
+        apiMessage({ id: 'm2', role: 'assistant', content: '**5 mg** daily' }),
+      ],
+    })
+    const uiStore: ReturnType<typeof useMedaskDoctorsUiStore> =
+      useMedaskDoctorsUiStore()
+    const topBar = wrapper.findComponent({ name: 'DoctorsChatTopBar' })
+    expect(topBar.props('canExport')).toBe(true)
+
+    await topBar.vm.$emit('copy')
+    await flushPromises()
+
+    expect(copyText).toHaveBeenCalledWith(
+      'Conversation\n\nDoctor:\nWhat is the dose?\n\nMedAsk:\n**5 mg** daily\n',
+    )
+    expect(uiStore.toastQueue[uiStore.toastQueue.length - 1]?.message).toBe(
+      'Conversation copied to clipboard',
+    )
+  })
+
+  it('shows a failure toast when copying the conversation fails', async (): Promise<void> => {
+    const { wrapper }: Awaited<ReturnType<typeof mountView>> = await mountView({
+      messages: [apiMessage({ id: 'm1', role: 'user', content: 'Hi' })],
+    })
+    copyText.mockResolvedValue(false)
+    const uiStore: ReturnType<typeof useMedaskDoctorsUiStore> =
+      useMedaskDoctorsUiStore()
+
+    await wrapper.findComponent({ name: 'DoctorsChatTopBar' }).vm.$emit('copy')
+    await flushPromises()
+
+    expect(uiStore.toastQueue[uiStore.toastQueue.length - 1]?.message).toBe(
+      'Unable to copy conversation',
+    )
+  })
+
+  it('prints the entire conversation as a PDF document', async (): Promise<void> => {
+    const { wrapper }: Awaited<ReturnType<typeof mountView>> = await mountView({
+      messages: [
+        apiMessage({ id: 'm1', role: 'user', content: 'What is the dose?' }),
+        apiMessage({ id: 'm2', role: 'assistant', content: '**5 mg** daily' }),
+      ],
+    })
+
+    await wrapper.findComponent({ name: 'DoctorsChatTopBar' }).vm.$emit('pdf')
+
+    expect(printHtml).toHaveBeenCalledTimes(1)
+    const html: string = printHtml.mock.calls[0]?.[0].html ?? ''
+    expect(html).toContain('What is the dose?')
+    expect(html).toContain('<strong>5 mg</strong>')
+  })
+
+  it('disables export and does not print when the conversation is empty', async (): Promise<void> => {
+    const { wrapper }: Awaited<ReturnType<typeof mountView>> = await mountView()
+    const uiStore: ReturnType<typeof useMedaskDoctorsUiStore> =
+      useMedaskDoctorsUiStore()
+    const topBar = wrapper.findComponent({ name: 'DoctorsChatTopBar' })
+    expect(topBar.props('canExport')).toBe(false)
+
+    await topBar.vm.$emit('pdf')
+    await topBar.vm.$emit('copy')
+    await flushPromises()
+
+    expect(printHtml).not.toHaveBeenCalled()
+    expect(copyText).not.toHaveBeenCalled()
+    expect(uiStore.toastQueue[uiStore.toastQueue.length - 1]?.message).toBe(
+      'Nothing to export yet',
     )
   })
 

@@ -119,9 +119,7 @@ const SIGN_IN_AND_ONBOARDING: DemoScenario[] = [
 
 const QUESTION_1: string =
   'A 58-year-old with type 2 diabetes and CKD (eGFR 38, urine ACR 420 mg/g) is on metformin 1 g twice daily and a maximum-dose ARB. What should change, according to KDIGO?'
-const SUMMARY_CALL: string = 'POST /conversations/chat-1/summaries'
-const SUMMARY_NOTE: string =
-  'The server calls for summaries are a working assumption. The summary work on the server sits on its own branch and has not been matched yet.'
+const SUMMARISE: DemoStep = { click: '.summary-plugin-action' }
 const QUESTION_2: string = 'Summarise the latest ESC guidelines for atrial fibrillation management'
 
 function ask(question: string): DemoStep[] {
@@ -151,28 +149,35 @@ const CHAT: DemoScenario[] = [
   { id: 'c2-diagram', screenId: 'C2', screen: 'Conversation', label: 'Answer with a diagram', path: '/chat/chat-8', session: 'active' },
   { id: 'c2-non-medical', screenId: 'C2', screen: 'Conversation', label: 'Non-medical question', path: '/chat/chat-9', session: 'active' },
 
-  // C15 Summarise this chat (behind the "summarise" switch; on in the sample build). One summary, no formats.
-  { id: 'c15-writing', screenId: 'C15', screen: 'Summarise this chat', label: 'Being written', path: '/chat/chat-1', session: 'active', answers: { [SUMMARY_CALL]: 'slow' }, steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }], note: SUMMARY_NOTE },
-  { id: 'c15-ready', screenId: 'C15', screen: 'Summarise this chat', label: 'Summary', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }] },
-  { id: 'c15-failed', screenId: 'C15', screen: 'Summarise this chat', label: 'Could not be written', path: '/chat/chat-1', session: 'active', flags: ['summary-failed'], steps: [{ click: '.doctors-chat-topbar-action[title="Summarise this chat"]' }] },
+  // C15 Summarise this chat. Production's summary plugin: one summary, with review points.
+  { id: 'c15-writing', screenId: 'C15', screen: 'Summarise this chat', label: 'Being written', path: '/chat/chat-2', session: 'active', flags: ['summary-writing'], steps: [SUMMARISE] },
+  { id: 'c15-ready', screenId: 'C15', screen: 'Summarise this chat', label: 'Summary, with review points', path: '/chat/chat-2', session: 'active', flags: ['summary-ready'], steps: [SUMMARISE] },
+  { id: 'c15-failed', screenId: 'C15', screen: 'Summarise this chat', label: 'Could not be written', path: '/chat/chat-2', session: 'active', flags: ['summary-failed'], steps: [SUMMARISE, { wait: 6200 }] },
+  { id: 'c15-off', screenId: 'C15', screen: 'Summarise this chat', label: 'Plugin switched off: no Summarise button', path: '/chat/chat-2', session: 'active', flags: ['summary-off'], note: 'The server switches the summary plugin on or off in the bootstrap answer.' },
 
   // C9 Menu (history and usage)
-  { id: 'c9-filled', screenId: 'C9', screen: 'Menu (history and usage)', label: 'History filled', path: '/chat/chat-1', session: 'active' },
-  { id: 'c9-empty', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Empty history', path: '/chat', session: 'active', flags: ['history-empty'] },
-  { id: 'c9-sections-folded', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Patients and Evidence folded', path: '/chat/chat-1', session: 'active', flags: ['menu-sections-folded'] },
-  { id: 'c9-collapsed', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Menu collapsed to icons', path: '/chat/chat-1', session: 'active', flags: ['menu-collapsed'], note: 'Wide screens only. The conversation widens to use the room.' },
-  { id: 'c9-collapsed-patient', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Menu collapsed, patient chat', path: '/patients/ravi-kumar/chat/pchat-ravi-kumar-c1', session: 'active', flags: ['menu-collapsed'] },
-  { id: 'c9-loading', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Loading history', path: '/chat', session: 'active', answers: { 'GET /conversations': 'slow' } },
-  { id: 'c9-usage-low', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Usage low', path: '/chat', session: 'active', flags: ['usage-12'] },
-  { id: 'c9-usage-near', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Usage near limit', path: '/chat', session: 'active', flags: ['usage-78'], note: 'Placeholder. Waits on the usage-limits work.' },
-  { id: 'c9-usage-out', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Usage used up', path: '/chat', session: 'active', flags: ['usage-100'], note: 'Placeholder. Waits on the usage-limits work.' },
-  { id: 'c9-row-menu', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Chat row menu', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-sidebar-chat-link.is-active .doctors-sidebar-chat-menu-trigger' }] },
-  { id: 'c9-rename', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Renaming a chat', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-sidebar-chat-link.is-active .doctors-sidebar-chat-menu-trigger' }, { click: '.doctors-sidebar-chat-menu-item' }] },
-  { id: 'c9-delete', screenId: 'C9', screen: 'Menu (history and usage)', label: 'Delete a chat: confirm', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-sidebar-chat-link.is-active .doctors-sidebar-chat-menu-trigger' }, { click: '.doctors-sidebar-chat-menu-item.is-danger' }] },
+  { id: 'c9-filled', screenId: 'C9', screen: 'Menu (history)', label: 'History filled', path: '/chat/chat-1', session: 'active' },
+  { id: 'c9-empty', screenId: 'C9', screen: 'Menu (history)', label: 'Empty history', path: '/chat', session: 'active', flags: ['history-empty'] },
+  { id: 'c9-sections-folded', screenId: 'C9', screen: 'Menu (history)', label: 'Patients and Evidence folded', path: '/chat/chat-1', session: 'active', flags: ['menu-sections-folded'] },
+  { id: 'c9-collapsed', screenId: 'C9', screen: 'Menu (history)', label: 'Menu collapsed to icons', path: '/chat/chat-1', session: 'active', flags: ['menu-collapsed'], note: 'Wide screens only. The conversation widens to use the room.' },
+  { id: 'c9-collapsed-patient', screenId: 'C9', screen: 'Menu (history)', label: 'Menu collapsed, patient chat', path: '/patients/ravi-kumar/chat/pchat-ravi-kumar-c1', session: 'active', flags: ['menu-collapsed'] },
+  { id: 'c9-loading', screenId: 'C9', screen: 'Menu (history)', label: 'Loading history', path: '/chat', session: 'active', answers: { 'GET /conversations': 'slow' } },
+  { id: 'c9-row-menu', screenId: 'C9', screen: 'Menu (history)', label: 'Chat row menu', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-sidebar-chat-link.is-active .doctors-sidebar-chat-menu-trigger' }] },
+  { id: 'c9-rename', screenId: 'C9', screen: 'Menu (history)', label: 'Renaming a chat', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-sidebar-chat-link.is-active .doctors-sidebar-chat-menu-trigger' }, { click: '.doctors-sidebar-chat-menu-item' }] },
+  { id: 'c9-delete', screenId: 'C9', screen: 'Menu (history)', label: 'Delete a chat: confirm', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-sidebar-chat-link.is-active .doctors-sidebar-chat-menu-trigger' }, { click: '.doctors-sidebar-chat-menu-item.is-danger' }] },
 
   // S8 Confirm dialog / T8 Log out
   { id: 't8-menu', screenId: 'T8', screen: 'Log out', label: 'Account menu open', path: '/chat', session: 'active', steps: [{ click: '.doctors-profile-trigger' }] },
   { id: 't8-confirm', screenId: 'T8', screen: 'Log out', label: 'Confirm', path: '/chat', session: 'active', steps: [{ click: '.doctors-profile-trigger' }, { click: '.doctors-profile-menu-item:last-child' }] },
+
+  // T10 Usage. Opened from the account menu. Production's usage figures, in a dialog.
+  { id: 't10-credits', screenId: 'T10', screen: 'Usage', label: 'Team, available and used credits', path: '/chat', session: 'active', steps: [{ click: '.doctors-profile-trigger' }, { click: '[data-testid="doctors-profile-usage"]' }] },
+  { id: 't10-over', screenId: 'T10', screen: 'Usage', label: 'Over limit', path: '/chat', session: 'active', flags: ['credits-over'], steps: [{ click: '.doctors-profile-trigger' }, { click: '[data-testid="doctors-profile-usage"]' }] },
+  { id: 't10-none', screenId: 'T10', screen: 'Usage', label: 'No credits allocated yet', path: '/chat', session: 'active', flags: ['credits-none'], steps: [{ click: '.doctors-profile-trigger' }, { click: '[data-testid="doctors-profile-usage"]' }] },
+  { id: 't10-inactive', screenId: 'T10', screen: 'Usage', label: "Team's subscription not active", path: '/chat', session: 'active', flags: ['credits-inactive'], steps: [{ click: '.doctors-profile-trigger' }, { click: '[data-testid="doctors-profile-usage"]' }] },
+  { id: 't10-expired', screenId: 'T10', screen: 'Usage', label: 'Allocation expired', path: '/chat', session: 'active', flags: ['credits-expired'], steps: [{ click: '.doctors-profile-trigger' }, { click: '[data-testid="doctors-profile-usage"]' }] },
+  { id: 't10-unmetered', screenId: 'T10', screen: 'Usage', label: 'Unmetered', path: '/chat', session: 'active', flags: ['credits-unmetered'], steps: [{ click: '.doctors-profile-trigger' }, { click: '[data-testid="doctors-profile-usage"]' }] },
+  { id: 't10-gaps', screenId: 'T10', screen: 'Usage', label: 'Some usage not fully measured', path: '/chat', session: 'active', flags: ['credits-gaps'], steps: [{ click: '.doctors-profile-trigger' }, { click: '[data-testid="doctors-profile-usage"]' }] },
 ]
 
 const FILE_INPUT: string = '.doctors-composer-file-input'
@@ -211,15 +216,15 @@ const CHAT_MORE: DemoScenario[] = [
   { id: 'c6-scan', screenId: 'C6', screen: 'Composer', label: 'Refused: scanned PDF too long', path: '/chat/chat-2', session: 'active', flags: ['upload-scan-limit'], steps: [{ attach: FILE_INPUT, files: [{ name: 'Discharge_summary_scan.pdf', size: 18_400_000 }] }] },
   { id: 'c6-too-large', screenId: 'C6', screen: 'Composer', label: 'Refused: file too large', path: '/chat/chat-2', session: 'active', steps: [{ attach: FILE_INPUT, files: [{ name: 'Full_case_file.pdf', size: 63_000_000 }] }] },
   { id: 'c6-wrong-type', screenId: 'C6', screen: 'Composer', label: 'Refused: file type', path: '/chat/chat-2', session: 'active', steps: [{ attach: FILE_INPUT, files: [{ name: 'Lab_results.xlsx', size: 120_000 }] }] },
-  { id: 'c6-budget-near', screenId: 'C6', screen: 'Composer', label: 'Budget near limit', path: '/chat/chat-5', session: 'active', flags: ['usage-78'], note: 'Placeholder. Waits on the usage-limits work.' },
-  { id: 'c6-budget-out', screenId: 'C6', screen: 'Composer', label: 'Budget used up', path: '/chat/chat-6', session: 'active', flags: ['usage-100'], note: 'Placeholder. Waits on the usage-limits work.' },
+  { id: 'c6-budget-out', screenId: 'C6', screen: 'Composer', label: 'Budget used up', path: '/chat/chat-6', session: 'active', flags: ['credits-over'] },
+  { id: 'c6-budget-none', screenId: 'C6', screen: 'Composer', label: 'No budget available', path: '/chat/chat-6', session: 'active', flags: ['credits-none'] },
   { id: 'c6-in-progress', screenId: 'C6', screen: 'Composer', label: 'Answer in progress', path: '/chat/chat-2', session: 'active', flags: ['question-only', 'stream-thinking'], steps: ask(QUESTION_2) },
 
   // C11 Search
-  { id: 'c11-open', screenId: 'C11', screen: 'Search evidence', label: 'Open, recent chats', path: '/chat', session: 'active', steps: [OPEN_SEARCH] },
-  { id: 'c11-results', screenId: 'C11', screen: 'Search evidence', label: 'Results', path: '/chat', session: 'active', steps: [OPEN_SEARCH, { fill: '.doctors-search-input', value: 'CKD' }] },
-  { id: 'c11-searching', screenId: 'C11', screen: 'Search evidence', label: 'Searching', path: '/chat', session: 'active', answers: { 'GET /search': 'slow' }, steps: [OPEN_SEARCH, { fill: '.doctors-search-input', value: 'CKD' }] },
-  { id: 'c11-none', screenId: 'C11', screen: 'Search evidence', label: 'No results', path: '/chat', session: 'active', steps: [OPEN_SEARCH, { fill: '.doctors-search-input', value: 'zzz' }] },
+  { id: 'c11-open', screenId: 'C11', screen: 'Search chats', label: 'Open, recent chats', path: '/chat', session: 'active', steps: [OPEN_SEARCH] },
+  { id: 'c11-results', screenId: 'C11', screen: 'Search chats', label: 'Results', path: '/chat', session: 'active', steps: [OPEN_SEARCH, { fill: '.doctors-search-input', value: 'CKD' }] },
+  { id: 'c11-searching', screenId: 'C11', screen: 'Search chats', label: 'Searching', path: '/chat', session: 'active', answers: { 'GET /search': 'slow' }, steps: [OPEN_SEARCH, { fill: '.doctors-search-input', value: 'CKD' }] },
+  { id: 'c11-none', screenId: 'C11', screen: 'Search chats', label: 'No results', path: '/chat', session: 'active', steps: [OPEN_SEARCH, { fill: '.doctors-search-input', value: 'zzz' }] },
 ]
 
 const SETTINGS_AND_SHELL: DemoScenario[] = [
@@ -247,18 +252,18 @@ const SETTINGS_AND_SHELL: DemoScenario[] = [
   // S4 Error pages
   { id: 's4-404', screenId: 'S4', screen: 'Error pages', label: 'Page not found (404)', path: '/this-page-does-not-exist', session: 'active' },
   { id: 's4-chat', screenId: 'S4', screen: 'Error pages', label: 'Conversation not found', path: '/chat/does-not-exist', session: 'active', answers: { 'GET /conversations/does-not-exist': { status: 404, code: 'conversation_not_found', message: 'Conversation not found' } } },
+  { id: 's4-patient', screenId: 'S4', screen: 'Error pages', label: 'Patient not found', path: '/patients/nobody', session: 'active' },
   { id: 's4-generic', screenId: 'S4', screen: 'Error pages', label: 'Something went wrong (conversation could not load)', path: '/chat/chat-1', session: 'active', answers: { 'GET /conversations/chat-1': { status: 500, code: 'server_error', message: 'Server error' } } },
 
   { id: 's4-server', screenId: 'S4', screen: 'Error pages', label: 'Server unavailable', path: '/chat', session: 'active', answers: { 'GET /onboarding/bootstrap': { status: 503, code: 'service_unavailable', message: 'Service unavailable' } } },
-  { id: 's4-patient', screenId: 'S4', screen: 'Error pages', label: 'Patient not found', path: '/patients/nobody', session: 'active' },
 
   // S5 Session expired
   { id: 's5-expired', screenId: 'S5', screen: 'Session expired', label: 'Signed out dialog', path: '/chat/chat-1', session: 'active', flags: ['session-expires'] },
 
   // S8 Confirm dialog
   { id: 's8-logout', screenId: 'S8', screen: 'Confirm dialog', label: 'Normal (log out)', path: '/chat/chat-1', session: 'active', steps: [{ click: '.doctors-profile-trigger' }, { click: 'button.doctors-profile-menu-item:last-of-type' }] },
-  { id: 's8-delete-report', screenId: 'S8', screen: 'Confirm dialog', label: 'Destructive (delete a report)', path: '/patients/ravi-kumar', session: 'active', steps: [{ click: '#patient-tab-reports' }, { click: '.doctors-report-row-delete' }] },
   { id: 's8-reload', screenId: 'S8', screen: 'Confirm dialog', label: 'Reload while an answer is being written', path: '/chat/chat-1', session: 'active', flags: ['question-only', 'stream-waiting'], steps: [...ask(QUESTION_1), { wait: 700 }, { key: 'r', ctrl: true }] },
+  { id: 's8-delete-report', screenId: 'S8', screen: 'Confirm dialog', label: 'Destructive (delete a report)', path: '/patients/ravi-kumar', session: 'active', steps: [{ click: '#patient-tab-reports' }, { click: '.doctors-report-row-delete' }] },
 
   // S7 Toast
   { id: 's7-success', screenId: 'S7', screen: 'Toast', label: 'Success', path: '/chat/chat-1', session: 'active', steps: [{ wait: 400 }, { click: '.doctors-message-copy' }] },
@@ -372,3 +377,81 @@ export const DEMO_SCENARIO_GROUPS: DemoScenarioGroup[] = [
 export const DEMO_SCENARIOS: DemoScenario[] = DEMO_SCENARIO_GROUPS.flatMap(
   (group: DemoScenarioGroup): DemoScenario[] => group.scenarios,
 )
+
+/**
+ * What each state needs from the server, for whoever wires this build to the
+ * real API:
+ *   'api'   reads an answer the server already gives today.
+ *   'front' needs nothing from the server: the screen does it by itself.
+ *   'check' depends on a particular server code or message. Confirm the server
+ *           sends it the way the sample server does.
+ */
+export type DemoBacking = 'api' | 'front' | 'check'
+
+const FRONT_ONLY: ReadonlySet<string> = new Set<string>([
+  'a1-email-error', 'a1-signing-in', 'a1-offline', 'a1-google',
+  'a2-email-error', 'a2-sending',
+  'a9-checking', 'a9-short', 'a9-mismatch', 'a9-saving',
+  'a3-errors', 'a3-creating', 'a3-google',
+  'a8-empty', 'a8-short', 'a8-mismatch', 'a8-saving',
+  'a6-errors', 'a6-saving',
+  'a5-empty', 'a5-entered', 'a5-checking',
+  'c1-typing', 'c1-first-time', 'c1-modes', 'c1-attachment', 'c1-offline',
+  'c2-jump', 'c2-mobile-1', 'c2-mobile-2', 'c2-mobile-3', 'c2-mobile-4',
+  'c9-collapsed', 'c9-loading', 'c9-row-menu', 'c9-rename', 'c9-delete',
+  't8-menu', 't8-confirm',
+  'c14-disclaimer',
+  'c6-long', 'c6-several', 'c6-drag', 'c6-too-large', 'c6-wrong-type', 'c6-in-progress',
+  'c11-open', 'c11-searching',
+  't2-editing', 't2-error', 't2-saving', 't2-appearance',
+  't9-list', 't9-terms', 't9-privacy',
+  's3-offline', 's3-back', 's4-404', 's8-logout', 's8-reload', 's7-success',
+])
+
+const NEEDS_CHECK: ReadonlyMap<string, string> = new Map<string, string>([
+  ['a1-wrong', 'Shown when sign-in is refused with code invalid_credentials.'],
+  ['a1-google-only', 'Shown when sign-in is refused with code password_login_unavailable (the account was made with Google and has no password). The screen shows the message the server sends.'],
+  ['a2-error', 'Shown when the reset email request fails.'],
+  ['a9-expired', 'Shown when the reset link check is refused (code invalid_or_expired_password_reset_token).'],
+  ['a3-exists', 'Shown when registration is refused with code email_already_registered.'],
+  ['a5-invalid', 'Shown for code access_code_not_found.'],
+  ['a5-expired', 'Shown for code expired_access_code.'],
+  ['a5-used-up', 'Shown for code access_code_fully_redeemed.'],
+  ['a5-inactive', 'Shown for code inactive_access_code.'],
+  ['a5-redeemed', 'Shown for code duplicate_email_redemption.'],
+  ['c2-waiting', 'The friendly status words are matched to the status messages the stream sends (lib/doctorsStatusWords.ts). Check the list against the live messages.'],
+  ['c2-thinking', 'The friendly status words are matched to the status messages the stream sends (lib/doctorsStatusWords.ts). Check the list against the live messages.'],
+  ['c2-reading', 'Shown while the stream reports it is reading attached documents. Check the status message it matches.'],
+  ['c2-failed', 'Shown when a saved answer has status failed. Retry asks the same question again.'],
+  ['c2-non-medical', 'The server returns its own reply for a non-medical question; this is how that reply looks.'],
+  ['c15-failed', 'Shown when the summary settles with status failed.'],
+  ['c15-off', 'The server switches the summary plugin on or off in the bootstrap answer.'],
+  ['c6-budget-out', 'Shown when credit accounting is enforced and the usage answer says the doctor has no credits left (available credits at or below zero, or is_over_limit). The server refuses the next question with insufficient_credits.'],
+  ['c6-budget-none', 'Shown when credit accounting is enforced and the allocation state is not_allocated, inactive_subscription or expired. The server refuses the next question with no_active_credit_allocation.'],
+  ['c3-uploading', 'The failed row shows the message the server sends when an upload is refused.'],
+  ['c6-failed', 'Shows the message the server sends when an upload is refused.'],
+  ['c6-scan', 'Shown for upload refusal code scanned_pdf_too_large. The screen shows the message the server sends.'],
+  ['s4-chat', 'Shown when a conversation is refused with status 404.'],
+  ['s4-generic', 'Shown when a conversation fails to load with a server error.'],
+  ['s4-server', 'Shown when the bootstrap call fails with a server error or cannot be reached.'],
+  ['s5-expired', 'Shown when the server refuses the session and the refresh also fails (status 401).'],
+  ['t5-none', 'Shown when the bootstrap answer has no access grant.'],
+])
+
+/** Every patient screen waits on the same thing. */
+const PATIENT_LAYER_NOTE: string =
+  'Patient layer. The server side is not built yet; the calls here are the screen\'s working assumption.'
+
+function isPatientState(scenario: DemoScenario): boolean {
+  return scenario.screenId.startsWith('P')
+}
+
+export function backingFor(scenario: DemoScenario): DemoBacking {
+  if (NEEDS_CHECK.has(scenario.id) || isPatientState(scenario)) return 'check'
+  return FRONT_ONLY.has(scenario.id) ? 'front' : 'api'
+}
+
+/** The note for a state: its own, or what to confirm with the server. */
+export function noteFor(scenario: DemoScenario): string | undefined {
+  return NEEDS_CHECK.get(scenario.id) ?? scenario.note ?? (isPatientState(scenario) ? PATIENT_LAYER_NOTE : undefined)
+}

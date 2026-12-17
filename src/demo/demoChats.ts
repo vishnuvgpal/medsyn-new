@@ -525,35 +525,26 @@ Escalate at three months if HbA1c remains above the target you have agreed with 
     ],
     usagePct: 34,
   },
-  /* An answer that contains a flow diagram. Wide diagrams scroll sideways. */
+  /* An answer that contains a flow diagram, sent as a mermaid block the way production renders it. */
   {
     id: 8,
     hidden: true,
     title: "Chest pain triage pathway",
     question: "Can you lay out the triage pathway for a patient with acute chest pain as a diagram?",
     answerMd: `
-<p>This is the usual pathway from first contact to disposition. Each step depends on the ECG and troponin result.</p>
-<div class="answer-diagram" role="img" aria-label="Chest pain triage pathway">
-  <div class="diagram-flow">
-    <div class="diagram-node is-start">Acute chest pain</div>
-    <div class="diagram-arrow"><svg width="7" height="10" viewBox="0 0 7 10" aria-hidden="true"><path d="M0 0 L7 5 L0 10 Z" fill="currentColor"/></svg></div>
-    <div class="diagram-node">12-lead ECG within 10 minutes</div>
-    <div class="diagram-arrow"><svg width="7" height="10" viewBox="0 0 7 10" aria-hidden="true"><path d="M0 0 L7 5 L0 10 Z" fill="currentColor"/></svg></div>
-    <div class="diagram-node is-decision">ST elevation?</div>
-    <div class="diagram-arrow"><span>Yes</span><svg width="7" height="10" viewBox="0 0 7 10" aria-hidden="true"><path d="M0 0 L7 5 L0 10 Z" fill="currentColor"/></svg></div>
-    <div class="diagram-node is-end">Primary PCI pathway</div>
-  </div>
-  <div class="diagram-flow">
-    <div class="diagram-node is-decision">No ST elevation</div>
-    <div class="diagram-arrow"><svg width="7" height="10" viewBox="0 0 7 10" aria-hidden="true"><path d="M0 0 L7 5 L0 10 Z" fill="currentColor"/></svg></div>
-    <div class="diagram-node">High-sensitivity troponin at 0 and 1 hour</div>
-    <div class="diagram-arrow"><span>Raised</span><svg width="7" height="10" viewBox="0 0 7 10" aria-hidden="true"><path d="M0 0 L7 5 L0 10 Z" fill="currentColor"/></svg></div>
-    <div class="diagram-node">NSTEMI: risk score and cardiology review</div>
-    <div class="diagram-arrow"><span>Normal</span><svg width="7" height="10" viewBox="0 0 7 10" aria-hidden="true"><path d="M0 0 L7 5 L0 10 Z" fill="currentColor"/></svg></div>
-    <div class="diagram-node is-end">Consider discharge with follow-up</div>
-  </div>
-</div>
-<p>A normal first troponin does not rule out infarction if symptoms began less than <span class="pill-inline">3 hours</span> ago. Repeat it.</p>
+This is the usual pathway from first contact to disposition. Each step depends on the ECG and troponin result.
+
+\`\`\`mermaid
+flowchart TD
+  A[Acute chest pain] --> B[12-lead ECG within 10 minutes]
+  B --> C{ST elevation?}
+  C -->|Yes| D[Primary PCI pathway]
+  C -->|No| E[High-sensitivity troponin at 0 and 1 hour]
+  E -->|Raised| F[NSTEMI: risk score and cardiology review]
+  E -->|Normal| G[Consider discharge with follow-up]
+\`\`\`
+
+A normal first troponin does not rule out infarction if symptoms began less than 3 hours ago. Repeat it.
 
 ## What You Might Want to Ask Next
 

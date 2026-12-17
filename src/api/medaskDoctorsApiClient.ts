@@ -3,7 +3,6 @@ import type {
   GoogleSignInResult,
   DoctorBootstrapResponse,
   DoctorSidebarSummary,
-  DoctorsSummary,
   DoctorsSearchResult,
   DoctorsUsageSnapshot,
   MedaskDoctorsApiAccessGrant,
@@ -21,6 +20,7 @@ import type {
   DoctorsPatientVisit,
   DoctorsPatientVisitForm,
 } from '@/types/medaskDoctorsPatients'
+import type { DoctorsClinicalSummary } from '@/types/medaskDoctors'
 
 // Access token lives in module memory only — never in localStorage or sessionStorage.
 // The refresh token is stored exclusively in the HttpOnly cookie set by the backend.
@@ -226,6 +226,72 @@ async function request<T>({ path, options = {}, retry = true }: RequestOptions):
   return extractEnvelopeData<T>(raw)
 }
 
+/** A downloaded file: its bytes and the name the server suggested. */
+export interface DownloadedFile {
+  readonly blob: Blob
+  readonly filename: string
+}
+
+function filenameFromDisposition(header: string | null, fallback: string): string {
+  if (!header) {
+    return fallback
+  }
+  const match: RegExpMatchArray | null = header.match(/filename="?([^";]+)"?/)
+  return match?.[1] ?? fallback
+}
+
+/**
+ * Fetch a binary attachment with the same auth and refresh behaviour as
+ * {@link request}.
+ *
+ * A plain `<a download href>` cannot be used for these endpoints: the access
+ * token lives in module memory, and a browser navigation carries no
+ * Authorization header, so the server answers 401 and the browser cheerfully
+ * saves the error envelope as a file.
+ *
+ * @param requestOptions - Request path, fetch options, and retry flag.
+ * @param fallbackFilename - Name to use when the server suggests none.
+ * @returns The file bytes and its filename.
+ * @throws MedaskDoctorsApiError on a non-2xx response.
+ */
+async function requestFile(
+  { path, options = {}, retry = true }: RequestOptions,
+  fallbackFilename: string,
+): Promise<DownloadedFile> {
+  const url: string = `${MEDASK_API_BASE_URL}${API_PREFIX}${path}`
+  const response: Response = await fetch(url, {
+    ...options,
+    credentials: 'include',
+    headers: { ...buildAuthHeaders(), ...((options.headers as Record<string, string> | undefined) ?? {}) },
+  })
+
+  if (response.status === 401 && retry) {
+    const refreshed: boolean = await refreshTokens()
+    if (refreshed) {
+      return requestFile({ path, options, retry: false }, fallbackFilename)
+    }
+    clearAccessToken()
+    throw new MedaskDoctorsApiError({ message: 'Session expired. Please sign in again.', status: 401, code: null })
+  }
+
+  if (!response.ok) {
+    const raw: unknown = await response.json().catch((): unknown => null)
+    throw new MedaskDoctorsApiError({
+      message: extractEnvelopeError(raw) ?? `Request failed: ${response.status}`,
+      status: response.status,
+      code: null,
+    })
+  }
+
+  return {
+    blob: await response.blob(),
+    filename: filenameFromDisposition(
+      response.headers.get('content-disposition'),
+      fallbackFilename,
+    ),
+  }
+}
+
 function buildStreamUrl(conversationId: string): string {
   return `${MEDASK_API_BASE_URL}${API_PREFIX}/conversations/${conversationId}/chat/stream`
 }
@@ -296,6 +362,12 @@ function sendUploadRequest(params: {
  * performed by `ChatTurn`, which reuses
  * {@link buildStreamUrl} / {@link buildStreamHeaders} from here.
  */
+/**
+ * The summary plugin is reached only through the core's generic plugin route
+ * (FR-27 27.b IP-2); the core forwards with the doctor's identity.
+ */
+const SUMMARY_PLUGIN_PATH: string = '/plugins/summary'
+
 export const medaskDoctorsApiClient = {
   /**
    * Store the access token from a fresh login or register response.
@@ -566,22 +638,53 @@ export const medaskDoctorsApiClient = {
     },
   },
 
-  chat: {
-    buildStreamUrl,
-    buildStreamHeaders,
-  },
-
-  /**
-   * Summarise a chat. The server side is still to be agreed, so the paths
-   * here are the screen's working assumption, not an agreed contract.
-   */
-  summaries: {
-    async create(params: { conversationId: string }): Promise<DoctorsSummary> {
-      return request<DoctorsSummary>({
-        path: `/conversations/${params.conversationId}/summaries`,
+  summary: {
+    /**
+     * Start a generation, or join the one already running.
+     *
+     * @param conversationId - Conversation to summarise.
+     * @returns The pending row to poll. A second call while one is running
+     *   returns the running row rather than starting a second generation.
+     */
+    async create(conversationId: string): Promise<DoctorsClinicalSummary> {
+      return request<DoctorsClinicalSummary>({
+        path: `${SUMMARY_PLUGIN_PATH}/conversations/${conversationId}/summary`,
         options: { method: 'POST' },
       })
     },
+
+    /**
+     * Read the conversation's current generation.
+     *
+     * @param conversationId - Conversation to read.
+     * @returns The newest generation, whatever its status.
+     */
+    async get(conversationId: string): Promise<DoctorsClinicalSummary> {
+      return request<DoctorsClinicalSummary>({
+        path: `${SUMMARY_PLUGIN_PATH}/conversations/${conversationId}/summary`,
+      })
+    },
+
+    /**
+     * Download the conversation's readable summary as a PDF.
+     *
+     * Fetched with the bearer token rather than linked to: see
+     * {@link requestFile}.
+     *
+     * @param conversationId - Conversation to export.
+     * @returns The PDF bytes and the server's suggested filename.
+     */
+    async downloadPdf(conversationId: string): Promise<DownloadedFile> {
+      return requestFile(
+        { path: `${SUMMARY_PLUGIN_PATH}/conversations/${conversationId}/summary.pdf` },
+        `clinical-summary-${conversationId}.pdf`,
+      )
+    },
+  },
+
+  chat: {
+    buildStreamUrl,
+    buildStreamHeaders,
   },
 
   /**

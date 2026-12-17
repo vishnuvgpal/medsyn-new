@@ -12,13 +12,16 @@ const props = withDefaults(
       | 'close'
       | 'copy'
       | 'document'
+      | 'download'
       | 'gift'
       | 'info'
+      | 'alert'
       | 'list'
       | 'menu'
       | 'more-vertical'
       | 'paperclip'
       | 'plus'
+      | 'refresh'
       | 'search'
       | 'sidebar'
       | 'send'
@@ -69,6 +72,22 @@ const linesByName: Record<string, IconLine[]> = {
   document: [
     { type: 'path', attrs: { d: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z' } },
     { type: 'polyline', attrs: { points: '14 2 14 8 20 8' } },
+  ],
+  download: [
+    { type: 'path', attrs: { d: 'M12 4v12' } },
+    { type: 'polyline', attrs: { points: '7 11 12 16 17 11' } },
+    { type: 'path', attrs: { d: 'M4 18v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2' } },
+  ],
+  refresh: [
+    { type: 'path', attrs: { d: 'M20 11a8 8 0 0 0-13.7-5.3L4 8' } },
+    { type: 'polyline', attrs: { points: '4 3 4 8 9 8' } },
+    { type: 'path', attrs: { d: 'M4 13a8 8 0 0 0 13.7 5.3L20 16' } },
+    { type: 'polyline', attrs: { points: '20 21 20 16 15 16' } },
+  ],
+  alert: [
+    { type: 'path', attrs: { d: 'M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z' } },
+    { type: 'line', attrs: { x1: 12, y1: 9, x2: 12, y2: 13 } },
+    { type: 'line', attrs: { x1: 12, y1: 17, x2: 12.01, y2: 17 } },
   ],
   gift: [
     { type: 'path', attrs: { d: 'M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8' } },

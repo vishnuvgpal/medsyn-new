@@ -206,7 +206,6 @@ function buildConversationFromPrompt(prompt: DoctorsStarterPrompt): DoctorsConve
     is_patient_scoped: false,
     patient_id: null,
     starter_prompt_id: prompt.id,
-    has_summarise: false,
   }
 }
 
@@ -229,7 +228,6 @@ function buildConversationFromQuestion(question: string): DoctorsConversationDet
     is_patient_scoped: false,
     patient_id: null,
     starter_prompt_id: null,
-    has_summarise: false,
   }
 }
 

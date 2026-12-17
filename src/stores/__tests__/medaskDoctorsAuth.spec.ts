@@ -90,6 +90,26 @@ describe('useMedaskDoctorsAuthStore', (): void => {
     vi.unstubAllGlobals()
     medaskDoctorsApiClient.clearTokens()
   })
+  it('reports a plugin enabled when the bootstrap switches it on (27.b IP-3)', async (): Promise<void> => {
+    recordAuthHttp({
+      bootstrap: { ...bootstrapFixture(), plugins: { summary: { enabled: true }, notes: { enabled: false } } },
+    })
+    const store: ReturnType<typeof useMedaskDoctorsAuthStore> = useMedaskDoctorsAuthStore()
+
+    await store.login({ email: 'priya@example.com', password: 'pass-12345678' })
+
+    expect(store.isPluginEnabled('summary')).toBe(true)
+    expect(store.isPluginEnabled('notes')).toBe(false)
+    expect(store.isPluginEnabled('unknown')).toBe(false)
+  })
+  it('reports every plugin disabled when the bootstrap carries no plugins', async (): Promise<void> => {
+    recordAuthHttp()
+    const store: ReturnType<typeof useMedaskDoctorsAuthStore> = useMedaskDoctorsAuthStore()
+
+    await store.login({ email: 'priya@example.com', password: 'pass-12345678' })
+
+    expect(store.isPluginEnabled('summary')).toBe(false)
+  })
   it('signs in via login() and loads the bootstrap', async (): Promise<void> => {
     recordAuthHttp()
     const store: ReturnType<typeof useMedaskDoctorsAuthStore> =

@@ -9,7 +9,6 @@ describe('medaskDoctorsFlags', (): void => {
   it('defaults MedAsk doctors to enabled', async (): Promise<void> => {
     const module = await import('@/lib/medaskDoctorsFlags')
     expect(module.MEDASK_DOCTORS_ENABLED).toBe(true)
-    expect(module.MEDASK_DOCTORS_FLAGS.directSubscription).toBe(false)
   })
 
   it('parses explicit true flags', async (): Promise<void> => {
@@ -23,10 +22,8 @@ describe('medaskDoctorsFlags', (): void => {
 
   it('fails closed on unknown env values', async (): Promise<void> => {
     vi.stubEnv('VITE_MEDASK_DOCTORS_ENABLED', 'banana')
-    vi.stubEnv('VITE_MEDASK_DOCTORS_ENABLE_DIRECT_SUBSCRIPTION', 'definitely')
 
     const module = await import('@/lib/medaskDoctorsFlags')
     expect(module.MEDASK_DOCTORS_ENABLED).toBe(false)
-    expect(module.MEDASK_DOCTORS_FLAGS.directSubscription).toBe(false)
   })
 })

@@ -4,7 +4,8 @@ const BASE: string = import.meta.env.BASE_URL
 import { computed } from 'vue'
 
 import DoctorsLogo from '@/components/medask-doctors/shared/DoctorsLogo.vue'
-import { DEMO_SCENARIO_GROUPS, DEMO_SCENARIOS } from '@/demo/demoScenarios'
+import { DEMO_SCENARIO_GROUPS, DEMO_SCENARIOS, backingFor, noteFor } from '@/demo/demoScenarios'
+import type { DemoBacking } from '@/demo/demoScenarios'
 import type { DemoScenario, DemoScenarioGroup } from '@/demo/demoTypes'
 
 interface ScreenEntry {
@@ -39,6 +40,10 @@ const screenCount = computed<number>((): number =>
   areas.value.reduce((total: number, area: AreaEntry): number => total + area.screens.length, 0),
 )
 
+function countOf(backing: DemoBacking): number {
+  return DEMO_SCENARIOS.filter((scenario: DemoScenario): boolean => backingFor(scenario) === backing).length
+}
+
 function hrefFor(scenario: DemoScenario): string {
   const hashAt: number = scenario.path.indexOf('#')
   const path: string = hashAt === -1 ? scenario.path : scenario.path.slice(0, hashAt)
@@ -61,6 +66,11 @@ function hrefFor(scenario: DemoScenario): string {
         reached the way a doctor would reach it. IDs match the state register. Add
         <code>&amp;theme=dark</code> to check dark mode.
       </p>
+      <ul class="demo-states-legend">
+        <li><span class="demo-states-dot is-api" /> <strong>{{ countOf('api') }}</strong> read an answer the server already gives today</li>
+        <li><span class="demo-states-dot is-front" /> <strong>{{ countOf('front') }}</strong> need nothing from the server</li>
+        <li><span class="demo-states-dot is-check" /> <strong>{{ countOf('check') }}</strong> depend on a server code or message: hover for what to confirm</li>
+      </ul>
 
       <section v-for="area in areas" :key="area.area" class="demo-states-area">
         <h2 class="demo-states-area-title">{{ area.area }}</h2>
@@ -75,12 +85,13 @@ function hrefFor(scenario: DemoScenario): string {
                 v-for="scenario in screen.scenarios"
                 :key="scenario.id"
                 class="demo-states-link"
-                :class="{ 'is-waiting': scenario.note }"
+                :class="`is-${backingFor(scenario)}`"
                 :href="hrefFor(scenario)"
-                :title="scenario.note"
+                :title="noteFor(scenario)"
                 target="_blank"
                 rel="noreferrer"
               >
+                <span class="demo-states-dot" :class="`is-${backingFor(scenario)}`" />
                 {{ scenario.label }}
               </a>
             </div>
@@ -206,9 +217,33 @@ function hrefFor(scenario: DemoScenario): string {
     color: var(--text-accent);
   }
 
-  &.is-waiting {
+  &.is-check {
     border-style: dashed;
   }
+}
+
+.demo-states-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 16px 0 0;
+  padding: 0;
+  color: var(--text-secondary);
+  list-style: none;
+  @include m.text-sm;
+}
+
+.demo-states-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: var(--radius-full);
+
+  &.is-api { background-color: var(--fg-success-primary, var(--teal-500)); }
+  &.is-front { background-color: var(--n-400); }
+  &.is-check { background-color: var(--fg-warning-primary); }
 }
 
 @include m.below-md {

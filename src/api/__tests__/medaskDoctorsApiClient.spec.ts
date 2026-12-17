@@ -38,6 +38,21 @@ describe('medaskDoctorsApiClient', (): void => {
     vi.clearAllMocks()
   })
 
+  it('reaches the summary plugin only through the core plugin route (27.b)', async (): Promise<void> => {
+    const fetchMock = vi.fn(async (): Promise<Response> =>
+      fakeResponse({ ok: true, status: 200, body: envelope({ id: 's1', status: 'pending' }) }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await medaskDoctorsApiClient.summary.create('conv-1')
+    await medaskDoctorsApiClient.summary.get('conv-1')
+
+    const urls: string[] = fetchMock.mock.calls.map((call) => String((call as unknown[])[0]))
+    expect(urls[0]).toContain('/api/v1/plugins/summary/conversations/conv-1/summary')
+    expect(urls[1]).toContain('/api/v1/plugins/summary/conversations/conv-1/summary')
+    expect((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].method).toBe('POST')
+  })
+
   it('stores tokens on login and unwraps the envelope data', async (): Promise<void> => {
     vi.stubGlobal(
       'fetch',

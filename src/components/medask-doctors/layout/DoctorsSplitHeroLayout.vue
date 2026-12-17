@@ -126,7 +126,7 @@ const props = withDefaults(
 
 .doctors-split-eyebrow {
   margin-bottom: 16px;
-  color: var(--teal-200);
+  color: var(--blue-200);
   font-weight: 600;
   @include m.text-sm;
   @include m.fade-up;

@@ -69,7 +69,7 @@ export function installDemoUploads(): void {
           this.demoResponse = JSON.stringify({
             data: null,
             errors: {
-              code: scanTooLong ? 'scanned_pdf_limit' : 'upload_failed',
+              code: scanTooLong ? 'scanned_pdf_too_large' : 'upload_failed',
               msg: [scanTooLong ? 'The scanned PDF exceeds the supported page or image-size limit' : 'Upload failed'],
             },
           })

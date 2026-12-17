@@ -119,6 +119,39 @@ describe('useMedaskDoctorsChatStore', (): void => {
     expect(store.sidebarSummary?.initials).toBe('PS')
   })
 
+  it('keeps the accounting facts of the usage snapshot for the usage card', async (): Promise<void> => {
+    stubSidebar()
+    vi.mocked(chatApi.doctorsMe.usage).mockResolvedValue({
+      used_percentage: 12,
+      resets_at_label: 'Resets at 12:00 AM',
+      accounting_enforcement_mode: 'enforced',
+      allocation_state: 'allocated',
+      team_name: 'Riverside Clinic',
+      available_allocation_credits: -35,
+      doctor_credits_used: 60,
+      partially_measured_usage_count: 0,
+      unmeasured_usage_count: 1,
+      is_over_limit: true,
+    })
+
+    const store: ReturnType<typeof useMedaskDoctorsChatStore> =
+      useMedaskDoctorsChatStore()
+    await store.loadSidebar()
+
+    expect(store.usage).toEqual({
+      used_percentage: 12,
+      resets_at_label: 'Resets at 12:00 AM',
+      accounting_enforcement_mode: 'enforced',
+      allocation_state: 'allocated',
+      team_name: 'Riverside Clinic',
+      available_allocation_credits: -35,
+      doctor_credits_used: 60,
+      partially_measured_usage_count: 0,
+      unmeasured_usage_count: 1,
+      is_over_limit: true,
+    })
+  })
+
   it('enumerates sequential pages and globally orders creation with first-seen identity', async (): Promise<void> => {
     stubSidebar()
     const firstPage: MedaskDoctorsApiConversation[] = Array.from(

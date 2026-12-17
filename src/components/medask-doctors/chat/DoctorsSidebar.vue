@@ -6,7 +6,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { useMedaskDoctorsConversationHistory } from '@/composables/useMedaskDoctorsConversationHistory'
 import DoctorsProfileFooter from '@/components/medask-doctors/chat/DoctorsProfileFooter.vue'
 import DoctorsSidebarChatItem from '@/components/medask-doctors/chat/DoctorsSidebarChatItem.vue'
-import DoctorsUsageCard from '@/components/medask-doctors/chat/DoctorsUsageCard.vue'
 import DoctorsIcon from '@/components/medask-doctors/shared/DoctorsIcon.vue'
 import DoctorsLogo from '@/components/medask-doctors/shared/DoctorsLogo.vue'
 import { MEDASK_DOCTORS_FLAGS } from '@/lib/medaskDoctorsFlags'
@@ -28,7 +27,7 @@ const router = useRouter()
 const { isHydrated, isSignedIn } = storeToRefs(authStore)
 const patientsStore = useMedaskDoctorsPatientsStore()
 const route = useRoute()
-const { usage, conversations } = storeToRefs(chatStore)
+const { conversations } = storeToRefs(chatStore)
 // The Evidence section never lists a patient chat.
 const evidenceConversations = computed<DoctorsConversationSummary[]>((): DoctorsConversationSummary[] =>
   conversations.value.filter(
@@ -226,7 +225,7 @@ function handleSearchEvidence(): void {
     <!--
       Both sections scroll together as one panel, as in Claude's menu, so a
       long chat history is not squeezed into a small box. The logo stays at
-      the top and usage and the profile stay at the bottom.
+      the top and the profile stays at the bottom.
     -->
     <div class="doctors-sidebar-scroll">
       <!--
@@ -384,7 +383,6 @@ function handleSearchEvidence(): void {
         </div>
       </div>
     </div>
-    <DoctorsUsageCard :usage="usage" />
     <DoctorsProfileFooter :summary="chatStore.sidebarSummary" />
   </aside>
 </template>
@@ -489,7 +487,6 @@ function handleSearchEvidence(): void {
     overflow-x: hidden;
   }
 
-  :deep(.doctors-usage-card),
   :deep(.doctors-profile-footer) {
     flex-shrink: 0;
   }

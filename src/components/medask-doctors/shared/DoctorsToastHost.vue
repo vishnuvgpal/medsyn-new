@@ -14,7 +14,7 @@ async function runAction(toast: DoctorsToast): Promise<void> {
 </script>
 
 <template>
-  <div class="doctors-toast-host" :class="{ 'has-titled': toastQueue.some((toast: DoctorsToast): boolean => Boolean(toast.title)) }">
+  <div class="doctors-toast-host">
     <div
       v-for="toast in toastQueue"
       :key="toast.id"
@@ -166,8 +166,12 @@ async function runAction(toast: DoctorsToast): Promise<void> {
 }
 
 @include m.below-md {
+  // On a phone the question box sits at the bottom, so messages show under
+  // the top bar instead of over the box.
   .doctors-toast-host {
+    top: 64px;
     right: 16px;
+    bottom: auto;
     left: 16px;
     transform: none;
   }
@@ -176,11 +180,5 @@ async function runAction(toast: DoctorsToast): Promise<void> {
     width: 100%;
   }
 
-  // On a phone the question box sits at the bottom, so a longer message
-  // (with a title) shows under the top bar instead of over the box.
-  .doctors-toast-host.has-titled {
-    top: 64px;
-    bottom: auto;
-  }
 }
 </style>

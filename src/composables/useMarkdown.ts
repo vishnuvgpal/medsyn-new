@@ -214,6 +214,44 @@ function renderMermaidFence(params: {
   })
 }
 
+/** Heading text that opens the reference list in an answer. */
+const REFERENCES_HEADING_PATTERN: RegExp = /^references$/i
+
+/**
+ * Wrap an answer's References section in its own element so it can be styled
+ * as one block.
+ *
+ * The section runs from the "References" heading to the next heading of the
+ * same or a higher level, or to the end of the answer. Answers without that
+ * heading are left as they are.
+ */
+md.core.ruler.push('medask_references_section', (state): void => {
+  const tokens = state.tokens
+  const startIndex: number = tokens.findIndex(
+    (token, index): boolean =>
+      token.type === 'heading_open' &&
+      REFERENCES_HEADING_PATTERN.test((tokens[index + 1]?.content ?? '').trim()),
+  )
+  if (startIndex === -1) {
+    return
+  }
+  const headingLevel: number = Number((tokens[startIndex]?.tag ?? 'h6').slice(1))
+  const nextHeadingOffset: number = tokens
+    .slice(startIndex + 1)
+    .findIndex(
+      (token): boolean =>
+        token.type === 'heading_open' && Number(token.tag.slice(1)) <= headingLevel,
+    )
+  const endIndex: number =
+    nextHeadingOffset === -1 ? tokens.length : startIndex + 1 + nextHeadingOffset
+  const open = new state.Token('html_block', '', 0)
+  open.content = '<section class="medask-prose-references" aria-label="References">\n'
+  const close = new state.Token('html_block', '', 0)
+  close.content = '</section>\n'
+  tokens.splice(endIndex, 0, close)
+  tokens.splice(startIndex, 0, open)
+})
+
 const defaultFenceRule: RenderRule = md.renderer.rules.fence as RenderRule
 
 md.renderer.rules.fence = (tokens, idx, options, env, self): string => {

@@ -89,23 +89,6 @@ export function createDoctorsRoutes(): RouteRecordRaw[] {
     },
   ]
 
-  if (MEDASK_DOCTORS_FLAGS.directSubscription) {
-    childRoutes.push(
-      {
-        path: 'plan',
-        name: 'doctors-plan',
-        component: () => import('@/views/medask-doctors/DoctorPlanView.vue'),
-        meta: doctorsRouteMeta({ requiresDoctorSession: true, requiresCompletedProfile: true }),
-      },
-      {
-        path: 'payment',
-        name: 'doctors-payment',
-        component: () => import('@/views/medask-doctors/DoctorPaymentView.vue'),
-        meta: doctorsRouteMeta({ requiresDoctorSession: true, requiresCompletedProfile: true }),
-      },
-    )
-  }
-
   if (MEDASK_DOCTORS_FLAGS.patientManagement) {
     childRoutes.push(
       {
